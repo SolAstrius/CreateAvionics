@@ -2,12 +2,9 @@ package ink.astrius.create_avionics.mixin.cc;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dan200.computercraft.api.peripheral.IPeripheral;
-import dan200.computercraft.shared.computer.core.ServerContext;
 import ink.astrius.create_avionics.compat.cc.ComposingPeripheral;
-import ink.astrius.create_avionics.compat.cc.PeripheralComposition;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -50,23 +47,10 @@ public abstract class PeripheralAccessMixin {
         final BlockPos neighborPos = owner.getBlockPos().relative(direction);
         final BlockEntity neighbor = level.getBlockEntity(neighborPos);
         if (neighbor == null) return original;
-        if (!PeripheralComposition.isRegistered(neighbor.getType())) return original;
-
-        final MinecraftServer server = serverLevel.getServer();
-        if (server == null) return original;
 
         // The "side" passed to ComponentLookups is the face on the neighbour
         // pointing back at the requestor — i.e. the opposite of the direction
         // we travelled to reach it. Matches CC's own fallback path.
-        final ComposingPeripheral composed = ComposingPeripheral.build(
-            primary,
-            neighbor,
-            serverLevel,
-            neighborPos,
-            direction.getOpposite(),
-            ServerContext.get(server).peripheralMethods(),
-            PeripheralsGenericProviderAccessor.createAvionics$getGenericProvider()
-        );
-        return composed != null ? composed : original;
+        return ComposingPeripheral.composeIfRegistered(primary, neighbor, serverLevel, neighborPos, direction.getOpposite());
     }
 }

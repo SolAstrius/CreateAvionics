@@ -18,6 +18,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   guide says to use a bare cable or put the computer against it instead. Peripherals
   that are themselves a `peripheral_hub` are no longer bridged, like modems.
 
+### Fixed
+
+- **Bridged peripherals keep their extra methods.** The ship bridge handed
+  computers a block's bare peripheral, without the methods Avionics adds on top:
+  the inventory methods on the portable engine and the kinetic methods on the
+  sequenced gearshift were missing from their `ship_…` names, though a modem on
+  the block had them. The bridge now serves the same peripheral a modem does.
+
 ## [0.7.0] - 2026-10-28
 
 ### Added

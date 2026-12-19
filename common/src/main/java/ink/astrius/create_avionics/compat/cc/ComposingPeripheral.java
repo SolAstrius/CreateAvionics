@@ -10,7 +10,9 @@ import dan200.computercraft.api.peripheral.IPeripheral;
 import dan200.computercraft.api.peripheral.PeripheralType;
 import dan200.computercraft.core.methods.MethodSupplier;
 import dan200.computercraft.core.methods.PeripheralMethod;
+import dan200.computercraft.shared.computer.core.ServerContext;
 import dan200.computercraft.shared.peripheral.generic.GenericPeripheralProvider;
+import ink.astrius.create_avionics.mixin.cc.PeripheralsGenericProviderAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -56,12 +58,39 @@ public final class ComposingPeripheral implements IDynamicPeripheral {
         this.target = target;
     }
 
+    /**
+     * The peripheral a computer should see for this block: {@code primary} composed with the
+     * generic-source methods if the BE type is registered via {@link PeripheralComposition}, else
+     * {@code primary} unchanged. Shared by {@code PeripheralAccessMixin} (a computer or modem next
+     * to the block) and the ship bridge (no side; {@code null} asks lookups for the unsided view),
+     * so a block offers the same methods however a computer reaches it.
+     */
+    public static IPeripheral composeIfRegistered(
+        final IPeripheral primary,
+        final BlockEntity blockEntity,
+        final ServerLevel level,
+        final BlockPos pos,
+        final @Nullable Direction side
+    ) {
+        if (!PeripheralComposition.isRegistered(blockEntity.getType())) return primary;
+        final ComposingPeripheral composed = build(
+            primary,
+            blockEntity,
+            level,
+            pos,
+            side,
+            ServerContext.get(level.getServer()).peripheralMethods(),
+            PeripheralsGenericProviderAccessor.createAvionics$getGenericProvider()
+        );
+        return composed != null ? composed : primary;
+    }
+
     public static @Nullable ComposingPeripheral build(
         final IPeripheral primary,
         final BlockEntity blockEntity,
         final ServerLevel level,
         final BlockPos pos,
-        final Direction side,
+        final @Nullable Direction side,
         final MethodSupplier<PeripheralMethod> supplier,
         final GenericPeripheralProvider provider
     ) {

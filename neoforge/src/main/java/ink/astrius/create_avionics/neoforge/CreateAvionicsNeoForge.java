@@ -12,6 +12,7 @@ import ink.astrius.create_avionics.api.create.ElevatorPulleyExt;
 import ink.astrius.create_avionics.api.create.GantryShaftExt;
 import ink.astrius.create_avionics.api.create.LinearActuatorExt;
 import ink.astrius.create_avionics.api.create.MechanicalBearingExt;
+import ink.astrius.create_avionics.compat.cc.ComposingPeripheral;
 import ink.astrius.create_avionics.compat.cc.PeripheralComposition;
 import ink.astrius.create_avionics.content.controller.Controllers;
 import ink.astrius.create_avionics.content.controller.ShipBridge;
@@ -79,11 +80,15 @@ public class CreateAvionicsNeoForge {
      * its own lookup rather than the capability.
      */
     private static @Nullable IPeripheral peripheralAt(final Level level, final BlockPos pos) {
-        final IPeripheral own = level.getCapability(PeripheralCapability.get(), pos, null);
-        if (own != null || !(level instanceof final ServerLevel server)) {
-            return own;
+        if (!(level instanceof final ServerLevel server)) {
+            return null;
         }
+        final IPeripheral own = level.getCapability(PeripheralCapability.get(), pos, null);
         final BlockEntity be = level.getBlockEntity(pos);
+        if (own != null) {
+            // The same composed peripheral a modem gets, so bridged blocks keep their extra methods
+            return be == null ? own : ComposingPeripheral.composeIfRegistered(own, be, server, pos, null);
+        }
         return be == null ? null : Peripherals.getGenericPeripheral(server, pos, null, be);
     }
 
