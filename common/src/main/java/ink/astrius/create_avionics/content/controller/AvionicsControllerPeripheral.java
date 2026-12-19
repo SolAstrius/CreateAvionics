@@ -11,6 +11,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.LinkedHashMap;
@@ -86,13 +87,39 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
     }
 
     /**
+     * Check whether the transponder is on. Deprecated: use {@link #transponder} with no argument.
+     * Kept for scripts written for 0.7.0, and removed in the next release.
+     *
+     * @return True if it is transmitting.
+     * @deprecated Use {@code transponder()}.
+     */
+    @Deprecated(forRemoval = true)
+    @LuaFunction
+    public final boolean isTransponderOn() {
+        return this.blockEntity.transponderOn();
+    }
+
+    /**
+     * Switch the transponder on or off. Deprecated: use {@link #transponder} with an argument.
+     * Kept for scripts written for 0.7.0, and removed in the next release.
+     *
+     * @param on True to transmit, false for radio silence.
+     * @deprecated Use {@code transponder(on)}.
+     */
+    @Deprecated(forRemoval = true)
+    @LuaFunction(mainThread = true)
+    public final void setTransponder(final boolean on) {
+        this.blockEntity.setShipTransponder(on);
+    }
+
+    /**
      * List the cars of the train front to back, front being this car's bow end; a ship that isn't
      * a rail car is one car. As of each controller's last scan (at most two seconds ago); costs no
      * tick.
      *
      * @return A list of cars, each with {@code prefix} (what its parts' names start with:
-     * {@code ship}, its nameplate name, or {@code car_<n>}), {@code name} if it has a nameplate,
-     * {@code id}, {@code reversed} if it faces the other way, and {@code joints} if joints on it
+     * {@code ship}, its nameplate name, or {@code train_wagon_<n>}), {@code name} if it has a nameplate,
+     * {@code number} (its place from the head, {@code 1} at the front), {@code id}, {@code reversed} if it faces the other way, and {@code joints} if joints on it
      * carry sub-levels of their own (a hinge's arm, a bearing's head): each with {@code prefix}
      * (its parts' names start with it, {@code <car>_hinge_1}), {@code joint} (the joint's block,
      * {@code hinge}), {@code carriedBy} (the prefix of the sub-level the joint is on),
@@ -101,20 +128,99 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
     @LuaFunction
     public final List<Map<String, Object>> cars() {
         final List<Map<String, Object>> out = new ArrayList<>();
-        for (final Car car : this.consist()) {
-            final Map<String, Object> entry = new LinkedHashMap<>();
-            entry.put("prefix", car.parts().car());
-            if (car.parts().carName() != null) {
-                entry.put("name", car.parts().carName());
-            }
-            entry.put("id", car.id().toString());
-            entry.put("reversed", car.reversed());
-            if (!car.parts().joints().isEmpty()) {
-                entry.put("joints", car.parts().joints());
-            }
-            out.add(entry);
+        final List<Car> consist = this.consist();
+        for (int i = 0; i < consist.size(); i++) {
+            out.add(entry(consist.get(i), i + 1));
         }
         return out;
+    }
+
+    /**
+     * Find one car of the train, or one sub-level a car's joints carry. As of each controller's
+     * last scan; costs no tick.
+     *
+     * @param key A number, counting cars from the head of the train ({@code 1} is the front car,
+     * as {@link #cars} orders them); or a car's prefix ({@code "train_wagon_2"}), its nameplate name
+     * ({@code "Dining Car"}), or its {@code id}; or a joint's prefix ({@code "ship_hinge_1"}) or
+     * {@code id}.
+     * @return The car's table as {@link #cars} gives it, with {@code number}, its place from the
+     * head; for a joint's sub-level, the joint's table with {@code car}, the prefix of the car it is
+     * on. Nil if nothing on the train matches.
+     * @throws LuaException If the key is neither a number nor a string.
+     * @cc.tparam number|string key A place from the head, a prefix, a nameplate name or an id.
+     */
+    @LuaFunction
+    public final @Nullable Map<String, Object> car(final Object key) throws LuaException {
+        final List<Car> consist = this.consist();
+        if (key instanceof final Number n) {
+            final int i = n.intValue();
+            return i >= 1 && i <= consist.size() && i == n.doubleValue() ? entry(consist.get(i - 1), i) : null;
+        }
+        if (!(key instanceof final String s)) {
+            throw new LuaException("car: the key must be a number or a string");
+        }
+        for (int i = 0; i < consist.size(); i++) {
+            final Car c = consist.get(i);
+            if (c.parts().isCar(s) || c.id().toString().equals(s)) {
+                return entry(c, i + 1);
+            }
+            for (final Map<String, Object> joint : c.parts().joints()) {
+                if (s.equals(joint.get("prefix")) || s.equals(joint.get("id"))) {
+                    final Map<String, Object> out = new LinkedHashMap<>(joint);
+                    out.put("car", c.parts().car());
+                    return out;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** A car's table for Lua, with its place from the head. */
+    private static Map<String, Object> entry(final Car car, final int number) {
+        final Map<String, Object> entry = new LinkedHashMap<>();
+        entry.put("number", number);
+        entry.put("prefix", car.parts().car());
+        if (car.parts().carName() != null) {
+            entry.put("name", car.parts().carName());
+        }
+        entry.put("id", car.id().toString());
+        entry.put("reversed", car.reversed());
+        if (!car.parts().joints().isEmpty()) {
+            entry.put("joints", car.parts().joints());
+        }
+        return entry;
+    }
+
+    /**
+     * The {@code car} key of a filter as the prefix it means: a number counts cars from the head,
+     * an id names a car or a joint's sub-level; a prefix or a nameplate name passes as it is.
+     */
+    private @Nullable String carKey(final Map<?, ?> filter, final String method, final List<Car> consist) throws LuaException {
+        final Object value = filter.get("car");
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof final Number n) {
+            final int i = n.intValue();
+            if (i < 1 || i > consist.size() || i != n.doubleValue()) {
+                throw new LuaException(method + ": no car " + n + " (the train has " + consist.size() + ")");
+            }
+            return consist.get(i - 1).parts().car();
+        }
+        if (!(value instanceof final String s)) {
+            throw new LuaException(method + ": car must be a number or a string");
+        }
+        for (final Car c : consist) {
+            if (c.id().toString().equals(s)) {
+                return c.parts().car();
+            }
+            for (final Map<String, Object> joint : c.parts().joints()) {
+                if (s.equals(joint.get("id"))) {
+                    return (String) joint.get("prefix");
+                }
+            }
+        }
+        return s;
     }
 
     /** A car of this controller's consist, front to back, with its parts as of its last scan. */
@@ -150,7 +256,9 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
      * Every key given must match; with no filter, every part.
      * <ul>
      *   <li>{@code name}, {@code id}: one part, by its name or its drivetrain id.</li>
-     *   <li>{@code car}: a car's prefix ({@code "car_1"}) or nameplate name ({@code "Dining Car"}).</li>
+     *   <li>{@code car}: one car or one sub-level a joint carries: a number from the head of the
+     *   train ({@code 1}), a prefix ({@code "train_wagon_1"}, {@code "train_wagon_1_hinge_1"}), a nameplate name
+     *   ({@code "Dining Car"}) or an id, as {@link #car} takes them.</li>
      *   <li>{@code type}: the peripheral type, as its mod spells it ({@code "create:clutch"}) or
      *   as names do ({@code "clutch"}).</li>
      *   <li>{@code zone}: zone words that must all be in the part's zone: {@code "aft"} picks
@@ -161,6 +269,10 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
      *   <li>{@code push}: a side one of the part's nozzles pushes the ship to; a propeller, which
      *   pushes either way along its axis with its spin, matches both ends of it.</li>
      *   <li>{@code driver}: the name (or drivetrain id) of what drives the part.</li>
+     *   <li>{@code near}: a part's name or drivetrain id. Picks the other parts on the same car or
+     *   arm as that part, nearest first, and gives each {@code near}: blocks from that part,
+     *   {@code fore}, {@code starboard} and {@code up}, and {@code distance}, the straight-line
+     *   distance.</li>
      * </ul>
      * Sides are {@code "fore"}, {@code "aft"}, {@code "port"}, {@code "starboard"}, {@code "up"}
      * and {@code "down"}, from the part's own car's bow.
@@ -180,11 +292,13 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
      * or the drivetrain id of the source at its end if that isn't listed.
      *
      * @param filter A table with any of {@code name}, {@code id}, {@code car}, {@code type},
-     *               {@code zone}, {@code faces}, {@code push} and {@code driver}.
-     * @return A list of parts, car by car front to back, and by position within a car.
-     * @throws LuaException If the filter has another key, or a value that isn't a string.
+     *               {@code zone}, {@code faces}, {@code push}, {@code driver} and {@code near}.
+     * @return A list of parts, car by car front to back, and by position within a car; with
+     * {@code near}, nearest first.
+     * @throws LuaException If the filter has another key, a value that isn't a string, or a
+     * {@code near} that names no part.
      * @cc.tparam [opt] table filter Any of {@code name}, {@code id}, {@code car}, {@code type},
-     * {@code zone}, {@code faces}, {@code push} and {@code driver}.
+     * {@code zone}, {@code faces}, {@code push}, {@code driver} and {@code near}.
      */
     @LuaFunction
     public final List<Map<String, Object>> parts(final Optional<Map<?, ?>> filter) throws LuaException {
@@ -193,17 +307,63 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
         final ShipParts.Filter query = new ShipParts.Filter(text(f, "name", "parts"), text(f, "id", "parts"),
                 text(f, "type", "parts"), text(f, "zone", "parts"), text(f, "faces", "parts"),
                 text(f, "push", "parts"), text(f, "driver", "parts"));
-        final String car = text(f, "car", "parts");
+        final List<Car> consist = this.consist();
+        final String car = this.carKey(f, "parts", consist);
         final List<Map<String, Object>> out = new ArrayList<>();
-        for (final Car c : this.consist()) {
+        for (final Car c : consist) {
             if (car == null || c.parts().hasCar(car)) {
                 out.addAll(c.parts().parts(query, car));
             }
         }
-        return out;
+        final String near = text(f, "near", "parts");
+        return near == null ? out : near(out, anchor(near, consist));
     }
 
-    private static final Set<String> PART_KEYS = Set.of("name", "id", "car", "type", "zone", "faces", "push", "driver");
+    private static final Set<String> PART_KEYS = Set.of("name", "id", "car", "type", "zone", "faces", "push", "driver", "near");
+
+    /** The part a {@code near} filter names, by its name or else its drivetrain id. */
+    private static Map<String, Object> anchor(final String key, final List<Car> consist) throws LuaException {
+        final ShipParts.Filter byName = new ShipParts.Filter(key, null, null, null, null, null, null);
+        final ShipParts.Filter byId = new ShipParts.Filter(null, key, null, null, null, null, null);
+        for (final ShipParts.Filter by : List.of(byName, byId)) {
+            for (final Car c : consist) {
+                final List<Map<String, Object>> found = c.parts().parts(by, null);
+                if (!found.isEmpty()) {
+                    return found.get(0);
+                }
+            }
+        }
+        throw new LuaException("parts: near: no part " + key);
+    }
+
+    /**
+     * The parts on the anchor's car or arm, without the anchor, nearest first, each with its
+     * offset from the anchor ({@code near}) and its distance. Offsets on one sub-level share a
+     * frame, so the difference of two is in that car's terms too.
+     */
+    private static List<Map<String, Object>> near(final List<Map<String, Object>> parts, final Map<String, Object> anchor) {
+        final Map<?, ?> from = (Map<?, ?>) anchor.get("offset");
+        final List<Map<String, Object>> out = new ArrayList<>();
+        for (final Map<String, Object> part : parts) {
+            if (!part.get("car").equals(anchor.get("car")) || part.get("id").equals(anchor.get("id"))) {
+                continue;
+            }
+            final Map<?, ?> at = (Map<?, ?>) part.get("offset");
+            final Map<String, Object> offset = new LinkedHashMap<>();
+            double squared = 0;
+            for (final String axis : List.of("fore", "starboard", "up")) {
+                final double d = (Double) at.get(axis) - (Double) from.get(axis);
+                offset.put(axis, d);
+                squared += d * d;
+            }
+            final Map<String, Object> record = new LinkedHashMap<>(part);
+            record.put("near", offset);
+            record.put("distance", Math.sqrt(squared));
+            out.add(record);
+        }
+        out.sort(Comparator.comparingDouble(r -> (Double) r.get("distance")));
+        return out;
+    }
     private static final Set<String> DRIVETRAIN_KEYS = Set.of("id", "car", "block");
 
     private static void keys(final Map<?, ?> filter, final Set<String> known, final String method) throws LuaException {
@@ -234,7 +394,7 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
      * <ul>
      *   <li>{@code id}: one drivetrain id, as the kinetic methods give it ({@code getSelfId},
      *   {@code getSourceId}), or a list of them; the result follows their order.</li>
-     *   <li>{@code car}: a car's prefix or nameplate name.</li>
+     *   <li>{@code car}: as for {@link #parts}: a number from the head, a prefix, a nameplate name or an id.</li>
      *   <li>{@code block}: a block id, such as {@code "create:shaft"}.</li>
      * </ul>
      * A block's table has {@code id}; {@code block}; {@code car}; {@code kind}
@@ -254,10 +414,11 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
     public final List<Map<String, Object>> drivetrain(final Optional<Map<?, ?>> filter) throws LuaException {
         final Map<?, ?> f = filter.orElse(Map.of());
         keys(f, DRIVETRAIN_KEYS, "drivetrain");
-        final String car = text(f, "car", "drivetrain");
+        final List<Car> consist = this.consist();
+        final String car = this.carKey(f, "drivetrain", consist);
         final String block = text(f, "block", "drivetrain");
         final List<Car> cars = new ArrayList<>();
-        for (final Car c : this.consist()) {
+        for (final Car c : consist) {
             if (car == null || c.parts().hasCar(car)) {
                 cars.add(c);
             }

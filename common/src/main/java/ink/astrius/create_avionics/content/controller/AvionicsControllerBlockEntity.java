@@ -1,5 +1,6 @@
 package ink.astrius.create_avionics.content.controller;
 
+import com.simibubi.create.foundation.utility.CreateLang;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
 import dev.ryanhcode.sable.sublevel.SubLevel;
@@ -51,8 +52,8 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
     private volatile ChannelMap channels = new ChannelMap(List.of(), Direction.NORTH);
     /** Whether this vehicle is a rail car (it has had a coupler); sticky, so uncoupling renames nothing. */
     private boolean railcar;
-    /** The number an unnamed rail car goes by ({@code car_<n>}); 0 until it has one. Sticky. */
-    private int carNumber;
+    /** A rail car's wagon number and name suffix, kept between scans; see {@link CarNaming}. */
+    private CarNaming.State naming = CarNaming.State.NONE;
     /**
      * The number each joint's sub-level goes by ({@code <car>_hinge_<n>}), by the joint's position;
      * per joint word, kept while the joint is there.
@@ -209,7 +210,7 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
             // The leader publishes; make sure this one isn't, and keep a copy of its names
             this.bridge.prefix(leader.bridge().prefix());
             this.railcar = leader.railcar;
-            this.carNumber = leader.carNumber;
+            this.naming = leader.naming;
             this.jointNumbers = new HashMap<>(leader.jointNumbers);
             this.bodies = leader.bodies;
             this.bridge.linkPeers(ShipControllers.linkable(now, leader.bridge().prefix()));
@@ -266,6 +267,38 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
     }
 
     /**
+     * Whether another car of this one's train has been renamed since it last scanned: its record
+     * then holds a prefix it is about to drop.
+     */
+    private boolean othersSettling(final Level level, final UUID ship) {
+        final SubLevelContainer container = SubLevelContainer.getContainer(level);
+        if (container == null) {
+            return false;
+        }
+        for (final UUID other : ShipControllers.consist(ship)) {
+            final ShipControllers.Car car = other.equals(ship) ? null : ShipControllers.carOf(other);
+            final SubLevel live = car == null ? null : container.getSubLevel(other);
+            if (live != null && !java.util.Objects.equals(realName(live.getName()), car.name())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * A vehicle's name if it is one: not blank, and not the name Create gives every train that has
+     * none ("Unnamed Train", which Loconautics gives its cars), which would make every unnamed car
+     * clash with every other.
+     */
+    private static @Nullable String realName(final @Nullable String name) {
+        if (name == null || name.isBlank()) {
+            return null;
+        }
+        final String unnamed = CreateLang.translateDirect("train.unnamed").getString();
+        return name.equals(unnamed) || name.equals("Unnamed Train") || name.equals("create.train.unnamed") ? null : name;
+    }
+
+    /**
      * Give every joint a number for its word, kept while the joint stays: a joint that had one
      * keeps it unless another joint of the same word has it; a new one takes the lowest free.
      * Nested joints are numbered with the others, nearest the ship first.
@@ -299,7 +332,7 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
      * This vehicle's handle prefix, and its record as a car of a train. A vehicle that has ever
      * had a coupler (Create Simurail's or a Create: Loconautics knuckle), or that Loconautics
      * runs as a train car, is a rail car: it goes by its nameplate name if it has one
-     * ({@code "Dining Car"} is {@code dining_car}), else by {@code car_<n>}, the lowest number
+     * ({@code "Dining Car"} is {@code train_dining_car}), else by {@code train_wagon_<n>}, the lowest number
      * free in its consist, kept from then on. Anything else is {@code ship}. Where two cars of a
      * consist would share a prefix, the one with the lower id keeps it.
      */
@@ -309,10 +342,10 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
             this.railcar = true;
             this.setChanged();
         }
-        final String name = subLevel.getName() == null || subLevel.getName().isBlank() ? null : subLevel.getName();
+        final String name = realName(subLevel.getName());
         String prefix = ShipBridge.SHIP_PREFIX;
         if (this.railcar) {
-            // Prefixes the other cars of the consist go by, and which car holds each
+            // The prefixes the other cars of the consist go by, and which car holds each
             final Map<String, UUID> taken = new HashMap<>();
             for (final UUID other : ShipControllers.consist(ship)) {
                 final ShipControllers.Car car = other.equals(ship) ? null : ShipControllers.carOf(other);
@@ -320,23 +353,12 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
                     taken.put(car.prefix(), other);
                 }
             }
-            final String named = name == null ? "" : ShipBridge.snake(name);
-            if (!named.isEmpty()) {
-                prefix = named;
-                for (int k = 2; taken.containsKey(prefix) && taken.get(prefix).compareTo(ship) < 0; k++) {
-                    prefix = named + "_" + k;
-                }
-            } else {
-                final UUID holder = taken.get("car_" + this.carNumber);
-                if (this.carNumber <= 0 || holder != null && holder.compareTo(ship) < 0) {
-                    int n = 1;
-                    while (taken.containsKey("car_" + n)) {
-                        n++;
-                    }
-                    this.carNumber = n;
-                    this.setChanged();
-                }
-                prefix = "car_" + this.carNumber;
+            final CarNaming.Result result = CarNaming.prefix(ship, name, this.naming, taken,
+                    this.othersSettling(level, ship), this.bridge.prefix());
+            prefix = result.prefix();
+            if (!result.state().equals(this.naming)) {
+                this.naming = result.state();
+                this.setChanged();
             }
         }
         final List<ShipControllers.End> ends = new ArrayList<>();
@@ -409,7 +431,11 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
         }
         if (this.railcar) {
             tag.putBoolean("RailCar", true);
-            tag.putInt("CarNumber", this.carNumber);
+            tag.putInt("CarNumber", this.naming.number());
+            if (this.naming.suffix() > 1) {
+                tag.putInt("NameSuffix", this.naming.suffix());
+                tag.putString("SuffixFor", this.naming.suffixFor());
+            }
         }
         if (!this.jointNumbers.isEmpty()) {
             final ListTag joints = new ListTag();
@@ -446,7 +472,7 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
         this.bow = tag.contains("Bow") ? Direction.byName(tag.getString("Bow")) : null;
         this.bowSetAt = tag.contains("BowSetAt") ? tag.getLong("BowSetAt") : Long.MIN_VALUE;
         this.railcar = tag.getBoolean("RailCar");
-        this.carNumber = tag.getInt("CarNumber");
+        this.naming = new CarNaming.State(tag.getInt("CarNumber"), tag.getInt("NameSuffix"), tag.getString("SuffixFor"));
         this.jointNumbers = new HashMap<>();
         for (final Tag t : tag.getList("JointNumbers", Tag.TAG_COMPOUND)) {
             final CompoundTag entry = (CompoundTag) t;

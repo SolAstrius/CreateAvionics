@@ -172,7 +172,7 @@ public final class ShipParts {
         return null;
     }
 
-    /** The handle prefix of this vehicle: {@code ship}, a rail car's name, or {@code car_<n>}. */
+    /** The handle prefix of this vehicle: {@code ship}, a rail car's name, or {@code train_wagon_<n>}. */
     String car() {
         return this.car;
     }

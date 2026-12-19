@@ -65,7 +65,7 @@ public class ShipBridge extends WiredModemElement {
     public static final String CONTROLLER_SUFFIX = "_avionics_controller";
     /** The handle prefix of a ship that isn't a rail car. */
     public static final String SHIP_PREFIX = "ship";
-    /** This vehicle's handle prefix: {@code ship}, or a rail car's name or {@code car_<n>}. */
+    /** This vehicle's handle prefix: {@code ship}, or a rail car's name or {@code train_wagon_<n>}. */
     private String prefix = SHIP_PREFIX;
     /** The bow the position names were given under; null for names saved before it was recorded. */
     private @Nullable Direction namedFor;

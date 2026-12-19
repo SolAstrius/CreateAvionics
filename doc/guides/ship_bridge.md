@@ -54,7 +54,7 @@ tanks, clutches and gearshifts. These are left out:
   The `acc_…/…` names from its own lookup belong to computers placed against it;
   elsewhere, use the linked block's `ship_…` name.
 - **The controllers themselves,** except once: the ship's controller appears as
-  `ship_avionics_controller` (on a train, once per car: `loco_avionics_controller`),
+  `ship_avionics_controller` (on a train, once per car: `train_loco_avionics_controller`),
   without a number, whichever controller publishes. It is the
   [transponder](#transponder) switch, and that is ship-wide.
 - **Blocks tagged `create_avionics:not_bridged`.** Shafts, cogwheels, gearboxes,
@@ -167,7 +167,7 @@ only live drivetrain readings and switching the transponder wait for one.
 `parts` keys, all optional:
 
 - `name`, `id`: one part, by name or drivetrain id: `c.parts{ name = "ship_radar_fore_0" }[1]`.
-- `car`: on a train, a car's prefix (`"car_1"`) or nameplate name (`"Dining Car"`).
+- `car`: on a train, a car's prefix (`"train_wagon_1"`) or nameplate name (`"Dining Car"`).
 - `type`: as the mod spells it (`"create:clutch"`) or as names do (`"clutch"`).
 - `zone`: words that must all be in the part's zone. `"aft"` picks `aft_port` and
   `aft_starboard` too, `"port"` the whole port side, `"centre"` the middle only.
@@ -176,6 +176,10 @@ only live drivetrain readings and switching the transponder wait for one.
 - `push`: a side one of the part's nozzles pushes the ship to. A propeller pushes
   either way along its axis with its spin, so it matches both ends.
 - `driver`: what drives the part, as its `driver` field gives it.
+- `near`: a part's name or drivetrain id. Picks the other parts on the same car or arm
+  as that part, nearest first, each with `near` (blocks from that part: `fore`,
+  `starboard`, `up`) and `distance`: `c.parts{ near = "ship_gimbal_sensor_0", type = "propeller_bearing" }`.
+  An error if no part has that name or id.
 
 A part's table has `name`, `car` (its car's prefix), `type`, `block`, `id` (its
 drivetrain id), `zone`, and `offset`, blocks from its car's centre of mass along that
@@ -242,38 +246,42 @@ cables, ropes. A train may mix them, and both mods may be installed together. A 
 docked or stuck to a car is not part of the train, even where Loconautics counts it
 as coupled.
 
-Each car's names start with the car's own prefix:
+Each car's names start with the car's own prefix, which always begins with `train_`,
+as a ship's begins with `ship_`:
 
 - **A car with a nameplate** goes by its name: a car named "Dining Car" is
-  `dining_car_…`, "Loco 1" is `loco_1_…`.
-- **A car without one** goes by `car_1_…`, `car_2_…`: the lowest number free on the
-  train when it first gets one, kept from then on, so coupling cars in another order
-  renumbers nothing.
+  `train_dining_car_…`, "Loco 1" is `train_loco_1_…`.
+- **A car without one** goes by `train_wagon_1_…`, `train_wagon_2_…`: the lowest number
+  free on the train when it first gets one, kept from then on, so coupling cars in
+  another order renumbers nothing. "Unnamed Train", the name Create gives every train
+  without one, counts as no name, and a nameplate "Wagon 3" asks for number 3: the car
+  takes it if no car with a lower id has it, and else the lowest free number.
 - **Anything without a coupler** stays `ship_…`, unless Loconautics runs it as a train
   car. A vehicle that has had a coupler, or that Loconautics has run as a car, is a rail
   car for good, so uncoupling it renames nothing.
 
 Where Loconautics names a train it assembles, it names every car ("Express", "Express
-Carriage 2", …), so they go by `express_…`, `express_carriage_2_…`.
+Carriage 2", …), so they go by `train_express_…`, `train_express_carriage_2_…`.
 
 ```
-                                                         direction of travel ──►
- ┌───────────┐   ┌────────────┐   ┌───────────┐   ┌──────────────┐
- │ car_2     │═══│ Dining Car │═══│ car_1     │═══│ Loco     cab │
- └─○○─────○○─┘   └─○○──────○○─┘   └─○○─────○○─┘   └─○○────────○○─┘
+                                                                    direction of travel ──►
+ ┌───────────────┐   ┌────────────┐   ┌───────────────┐   ┌──────────────┐
+ │ train_wagon_2 │═══│ Dining Car │═══│ train_wagon_1 │═══│ Loco     cab │
+ └─○○─────────○○─┘   └─○○──────○○─┘   └─○○─────────○○─┘   └─○○────────○○─┘
 
-loco_physics_bogey_fore_0         loco_radar_fore_0
-car_1_physics_bogey_aft_0         car_1_thermometer_0
-dining_car_fluid_tank_0           car_2_chest_0
+train_loco_physics_bogey_fore_0       train_loco_radar_fore_0
+train_wagon_1_physics_bogey_aft_0     train_wagon_1_thermometer_0
+train_dining_car_fluid_tank_0         train_wagon_2_chest_0
 ```
 
 Renaming a car with its nameplate renames its parts once. When two cars of a train
-would go by the same prefix, the second gets a number: `loco_2_…`. Zones and
+would go by the same prefix, the one with the higher id gets a number, `train_loco_2_…`,
+and keeps it while its name stays, however the train is split and coupled again. Zones and
 directions in a car's names are its own, from its own bow, so a car coupled
 backwards has its `fore` bogey at the rear of the train.
 
 `cars()` lists the cars front to back from the asking car's bow, each with its
-prefix, nameplate name, id and whether it faces backwards. `parts{ car = "loco" }`
+prefix, nameplate name, id and whether it faces backwards. `parts{ car = "train_loco" }`
 picks one car's parts, each part has its `car`, `drivetrain` covers every car, and the transponder switches the whole train. A car without a controller breaks
 the network at that car: what is coupled beyond it isn't reached.
 
@@ -285,8 +293,8 @@ every computer on every coupled car. On the network a controller is
 
 ```lua
 rednet.open("back")                      -- the controller behind the computer
-rednet.host("train", "car_1")            -- each car's computer, under its car's name
-local loco = rednet.lookup("train", "loco")
+rednet.host("train", "train_wagon_1")            -- each car's computer, under its car's name
+local loco = rednet.lookup("train", "train_loco")
 rednet.send(loco, { brake = 0.8 }, "train")
 ```
 
@@ -294,7 +302,7 @@ rednet.send(loco, { brake = 0.8 }, "train")
 
 Avionics gives Simurail's automatic couplers and physics rollers a peripheral each, so
 they show up on the train like any other part. Couplers are named by the end of the
-car they face (`loco_automatic_coupler_fore_0`), rollers by position.
+car they face (`train_loco_automatic_coupler_fore_0`), rollers by position.
 
 | Coupler method | Gives |
 |---|---|
@@ -317,7 +325,7 @@ A closed knuckle couples again as soon as the ends touch, so a train is cut by o
 the knuckle, moving the cars apart, and closing it again:
 
 ```lua
-local cut = "car_1_automatic_coupler_aft_0"
+local cut = "train_wagon_1_automatic_coupler_aft_0"
 peripheral.call(cut, "setHeld", true)    -- open: the cars behind are uncoupled
 -- ... drive the front part away ...
 peripheral.call(cut, "setHeld", false)   -- close it once they are apart
@@ -332,7 +340,7 @@ end
 ```
 
 Loconautics' knuckle couplers get a peripheral too, `knuckle`, named by the end of
-the car like Simurail's couplers (`express_knuckle_aft_0`).
+the car like Simurail's couplers (`train_express_knuckle_aft_0`).
 
 | Knuckle method | Gives |
 |---|---|
@@ -349,7 +357,7 @@ should stay apart; when the signal goes and the cars still stand together, the s
 knuckles take each other again.
 
 ```lua
-local cut = "express_carriage_2_knuckle_fore_0"
+local cut = "train_express_carriage_2_knuckle_fore_0"
 peripheral.call(cut, "uncouple")
 -- ... drive the front part away within 3 seconds ...
 ```

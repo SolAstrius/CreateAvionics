@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`avionics_controller`: `car(key)`, and cars by number or id.** `car(key)`
+  finds a car by its place from the head of the train (`car(1)` is the front
+  car), its prefix, nameplate name or id, or a sub-level a joint carries by its
+  prefix or id. `parts{car = …}` and `drivetrain{car = …}` take the same keys,
+  and `cars()` gives each car its `number`.
 - **Goggles show what a computer calls a block.** Looking at a block with
   goggles (Create's, or Aeronautics' aviator's goggles) adds a Peripheral
   section on top of the overlay, in Create's style: every name a computer can
@@ -25,7 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and aileron bearings) are scanned and published by the ship's controller, no
   controller needed on them. Their parts go by the car's prefix, the joint and a
   number kept per joint: `ship_hinge_1_propeller_bearing_fore_0`, and on a train
-  `express_carriage_2_hinge_1_…`; a joint on an arm is numbered with the others
+  `train_express_carriage_2_hinge_1_…`; a joint on an arm is numbered with the others
   (`ship_hinge_2_…`). Position names are measured from the carried sub-level's
   own extent and the car's bow at rest. `cars()` gives each car's `joints` (prefix,
   joint, the prefix it is carried by), `parts{car = …}` picks one sub-level and
@@ -38,7 +43,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   type, zone, the side they face or push to, what drives them), each a table
   with its name, zone, offset from its car's centre of mass, facing, nozzles
   and driver; it reads the controllers' last scans and costs no tick.
-  `cars()` lists the cars of a train front to back. `drivetrain{...}` reads
+  `cars()` lists the cars of a train front to back. `parts{near = name}` picks
+  the parts on the same car or arm as the named part, nearest first, each with
+  its offset from that part and its distance. `drivetrain{...}` reads
   every kinetic block live, shafts and gearboxes included, or blocks by the ids
   the kinetic methods give, so a program can follow `getSourceId` from a
   propeller to its engine though the bridge keeps transmission out of
@@ -63,11 +70,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Create Simurail train, controllers on coupled cars join one network, so a
   computer anywhere on the train sees every car's parts; uncoupled cars drop off
   within two seconds and come back with the same names. A rail car's names start
-  with its nameplate name (`dining_car_…`) or `car_<n>_…`, kept once given;
+  with `train_` and its nameplate name (`train_dining_car_…`) or `train_wagon_<n>_…`, kept once given; a
+  car that shares its name with another car of the train gets a suffix
+  (`train_boxcar_2_…`) and keeps it while its name stays, however the train is
+  rearranged, and "Unnamed Train", the name Create gives every train without one,
+  counts as no name, while a nameplate "Wagon 3" asks for number 3;
   `cars()` lists the cars front to back with their facing, `parts{car = …}`
   picks one car, parts and drivetrain entries give their `car`, and the
   transponder switches the whole train. Simurail's bogeys are
-  named by position (`loco_physics_bogey_fore_0`). Computers placed against
+  named by position (`train_loco_physics_bogey_fore_0`). Computers placed against
   their cars' controllers talk to each other with rednet across the train.
 - **Trains of Create: Loconautics.** Its cars join the train's network like
   Simurail's: coupled by knuckles, read like Simurail's couplers, or by screw
@@ -114,8 +125,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   on the ship or train.
 - **`avionics_controller`: `transponder([on])` replaces `isTransponderOn` and
   `setTransponder`.** With no argument it reads the transponder, costing no
-  tick; with one it switches it and returns the new state. Scripts written for
-  0.7.0 need the new name.
+  tick; with one it switches it and returns the new state. The old two still
+  work in this release and are removed in the next.
 - **Needs Create: Simulated 1.3.1 or newer, Sable 2.0.4 or newer and NeoForge
   21.1.247 or newer**, the versions the Create: Aeronautics bundle 1.3 runs on.
   Built and tested against them; 0.7.0 already ran on them, and on the bundle

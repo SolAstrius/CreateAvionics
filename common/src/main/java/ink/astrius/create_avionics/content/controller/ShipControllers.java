@@ -31,7 +31,7 @@ public final class ShipControllers {
 
     /**
      * A ship as one car of a train: its handle prefix ({@code ship}, a nameplate name, or
-     * {@code car_<n>}), its nameplate name, and its couplers, each with the end of the car it sits
+     * {@code train_wagon_<n>}), its nameplate name, and its couplers, each with the end of the car it sits
      * on ({@code fore} or {@code aft} of the car's own bow) and the car it is coupled to.
      */
     public record Car(UUID ship, String prefix, @Nullable String name, List<End> ends) {
