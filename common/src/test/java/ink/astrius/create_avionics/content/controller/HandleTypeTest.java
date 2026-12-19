@@ -26,6 +26,21 @@ class HandleTypeTest {
     }
 
     @Test
+    void anyModsCamelCasePrefixGoes() {
+        assertEquals("physics_bogey", ShipBridge.handleType("Simurail_PhysicsBogey"));
+        assertEquals("track_switch", ShipBridge.handleType("Simurail_TrackSwitch"));
+        // a plain snake-case type with an underscore keeps all of it
+        assertEquals("propeller_bearing", ShipBridge.handleType("propeller_bearing"));
+    }
+
+    @Test
+    void carNamesBecomeHandleWords() {
+        assertEquals("dining_car", ShipBridge.snake("Dining Car"));
+        assertEquals("loco_1", ShipBridge.snake("Loco 1"));
+        assertEquals("", ShipBridge.snake("  !!"));
+    }
+
+    @Test
     void oddInputStillGivesAName() {
         assertEquals("fe_cable", ShipBridge.handleType("FECable"));
         assertEquals("peripheral", ShipBridge.handleType("::"));

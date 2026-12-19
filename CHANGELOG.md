@@ -9,28 +9,61 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **`avionics_controller`: `getDrivetrain` and `getKinetic`.** Every kinetic
-  block on the ship, shafts and gearboxes included, and one block (or a list)
-  by the id the kinetic methods give, read live. The bridge keeps transmission out of
-  `peripheral.getNames()`, so a program following `getSourceId` from a
-  propeller used to hit ids it couldn't look up. Entries carry the block's
-  `ship_…` name when it is bridged.
-- **`avionics_controller`: finding parts.** `overview`, `select` and `describe`
-  answer in names, so a script picks its parts by type, zone, the side they face
-  or push to, or what drives them, instead of reading meaning out of names.
-  `describe` gives a part's offset from the ship's centre of mass along the
-  ship's axes. All three read the controller's last scan and cost no tick;
-  `describe` takes a list, so a whole selection is one call.
-- **Which way each part pushes the ship.** `describe` gives each nozzle's push
-  in ship terms and `select{push = ...}` picks by it, for Aeronautics'
+- **`avionics_controller`: `parts`, `cars` and `drivetrain`.** `parts{...}`
+  lists the parts of the ship or train that match a filter (name, id, car,
+  type, zone, the side they face or push to, what drives them), each a table
+  with its name, zone, offset from its car's centre of mass, facing, nozzles
+  and driver; it reads the controllers' last scans and costs no tick.
+  `cars()` lists the cars of a train front to back. `drivetrain{...}` reads
+  every kinetic block live, shafts and gearboxes included, or blocks by the ids
+  the kinetic methods give, so a program can follow `getSourceId` from a
+  propeller to its engine though the bridge keeps transmission out of
+  `peripheral.getNames()`.
+- **Which way each part pushes the ship.** A part's table gives each nozzle's
+  push in ship terms and `parts{push = ...}` picks by it, for Aeronautics'
   propellers and propeller bearings (reversible with their spin) and Create
   Propulsion's thrusters, vector thrusters and RCS thrusters. RCS nozzles are
   numbered as the thruster's own `setNozzlePower` numbers them; of a multi-block
   thruster only the controller block pushes. Read from the blocks, so Propulsion
   isn't needed to build.
+- **Trains: one network for every car.** With a controller on each car of a
+  Create Simurail train, controllers on coupled cars join one network, so a
+  computer anywhere on the train sees every car's parts; uncoupled cars drop off
+  within two seconds and come back with the same names. A rail car's names start
+  with its nameplate name (`dining_car_…`) or `car_<n>_…`, kept once given;
+  `cars()` lists the cars front to back with their facing, `parts{car = …}`
+  picks one car, parts and drivetrain entries give their `car`, and the
+  transponder switches the whole train. Simurail's bogeys are
+  named by position (`loco_physics_bogey_fore_0`). Computers placed against
+  their cars' controllers talk to each other with rednet across the train.
+- **Trains of Create: Loconautics.** Its cars join the train's network like
+  Simurail's: coupled by knuckles, read like Simurail's couplers, or by screw
+  links, steel cables and ropes, which Loconautics reports and which are placed
+  in line by where the other car lies. Trains may mix both mods' couplers. A car
+  Loconautics runs is a rail car even before it has a coupler, and goes by the
+  name Loconautics gives it. A ship docked or stuck to a car stays out of the
+  train. Loconautics' bearing axles, boiler bogeys and transmissions are named
+  by position. Read by reflection, so Loconautics isn't needed to build.
+- **Create Simurail couplers and physics rollers get peripherals.** A coupler
+  (`automatic_coupler`) says whether it is coupled and to which car and coupler,
+  whether its knuckle is open, how far its spring is stretched (positive when
+  the cars pull apart), and its gangway and linked bogey, and opens or closes
+  the knuckle as a sneak-click does (`setHeld`), so a computer can cut a train. A physics roller
+  (`physics_roller`) says whether it is paving, and reads and sets its mode and
+  material and counts the material around it. Couplers are named by the end of
+  the car they face, rollers by position.
+- **Create: Loconautics knuckles get a peripheral.** A knuckle (`knuckle`)
+  says whether it is coupled and to which car and knuckle, whether redstone
+  holds it open or it is letting go, and how far the coupling is stretched, and
+  uncouples as a wrench does (`uncouple`). Named by the end of the car it
+  faces.
 
 ### Changed
 
+- **`avionics_controller`: `transponder([on])` replaces `isTransponderOn` and
+  `setTransponder`.** With no argument it reads the transponder, costing no
+  tick; with one it switches it and returns the new state. Scripts written for
+  0.7.0 need the new name.
 - **Needs Create: Simulated 1.3.1 or newer, Sable 2.0.4 or newer and NeoForge
   21.1.247 or newer**, the versions the Create: Aeronautics bundle 1.3 runs on.
   Built and tested against them; 0.7.0 already ran on them, and on the bundle
@@ -43,6 +76,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   it used to share just the transponder and looked like a working setup; the
   guide says to use a bare cable or put the computer against it instead. Peripherals
   that are themselves a `peripheral_hub` are no longer bridged, like modems.
+- **The controller is a computer's modem.** Its type is `modem` first, then
+  `avionics_controller` and `peripheral_hub`, so `rednet.open` takes the
+  controller a computer is placed against. `peripheral.find("avionics_controller")`
+  still finds it; scripts comparing `peripheral.getType(side)` with
+  `"avionics_controller"` need `peripheral.hasType`. On the network the controller
+  is published without its modem methods, as a plain `avionics_controller`.
 - **More blocks in the ship bridge tags.** Create Connected's gearboxes, chain
   cogwheel and crank wheels and Copycats+ shafts and cogwheels are left out of
   the bridge like Create's own; Create Propulsion's thrusters and RCS thrusters
@@ -52,7 +91,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   longer have a peripheral). The inverted clutch and gearshift stay bridged, like
   the clutch and gearshift they copy.
 - **Handles spell every type the same way.** Generic peripherals lose their
-  namespace and Create's types their `Create_` prefix and camel case:
+  namespace, and types in the `Mod_CamelCase` style their `Mod_` prefix and
+  camel case (`Simurail_PhysicsBogey` is a `physics_bogey`):
   `ship_create:clutch_0` is now `ship_clutch_0`, `ship_minecraft:chest_0` is
   `ship_chest_0`, and `ship_Create_SequencedGearshift_0` is
   `ship_sequenced_gearshift_0`. Ships saved with the old names are renamed once

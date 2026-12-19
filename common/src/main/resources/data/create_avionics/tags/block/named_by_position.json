@@ -131,6 +131,30 @@
     {
       "id": "createaddition:servo_motor",
       "required": false
+    },
+    {
+      "id": "simurail:physics_bogey",
+      "required": false
+    },
+    {
+      "id": "simurail:unpowered_physics_bogey",
+      "required": false
+    },
+    {
+      "id": "simurail:physics_roller",
+      "required": false
+    },
+    {
+      "id": "loconautics:bearing_axle",
+      "required": false
+    },
+    {
+      "id": "loconautics:boiler_bogey",
+      "required": false
+    },
+    {
+      "id": "loconautics:transmission",
+      "required": false
     }
   ]
 }

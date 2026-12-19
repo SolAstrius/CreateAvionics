@@ -1,0 +1,115 @@
+package ink.astrius.create_avionics.compat;
+
+import org.jetbrains.annotations.Nullable;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Calls into other mods by name, so they aren't build dependencies (Create Simurail, Create:
+ * Loconautics). Every lookup is cached; a missing class, method or field, or one that throws,
+ * reads as null.
+ */
+public final class Reflect {
+
+    private static final Map<String, Optional<Method>> METHODS = new ConcurrentHashMap<>();
+    private static final Map<String, Optional<Field>> FIELDS = new ConcurrentHashMap<>();
+
+    private Reflect() {
+    }
+
+    /** Call a public method (its own, inherited, or an interface default) with these arguments. */
+    public static @Nullable Object call(final Object target, final String name, final Object... args) {
+        final Method method = METHODS.computeIfAbsent(target.getClass().getName() + "#" + name + "/" + args.length,
+                k -> find(target.getClass(), name, args.length)).orElse(null);
+        if (method == null) {
+            return null;
+        }
+        try {
+            return method.invoke(target, args);
+        } catch (final ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** Read a field, public or not, declared on the class or a superclass. */
+    public static @Nullable Object field(final Object target, final String name) {
+        final Field field = FIELDS.computeIfAbsent(target.getClass().getName() + "." + name, k -> {
+            for (Class<?> c = target.getClass(); c != null; c = c.getSuperclass()) {
+                try {
+                    final Field f = c.getDeclaredField(name);
+                    f.setAccessible(true);
+                    return Optional.of(f);
+                } catch (final ReflectiveOperationException | RuntimeException e) {
+                    // look further up
+                }
+            }
+            return Optional.empty();
+        }).orElse(null);
+        if (field == null) {
+            return null;
+        }
+        try {
+            return field.get(target);
+        } catch (final ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** Call a public static method of the named class with these arguments. */
+    public static @Nullable Object callStatic(final String owner, final String name, final Object... args) {
+        final Method method = METHODS.computeIfAbsent(owner + "#" + name + "/" + args.length, k -> {
+            final Class<?> type = type(owner);
+            return type == null ? Optional.empty() : find(type, name, args.length);
+        }).orElse(null);
+        if (method == null) {
+            return null;
+        }
+        try {
+            return method.invoke(null, args);
+        } catch (final ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** Read a public static field of the named class. */
+    public static @Nullable Object staticField(final String owner, final String name) {
+        final Field field = FIELDS.computeIfAbsent(owner + "." + name, k -> {
+            final Class<?> type = type(owner);
+            try {
+                return type == null ? Optional.empty() : Optional.of(type.getField(name));
+            } catch (final ReflectiveOperationException | RuntimeException e) {
+                return Optional.empty();
+            }
+        }).orElse(null);
+        if (field == null) {
+            return null;
+        }
+        try {
+            return field.get(null);
+        } catch (final ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static @Nullable Class<?> type(final String name) {
+        try {
+            return Class.forName(name, false, Reflect.class.getClassLoader());
+        } catch (final ReflectiveOperationException | LinkageError | RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static Optional<Method> find(final Class<?> type, final String name, final int arity) {
+        for (final Method m : type.getMethods()) {
+            if (m.getName().equals(name) && m.getParameterCount() == arity) {
+                m.setAccessible(true);
+                return Optional.of(m);
+            }
+        }
+        return Optional.empty();
+    }
+}

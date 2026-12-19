@@ -15,13 +15,11 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
 
 /**
  * What the controller knows about the parts of its ship, as of its last scan: every bridged part's
@@ -32,35 +30,23 @@ import java.util.TreeMap;
  */
 final class ShipParts {
 
-    static final ShipParts EMPTY = new ShipParts(List.of());
+    static final ShipParts EMPTY = new ShipParts(ShipBridge.SHIP_PREFIX, null, List.of());
 
     private static final int MAX_WALK = 256;
 
-    /** One part: what select filters on, and the record describe hands to Lua. */
+    /** One part: what {@link #parts} filters on, and the record it hands to Lua. */
     private record Part(String name, String id, String handleType, Set<String> types, String zone,
                         @Nullable String faces, Set<String> push, @Nullable String driver, Map<String, Object> record) {
     }
 
+    private final String car;
+    private final @Nullable String carName;
     private final List<Part> parts;
-    private final Map<String, Part> byKey;
-    private final Map<String, Object> overview;
 
-    private ShipParts(final List<Part> parts) {
+    private ShipParts(final String car, final @Nullable String carName, final List<Part> parts) {
+        this.car = car;
+        this.carName = carName;
         this.parts = parts;
-        final Map<String, Part> byKey = new HashMap<>();
-        final Map<String, Integer> types = new TreeMap<>();
-        final Map<String, List<String>> zones = new TreeMap<>();
-        for (final Part p : parts) {
-            byKey.put(p.name(), p);
-            byKey.put(p.id(), p);
-            types.merge(p.handleType(), 1, Integer::sum);
-            zones.computeIfAbsent(p.zone(), z -> new ArrayList<>()).add(p.name());
-        }
-        this.byKey = byKey;
-        final Map<String, Object> overview = new LinkedHashMap<>();
-        overview.put("types", Collections.unmodifiableMap(types));
-        overview.put("zones", Collections.unmodifiableMap(zones));
-        this.overview = Collections.unmodifiableMap(overview);
     }
 
     /** Read the controller's ship from its last scan and the bridge's names. Server thread only. */
@@ -71,17 +57,19 @@ final class ShipParts {
             return EMPTY;
         }
         final Map<BlockPos, String> names = controller.bridge().names();
+        final String car = controller.bridge().prefix();
+        final ShipControllers.Car record = controller.ship() == null ? null : ShipControllers.carOf(controller.ship());
         final List<Part> parts = new ArrayList<>();
         for (final ShipScan.Found found : controller.found()) {
             final String name = names.get(found.pos());
             if (name != null && !found.blockEntity().isRemoved()) {
-                parts.add(part(name, found.pos(), found.blockEntity(), found.peripheral(), frame, names, level));
+                parts.add(part(name, car, found.pos(), found.blockEntity(), found.peripheral(), frame, names, level));
             }
         }
-        return new ShipParts(List.copyOf(parts));
+        return new ShipParts(car, record == null ? null : record.name(), List.copyOf(parts));
     }
 
-    private static Part part(final String name, final BlockPos pos, final BlockEntity be, final IPeripheral peripheral,
+    private static Part part(final String name, final String car, final BlockPos pos, final BlockEntity be, final IPeripheral peripheral,
                              final ShipFrame frame, final Map<BlockPos, String> names, final Level level) {
         final BlockState state = be.getBlockState();
         final String id = KineticReadback.idOf(pos);
@@ -94,6 +82,7 @@ final class ShipParts {
 
         final Map<String, Object> record = new LinkedHashMap<>();
         record.put("name", name);
+        record.put("car", car);
         record.put("type", type);
         record.put("block", BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
         record.put("id", id);
@@ -153,51 +142,51 @@ final class ShipParts {
         return null;
     }
 
-    /** {@code types} (count per type, spelt as handles spell it) and {@code zones} (handles per zone). */
-    Map<String, Object> overview() {
-        return this.overview;
+    /** The handle prefix of this vehicle: {@code ship}, a rail car's name, or {@code car_<n>}. */
+    String car() {
+        return this.car;
+    }
+
+    /** The vehicle's nameplate name, or null. */
+    @Nullable String carName() {
+        return this.carName;
+    }
+
+    /** Whether this is the car a {@code car} filter means: its prefix, or its nameplate name as written or as a handle word. */
+    boolean isCar(final String filter) {
+        return filter.equals(this.car) || this.carName != null
+                && (filter.equals(this.carName) || filter.equals(ShipBridge.snake(this.carName)));
+    }
+
+    /** What {@link #parts} filters on; a null field matches anything. */
+    record Filter(@Nullable String name, @Nullable String id, @Nullable String type, @Nullable String zone,
+                  @Nullable String faces, @Nullable String push, @Nullable String driver) {
     }
 
     /**
-     * The handles of the parts that match every filter given, in position order; a null filter
-     * matches anything.
-     *
-     * @param type   a type, as its mod spells it or as handles do
-     * @param zone   zone words that must all be in the part's zone
-     * @param faces  the side of the ship the part points to
-     * @param push   a side one of the part's nozzles pushes the ship to
-     * @param driver the handle or id of what drives the part
+     * The records of the parts that match every filter given, in position order.
+     * {@code type} matches as its mod spells it or as handles do; {@code zone} matches when
+     * every word of it is in the part's zone; {@code push} when one of the part's nozzles pushes
+     * the ship that way.
      */
-    List<String> select(final @Nullable String type, final @Nullable String zone, final @Nullable String faces,
-                        final @Nullable String push, final @Nullable String driver) {
-        final Set<String> words = zone == null ? Set.of() : Set.of(zone.split("_"));
-        final List<String> out = new ArrayList<>();
+    List<Map<String, Object>> parts(final Filter f) {
+        final Set<String> words = f.zone() == null ? Set.of() : Set.of(f.zone().split("_"));
+        final List<Map<String, Object>> out = new ArrayList<>();
         for (final Part p : this.parts) {
-            if (type != null && !p.handleType().equals(type) && !p.types().contains(type)) {
+            if (f.name() != null && !f.name().equals(p.name())
+                    || f.id() != null && !f.id().equals(p.id())
+                    || f.type() != null && !p.handleType().equals(f.type()) && !p.types().contains(f.type())
+                    || f.zone() != null && !Set.of(p.zone().split("_")).containsAll(words)
+                    || f.faces() != null && !f.faces().equals(p.faces())
+                    || f.push() != null && !p.push().contains(f.push())
+                    || f.driver() != null && !f.driver().equals(p.driver())) {
                 continue;
             }
-            if (zone != null && !Set.of(p.zone().split("_")).containsAll(words)) {
-                continue;
-            }
-            if (faces != null && !faces.equals(p.faces())) {
-                continue;
-            }
-            if (push != null && !p.push().contains(push)) {
-                continue;
-            }
-            if (driver != null && !driver.equals(p.driver())) {
-                continue;
-            }
-            out.add(p.name());
+            out.add(p.record());
         }
         return out;
     }
 
-    /** One part's record by handle or id, or null. */
-    @Nullable Map<String, Object> describe(final String key) {
-        final Part p = this.byKey.get(key);
-        return p == null ? null : p.record();
-    }
 
     /** The way a block points, from its facing property; null if it has none. */
     private static @Nullable Direction faces(final BlockState state) {

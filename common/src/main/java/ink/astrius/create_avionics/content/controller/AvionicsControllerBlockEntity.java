@@ -1,9 +1,12 @@
 package ink.astrius.create_avionics.content.controller;
 
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -15,11 +18,15 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3d;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalDouble;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -36,11 +43,16 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
     private long bowSetAt = Long.MIN_VALUE;
     private @Nullable UUID placer;
     private @Nullable AvionicsControllerPeripheral peripheral;
+    private @Nullable ControllerFacePeripheral face;
     /** Scan on the first tick after loading. */
     private boolean rescanSoon = true;
     private @Nullable UUID ship;
     private List<ShipScan.Found> found = List.of();
     private volatile ChannelMap channels = new ChannelMap(List.of(), Direction.NORTH);
+    /** Whether this vehicle is a rail car (it has had a coupler); sticky, so uncoupling renames nothing. */
+    private boolean railcar;
+    /** The number an unnamed rail car goes by ({@code car_<n>}); 0 until it has one. Sticky. */
+    private int carNumber;
     /** The parts as of the last scan, for computers to read off the server thread. */
     private volatile ShipParts parts = ShipParts.EMPTY;
 
@@ -83,14 +95,15 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
     }
 
     /**
-     * Switch the transponder on every controller on this ship (or just this one on the ground),
+     * Switch the transponder on every controller on this ship and every car coupled to it (or
+     * just this one on the ground),
      * so a redundant controller can't keep broadcasting by accident.
      */
     public void setShipTransponder(final boolean on) {
         if (this.level == null) {
             return;
         }
-        final List<AvionicsControllerBlockEntity> all = this.ship == null ? List.of(this) : ShipControllers.on(this.ship);
+        final List<AvionicsControllerBlockEntity> all = this.ship == null ? List.of(this) : ShipControllers.onConsist(this.ship);
         for (final AvionicsControllerBlockEntity c : all.isEmpty() ? List.of(this) : all) {
             final BlockState state = c.getBlockState();
             if (state.getValue(AvionicsControllerBlock.TRANSPONDER) != on) {
@@ -104,6 +117,14 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
             this.peripheral = new AvionicsControllerPeripheral(this);
         }
         return this.peripheral;
+    }
+
+    /** The controller as the network sees it; server side, where the bridge publishes it. */
+    ControllerFacePeripheral face() {
+        if (this.face == null && this.level != null && this.level.getServer() != null) {
+            this.face = new ControllerFacePeripheral(this, this.level.getServer());
+        }
+        return this.face;
     }
 
     /** Remember who placed this, to tell them whether it set the bow or followed it. */
@@ -169,13 +190,23 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
         }
         ShipControllers.join(now, this);
         final List<AvionicsControllerBlockEntity> peers = ShipControllers.on(now);
-        this.bridge.linkPeers(peers);
         this.agreeOnBow(level, peers);
         final AvionicsControllerBlockEntity leader = peers.get(0);
         if (leader != this) {
             // The leader publishes; make sure this one isn't, and keep a copy of its names
+            this.bridge.prefix(leader.bridge().prefix());
+            this.railcar = leader.railcar;
+            this.carNumber = leader.carNumber;
+            this.bridge.linkPeers(ShipControllers.linkable(now, leader.bridge().prefix()));
             this.bridge.standDown(leader.bridge().names(), leader.bridge().namedFor());
             return;
+        }
+        final String prefix = this.carPrefix(level, subLevel, now);
+        if (!prefix.equals(this.bridge.prefix())) {
+            // Renamed: withdraw the old names on this car's own network before joining any
+            // other. CC drops a withdrawn name network-wide, and the car this one renamed away
+            // from goes by the old prefix, so withdrawn on the train its names would go too
+            this.bridge.linkPeers(peers);
         }
         // A controller that just became leader starts from the names the ship already uses
         if (this.bridge.names().isEmpty()) {
@@ -192,12 +223,116 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
                 other.bridge().standDown(this.bridge.names(), this.bridge.namedFor());
             }
         }
-        this.bridge.publish(this.found, subLevel.getPlot().getBoundingBox());
+        this.bridge.publish(this.found, subLevel.getPlot().getBoundingBox(), prefix);
         for (final AvionicsControllerBlockEntity other : peers) {
             if (other != this) {
                 other.bridge().loadNames(this.bridge.names(), this.bridge.namedFor());
             }
         }
+        // One network for the whole train, but only while no other car goes by this prefix:
+        // CC drops a withdrawn name network-wide, so two cars must never publish the same one
+        this.bridge.linkPeers(ShipControllers.linkable(now, prefix));
+    }
+
+    /**
+     * This vehicle's handle prefix, and its record as a car of a train. A vehicle that has ever
+     * had a coupler (Create Simurail's or a Create: Loconautics knuckle), or that Loconautics
+     * runs as a train car, is a rail car: it goes by its nameplate name if it has one
+     * ({@code "Dining Car"} is {@code dining_car}), else by {@code car_<n>}, the lowest number
+     * free in its consist, kept from then on. Anything else is {@code ship}. Where two cars of a
+     * consist would share a prefix, the one with the lower id keeps it.
+     */
+    private String carPrefix(final Level level, final SubLevel subLevel, final UUID ship) {
+        final List<Couplers.Coupler> couplers = ShipScan.couplers(subLevel);
+        if ((!couplers.isEmpty() || LoconauticsTrains.isCar(ship)) && !this.railcar) {
+            this.railcar = true;
+            this.setChanged();
+        }
+        final String name = subLevel.getName() == null || subLevel.getName().isBlank() ? null : subLevel.getName();
+        String prefix = ShipBridge.SHIP_PREFIX;
+        if (this.railcar) {
+            // Prefixes the other cars of the consist go by, and which car holds each
+            final Map<String, UUID> taken = new HashMap<>();
+            for (final UUID other : ShipControllers.consist(ship)) {
+                final ShipControllers.Car car = other.equals(ship) ? null : ShipControllers.carOf(other);
+                if (car != null) {
+                    taken.put(car.prefix(), other);
+                }
+            }
+            final String named = name == null ? "" : ShipBridge.snake(name);
+            if (!named.isEmpty()) {
+                prefix = named;
+                for (int k = 2; taken.containsKey(prefix) && taken.get(prefix).compareTo(ship) < 0; k++) {
+                    prefix = named + "_" + k;
+                }
+            } else {
+                final UUID holder = taken.get("car_" + this.carNumber);
+                if (this.carNumber <= 0 || holder != null && holder.compareTo(ship) < 0) {
+                    int n = 1;
+                    while (taken.containsKey("car_" + n)) {
+                        n++;
+                    }
+                    this.carNumber = n;
+                    this.setChanged();
+                }
+                prefix = "car_" + this.carNumber;
+            }
+        }
+        final List<ShipControllers.End> ends = new ArrayList<>();
+        final Set<UUID> held = new HashSet<>();
+        for (final Couplers.Coupler c : couplers) {
+            ends.add(new ShipControllers.End(c.pos(), ShipBridge.side(c.facing(), this.forward()), c.partnerShip(), c.partnerPos()));
+            if (c.partnerShip() != null) {
+                held.add(c.partnerShip());
+            }
+        }
+        if (this.railcar && level instanceof final ServerLevel server) {
+            // Cars Loconautics couples by what is no block at either end: screw links, steel
+            // cables, ropes. Only rail cars count, so a ship docked or stuck to a car stays apart
+            for (final UUID other : LoconauticsTrains.coupled(server, ship)) {
+                if (held.contains(other) || !isRailCar(other)) {
+                    continue;
+                }
+                final String side = sideOf(server, subLevel, other);
+                if (side != null) {
+                    ends.add(new ShipControllers.End(null, side, other, null));
+                }
+            }
+        }
+        ShipControllers.car(new ShipControllers.Car(ship, prefix, name, List.copyOf(ends)));
+        return prefix;
+    }
+
+    /** Whether a vehicle is a rail car: Loconautics runs it as one, or its controller calls it one. */
+    private static boolean isRailCar(final UUID ship) {
+        if (LoconauticsTrains.isCar(ship)) {
+            return true;
+        }
+        final ShipControllers.Car car = ShipControllers.carOf(ship);
+        return car != null && !ShipBridge.SHIP_PREFIX.equals(car.prefix());
+    }
+
+    /**
+     * Which end of this car another one lies beyond: the centre of its hull, taken into this
+     * car's frame, ahead of or behind this hull's centre along the bow. Null if it isn't loaded.
+     */
+    private @Nullable String sideOf(final ServerLevel level, final SubLevel subLevel, final UUID other) {
+        final SubLevelContainer container = SubLevelContainer.getContainer(level);
+        final SubLevel them = container == null ? null : container.getSubLevel(other);
+        if (them == null || them.isRemoved()) {
+            return null;
+        }
+        final Vector3d there = them.logicalPose().transformPosition(centre(them.getPlot().getBoundingBox()));
+        final Vector3d here = subLevel.logicalPose().transformPositionInverse(there);
+        final Vector3d own = centre(subLevel.getPlot().getBoundingBox());
+        final Direction forward = this.forward();
+        final double ahead = (here.x - own.x) * forward.getStepX() + (here.z - own.z) * forward.getStepZ();
+        return ahead >= 0 ? "fore" : "aft";
+    }
+
+    private static Vector3d centre(final BoundingBox3ic box) {
+        return new Vector3d((box.minX() + box.maxX() + 1) / 2.0, (box.minY() + box.maxY() + 1) / 2.0,
+                (box.minZ() + box.maxZ() + 1) / 2.0);
     }
 
     @Override
@@ -218,6 +353,10 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
             tag.putString("Bow", this.bow.getSerializedName());
             tag.putLong("BowSetAt", this.bowSetAt);
         }
+        if (this.railcar) {
+            tag.putBoolean("RailCar", true);
+            tag.putInt("CarNumber", this.carNumber);
+        }
     }
 
     @Override
@@ -231,6 +370,8 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
         this.bridge.loadNames(names, tag.contains("NamedFor") ? Direction.byName(tag.getString("NamedFor")) : null);
         this.bow = tag.contains("Bow") ? Direction.byName(tag.getString("Bow")) : null;
         this.bowSetAt = tag.contains("BowSetAt") ? tag.getLong("BowSetAt") : Long.MIN_VALUE;
+        this.railcar = tag.getBoolean("RailCar");
+        this.carNumber = tag.getInt("CarNumber");
     }
 
     /**

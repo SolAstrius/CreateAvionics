@@ -34,7 +34,7 @@ import java.util.regex.Pattern;
 /**
  * The controller's place on a ComputerCraft wired network. Cables and modems connect to it like
  * to any wired block, and the network then sees the ship's peripherals as if each were cabled
- * in: the same peripheral objects and types, under {@code ship_<type>_<n>} names that stay with
+ * in: the same peripheral objects and types, under {@code <prefix>_<type>_<n>} names that stay with
  * each block. Directional sensors carry their role, e.g. {@code ship_velocity_sensor_forward_0}.
  * <p>
  * Only one controller per ship publishes (see {@link ShipControllers}); the rest join its
@@ -60,8 +60,12 @@ public class ShipBridge extends WiredModemElement {
     private final Set<WiredNode> peers = new HashSet<>();
     /** Ship peripheral names by block position; saved with the controller so they survive reloads. */
     private final Map<BlockPos, String> names = new HashMap<>();
-    /** The publishing controller's own peripheral (the transponder switch), the same name on every ship. */
-    public static final String CONTROLLER_NAME = "ship_avionics_controller";
+    /** The publishing controller's own peripheral (the transponder switch): {@code <prefix>} plus this. */
+    public static final String CONTROLLER_SUFFIX = "_avionics_controller";
+    /** The handle prefix of a ship that isn't a rail car. */
+    public static final String SHIP_PREFIX = "ship";
+    /** This vehicle's handle prefix: {@code ship}, or a rail car's name or {@code car_<n>}. */
+    private String prefix = SHIP_PREFIX;
     /** The bow the position names were given under; null for names saved before it was recorded. */
     private @Nullable Direction namedFor;
     /** The ship's extent, for position names; set on each publish. */
@@ -149,9 +153,25 @@ public class ShipBridge extends WiredModemElement {
      * from the whole network whichever node published it, so the leader first makes every other
      * controller {@link #standDown}, then publishes.
      */
-    public void publish(final List<ShipScan.Found> found, final BoundingBox3ic bounds) {
+    public void publish(final List<ShipScan.Found> found, final BoundingBox3ic bounds, final String prefix) {
         this.bounds = bounds;
+        this.prefix = prefix;
         this.update(this.assign(found));
+    }
+
+    /** The prefix every handle on this vehicle starts with. */
+    public String prefix() {
+        return this.prefix;
+    }
+
+    /** Take the publishing controller's prefix, standing by. */
+    public void prefix(final String prefix) {
+        this.prefix = prefix;
+    }
+
+    /** The name the vehicle's controller is published under, e.g. {@code ship_avionics_controller}. */
+    public String controllerName() {
+        return this.prefix + CONTROLLER_SUFFIX;
     }
 
     /** Withdraw everything this controller published; it now stands by and mirrors the leader's names. */
@@ -227,21 +247,25 @@ public class ShipBridge extends WiredModemElement {
             }
         }
         // The transponder switch is ship-wide, so the ship has one, whichever controller publishes
-        out.put(CONTROLLER_NAME, this.owner.peripheral());
+        // The controller's own methods, not its modem: computers elsewhere on the network open their own modems
+        final ControllerFacePeripheral face = this.owner.face();
+        if (face != null) {
+            out.put(this.controllerName(), face);
+        }
         return out;
     }
 
     /**
-     * The name a peripheral is numbered under. Usually {@code ship_<type>}; peripherals that
+     * The name a peripheral is numbered under. Usually {@code <prefix>_<type>}; peripherals that
      * measure in a direction are named by that direction relative to the controller's facing:
      * velocity sensors by axis ({@code ship_velocity_sensor_forward}, {@code _vertical},
      * {@code _lateral}; an axis, not a side), laser and optical sensors by where the beam points,
-     * docking connectors by the side they face ({@code _fore}, {@code _aft}, {@code _port},
+     * docking connectors and rail car couplers by the side they face ({@code _fore}, {@code _aft}, {@code _port},
      * {@code _starboard}, {@code _up}, {@code _down}).
      */
     private String base(final ShipScan.Found found) {
         final IPeripheral peripheral = found.peripheral();
-        final String base = "ship_" + handleType(peripheral.getType());
+        final String base = this.prefix + "_" + handleType(peripheral.getType());
         final Direction forward = this.owner.forward();
         if (peripheral instanceof final VelocitySensorPeripheral velocity) {
             final Direction.Axis axis = Direction.Axis.byName(velocity.getAxis());
@@ -257,6 +281,11 @@ public class ShipBridge extends WiredModemElement {
         if ("docking_connector".equals(peripheral.getType()) && state.hasProperty(BlockStateProperties.FACING)) {
             return base + "_" + side(state.getValue(BlockStateProperties.FACING), forward);
         }
+        // A rail car's couplers (Simurail's and Loconautics' knuckles), by the end of the car they are on
+        if (("automatic_coupler".equals(peripheral.getType()) || "knuckle".equals(peripheral.getType()))
+                && state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
+            return base + "_" + side(state.getValue(BlockStateProperties.HORIZONTAL_FACING), forward);
+        }
         if (state.is(NAMED_BY_POSITION) && this.bounds != null) {
             return base + zone(found.pos(), this.bounds, forward);
         }
@@ -265,26 +294,39 @@ public class ShipBridge extends WiredModemElement {
 
     /**
      * A peripheral type as it goes into a handle: lower snake case, without a namespace
-     * ({@code create:clutch} is a {@code clutch}) and without the {@code Create_} prefix Create
-     * gives its own types ({@code Create_SequencedGearshift} is a {@code sequenced_gearshift}).
-     * {@code getType} on the part still returns the type as its mod gives it.
+     * ({@code create:clutch} is a {@code clutch}) and without the {@code <Mod>_} prefix of the
+     * {@code <Mod>_CamelCase} style Create and others give their types
+     * ({@code Create_SequencedGearshift} is a {@code sequenced_gearshift},
+     * {@code Simurail_PhysicsBogey} a {@code physics_bogey}). {@code getType} on the part still
+     * returns the type as its mod gives it.
      */
     static String handleType(final String type) {
         String t = type.substring(type.lastIndexOf(':') + 1);
-        if (t.startsWith("Create_")) {
-            t = t.substring("Create_".length());
+        if (MOD_PREFIXED.matcher(t).matches()) {
+            t = t.substring(t.indexOf('_') + 1);
         }
+        final String snake = snake(t);
+        return snake.isEmpty() ? "peripheral" : snake;
+    }
+
+    /** {@code Mod_CamelCase}: a capitalised word, an underscore, then a capital. */
+    private static final Pattern MOD_PREFIXED = Pattern.compile("[A-Z][A-Za-z0-9]*_[A-Z].*");
+
+    /**
+     * Text as a handle word: lower snake case, camel case split, anything else than letters and
+     * digits a single underscore ({@code "Dining Car"} is {@code dining_car}); empty if nothing is left.
+     */
+    static String snake(final String text) {
         final StringBuilder out = new StringBuilder();
-        for (int i = 0; i < t.length(); i++) {
-            final char c = t.charAt(i);
-            if (Character.isUpperCase(c) && i > 0 && (Character.isLowerCase(t.charAt(i - 1)) || Character.isDigit(t.charAt(i - 1))
-                    || i + 1 < t.length() && Character.isUpperCase(t.charAt(i - 1)) && Character.isLowerCase(t.charAt(i + 1)))) {
+        for (int i = 0; i < text.length(); i++) {
+            final char c = text.charAt(i);
+            if (Character.isUpperCase(c) && i > 0 && (Character.isLowerCase(text.charAt(i - 1)) || Character.isDigit(text.charAt(i - 1))
+                    || i + 1 < text.length() && Character.isUpperCase(text.charAt(i - 1)) && Character.isLowerCase(text.charAt(i + 1)))) {
                 out.append('_');
             }
-            out.append(Character.isLetterOrDigit(c) ? Character.toLowerCase(c) : '_');
+            out.append(Character.isLetterOrDigit(c) && c < 128 ? Character.toLowerCase(c) : '_');
         }
-        final String snake = out.toString().replaceAll("_+", "_").replaceAll("^_|_$", "");
-        return snake.isEmpty() ? "peripheral" : snake;
+        return out.toString().replaceAll("_+", "_").replaceAll("^_|_$", "");
     }
 
     /**
@@ -327,7 +369,7 @@ public class ShipBridge extends WiredModemElement {
             if (this.namedFor != null && this.namedFor != this.owner.forward()) {
                 return false;
             }
-            final String type = "ship_" + handleType(found.peripheral().getType());
+            final String type = this.prefix + "_" + handleType(found.peripheral().getType());
             return old.matches(Pattern.quote(type) + "(_fore|_aft)?(_port|_starboard)?_\\d+");
         }
         return old.startsWith(base + "_") && old.substring(base.length() + 1).matches("\\d+");
@@ -356,7 +398,7 @@ public class ShipBridge extends WiredModemElement {
     /**
      * Modems, computers, turtles and anything else that is a {@code peripheral_hub} network
      * themselves (bridging them would loop or mirror a computer to itself), controllers are
-     * published once as {@link #CONTROLLER_NAME} (the transponder is ship-wide, so which one leads
+     * published once as {@link #controllerName} (the transponder is ship-wide, so which one leads
      * mustn't change what computers see), and blocks tagged {@code create_avionics:not_bridged}
      * are pure transmission.
      */

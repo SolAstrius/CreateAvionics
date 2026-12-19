@@ -37,6 +37,25 @@ public final class ShipScan {
         return Sable.HELPER.getContaining(blockEntity);
     }
 
+    /** Every Create Simurail coupler on the ship, by position. */
+    static List<Couplers.Coupler> couplers(final SubLevel ship) {
+        final List<Couplers.Coupler> found = new ArrayList<>();
+        for (final PlotChunkHolder holder : ship.getPlot().getLoadedChunks()) {
+            final LevelChunk chunk = holder.getChunk();
+            if (chunk == null) {
+                continue;
+            }
+            for (final BlockEntity be : chunk.getBlockEntities().values()) {
+                final Couplers.Coupler coupler = Couplers.read(be);
+                if (coupler != null) {
+                    found.add(coupler);
+                }
+            }
+        }
+        found.sort((a, b) -> Long.compare(a.pos().asLong(), b.pos().asLong()));
+        return found;
+    }
+
     /** Every peripheral on the ship, in a stable order (by position). */
     public static List<Found> scan(final Level level, final SubLevel ship) {
         final List<Found> found = new ArrayList<>();

@@ -14,15 +14,19 @@ import ink.astrius.create_avionics.api.create.LinearActuatorExt;
 import ink.astrius.create_avionics.api.create.MechanicalBearingExt;
 import ink.astrius.create_avionics.compat.cc.ComposingPeripheral;
 import ink.astrius.create_avionics.compat.cc.PeripheralComposition;
+import ink.astrius.create_avionics.compat.loconautics.KnucklePeripheral;
+import ink.astrius.create_avionics.compat.simurail.CouplerPeripheral;
+import ink.astrius.create_avionics.compat.simurail.PhysicsRollerPeripheral;
 import ink.astrius.create_avionics.content.controller.Controllers;
 import ink.astrius.create_avionics.content.controller.ShipBridge;
 import ink.astrius.create_avionics.content.controller.ShipScan;
 import ink.astrius.create_avionics.content.instrument.Instrument;
-import ink.astrius.create_avionics.content.radar.Radars;
 import ink.astrius.create_avionics.content.instrument.InstrumentSources;
 import ink.astrius.create_avionics.content.instrument.Instruments;
+import ink.astrius.create_avionics.content.radar.Radars;
 import ink.astrius.create_avionics.neoforge.client.AvionicsClientConfig;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -30,6 +34,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
@@ -39,6 +44,9 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.Optional;
 
 @Mod(CreateAvionics.MOD_ID)
 public class CreateAvionicsNeoForge {
@@ -92,6 +100,13 @@ public class CreateAvionicsNeoForge {
         return be == null ? null : Peripherals.getGenericPeripheral(server, pos, null, be);
     }
 
+    /** A block entity type another mod registers, if that mod is installed. */
+    @SuppressWarnings("unchecked")
+    private static Optional<BlockEntityType<BlockEntity>> modBlockEntity(final String id) {
+        return BuiltInRegistries.BLOCK_ENTITY_TYPE.getOptional(ResourceLocation.parse(id))
+                .map(type -> (BlockEntityType<BlockEntity>) type);
+    }
+
     private static void registerCapabilities(final RegisterCapabilitiesEvent event) {
         if (!Mods.COMPUTERCRAFT.isLoaded()) return;
 
@@ -100,7 +115,7 @@ public class CreateAvionicsNeoForge {
                 Radars.BLOCK_ENTITY.get(),
                 (be, side) -> be.peripheral()
         );
-        // The controller's own peripheral is only its transponder switch
+        // The controller as a computer's modem, with its transponder, parts and drivetrain
         event.registerBlockEntity(
                 PeripheralCapability.get(),
                 Controllers.BLOCK_ENTITY.get(),
@@ -117,6 +132,17 @@ public class CreateAvionicsNeoForge {
                 Instruments.BLOCK_ENTITY.get(),
                 (be, context) -> be.peripheral()
         );
+        // Create Simurail's couplers and physics roller have no peripheral of their own; looked up by id, so
+        // Simurail isn't a build dependency
+        for (final String id : List.of("simurail:coupler", "simurail:copycat_coupler")) {
+            modBlockEntity(id).ifPresent(type -> event.registerBlockEntity(
+                    PeripheralCapability.get(), type, (be, side) -> CouplerPeripheral.of(be)));
+        }
+        modBlockEntity("simurail:physics_roller").ifPresent(type -> event.registerBlockEntity(
+                PeripheralCapability.get(), type, (be, side) -> PhysicsRollerPeripheral.of(be)));
+        // Nor has Create: Loconautics' knuckle coupler
+        modBlockEntity("loconautics:knuckle").ifPresent(type -> event.registerBlockEntity(
+                PeripheralCapability.get(), type, (be, side) -> KnucklePeripheral.of(be)));
 
         // Smoke test: compose KineticSource SCADA onto Create's pre-peripheraled
         // sequenced gearshift, which today exposes our subclass's queue surface

@@ -2,7 +2,8 @@ package ink.astrius.create_avionics.content.controller;
 
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
-import dan200.computercraft.api.peripheral.IComputerAccess;
+import dan200.computercraft.api.lua.MethodResult;
+import dan200.computercraft.api.lua.ILuaContext;
 import dan200.computercraft.shared.peripheral.modem.ModemState;
 import dan200.computercraft.shared.peripheral.modem.wired.WiredModemLocalPeripheral;
 import dan200.computercraft.shared.peripheral.modem.wired.WiredModemPeripheral;
@@ -11,6 +12,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -18,10 +21,15 @@ import java.util.Set;
 /**
  * The avionics controller: the ship's own full-block wired modem, plus its transponder. A computer
  * placed against the controller, or cabled to it, reaches every peripheral on the ship through
- * {@code peripheral.getNames()}, and has the usual wired modem methods ({@code getNamesRemote},
- * {@code callRemote}, {@code open}, {@code transmit}...) on the controller itself.
+ * {@code peripheral.getNames()}. Placed against it, the computer also has the controller as its
+ * modem: the usual wired modem methods ({@code getNamesRemote}, {@code callRemote}, {@code open},
+ * {@code transmit}...), and {@code rednet.open} on that side, so rednet reaches every computer on
+ * the ship and on every car coupled to it. Its type is {@code modem} first, then
+ * {@code avionics_controller}; on the network, as {@code <prefix>_avionics_controller}, it is an
+ * {@code avionics_controller} only, without the modem methods.
  * <p>
- * The transponder is the ship's: switching any controller switches every controller on that ship.
+ * The transponder is the ship's: switching any controller switches every controller on that ship,
+ * and on every car coupled to it.
  * While it is on, a radar that hits this ship reads its name; while it is off, the ship shows up
  * as an unidentified contact.
  *
@@ -37,9 +45,17 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
         this.blockEntity = blockEntity;
     }
 
+    /** The controller's peripheral type: second to {@code modem} here, the only one on the network. */
+    public static final String TYPE = "avionics_controller";
+
+    /**
+     * A modem first, so {@code rednet.open} takes the controller a computer is placed against
+     * (rednet checks only the first type); then a controller and a peripheral hub, which
+     * {@code peripheral.find("avionics_controller")} and {@code peripheral.getNames()} go by.
+     */
     @Override
-    public String getType() {
-        return "avionics_controller";
+    public Set<String> getAdditionalTypes() {
+        return Set.of(TYPE, "peripheral_hub");
     }
 
     @Override
@@ -48,122 +64,229 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
     }
 
     /**
-     * The publishing controller is also on the network as {@link ShipBridge#CONTROLLER_NAME}. A
-     * computer that reaches it that way is already on the network, so it gets the transponder
-     * only, not a second copy of every ship peripheral through it.
-     */
-    @Override
-    public void attach(final IComputerAccess computer) {
-        if (!ShipBridge.CONTROLLER_NAME.equals(computer.getAttachmentName())) {
-            super.attach(computer);
-        }
-    }
-
-    @Override
-    public void detach(final IComputerAccess computer) {
-        if (!ShipBridge.CONTROLLER_NAME.equals(computer.getAttachmentName())) {
-            super.detach(computer);
-        }
-    }
-
-    /**
-     * What is on the ship, as of the controller's last scan (at most two seconds ago). Costs no
-     * tick.
+     * Read or switch the transponder. The transponder is the ship's, and a train's: switching it
+     * switches every controller on every coupled car. While it is on, a radar that hits the ship
+     * reads its name; while it is off, the ship shows up as an unidentified contact.
      *
-     * @return A table with {@code types}, how many parts of each type (spelt as names spell it),
-     * and {@code zones}, the names in each zone ({@code aft_port}, {@code fore}, ...,
-     * {@code centre}). Both are empty on the ground.
+     * @param on Nothing to read it; true to transmit, false for radio silence.
+     * @return Whether it is on, after switching. Reading costs no tick; switching waits for the next one.
+     * @throws LuaException If the switch can't be made.
+     * @cc.tparam [opt] boolean on True to transmit, false for radio silence.
      */
     @LuaFunction
-    public final Map<String, Object> overview() {
-        return this.blockEntity.parts().overview();
+    public final MethodResult transponder(final ILuaContext context, final Optional<Boolean> on) throws LuaException {
+        if (on.isEmpty()) {
+            return MethodResult.of(this.blockEntity.transponderOn());
+        }
+        final boolean value = on.get();
+        return context.executeMainThreadTask(() -> {
+            this.blockEntity.setShipTransponder(value);
+            return new Object[]{value};
+        });
     }
 
     /**
-     * Pick parts of the ship, as of the controller's last scan. Costs no tick. Every key given
-     * must match; with no table, or an empty one, every part is picked.
+     * List the cars of the train front to back, front being this car's bow end; a ship that isn't
+     * a rail car is one car. As of each controller's last scan (at most two seconds ago); costs no
+     * tick.
+     *
+     * @return A list of cars, each with {@code prefix} (what its parts' names start with:
+     * {@code ship}, its nameplate name, or {@code car_<n>}), {@code name} if it has a nameplate,
+     * {@code id}, and {@code reversed} if it faces the other way. Empty on the ground.
+     */
+    @LuaFunction
+    public final List<Map<String, Object>> cars() {
+        final List<Map<String, Object>> out = new ArrayList<>();
+        for (final Car car : this.consist()) {
+            final Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("prefix", car.parts().car());
+            if (car.parts().carName() != null) {
+                entry.put("name", car.parts().carName());
+            }
+            entry.put("id", car.id().toString());
+            entry.put("reversed", car.reversed());
+            out.add(entry);
+        }
+        return out;
+    }
+
+    /** A car of this controller's consist, front to back, with its parts as of its last scan. */
+    private record Car(UUID id, boolean reversed, ShipParts parts, AvionicsControllerBlockEntity leader) {
+    }
+
+    /**
+     * The cars of this controller's consist, front to back from this car's bow, each read from its
+     * publishing controller's snapshot. A ship that isn't a rail car is a consist of one. Safe
+     * from any thread.
+     */
+    private List<Car> consist() {
+        final UUID ship = this.blockEntity.ship();
+        if (ship == null) {
+            return List.of();
+        }
+        final List<Car> out = new ArrayList<>();
+        for (final ShipControllers.Placed placed : ShipControllers.ordered(ship)) {
+            final List<AvionicsControllerBlockEntity> on = ShipControllers.on(placed.car().ship());
+            if (!on.isEmpty()) {
+                out.add(new Car(placed.car().ship(), placed.reversed(), on.get(0).parts(), on.get(0)));
+            }
+        }
+        if (out.isEmpty()) {
+            out.add(new Car(ship, false, this.blockEntity.parts(), this.blockEntity));
+        }
+        return out;
+    }
+
+    /**
+     * List the parts of the ship, or of every car of the train, that match a filter. As of each
+     * controller's last scan (at most two seconds ago); costs no tick however many parts match.
+     * Every key given must match; with no filter, every part.
      * <ul>
+     *   <li>{@code name}, {@code id}: one part, by its name or its drivetrain id.</li>
+     *   <li>{@code car}: a car's prefix ({@code "car_1"}) or nameplate name ({@code "Dining Car"}).</li>
      *   <li>{@code type}: the peripheral type, as its mod spells it ({@code "create:clutch"}) or
      *   as names do ({@code "clutch"}).</li>
-     *   <li>{@code zone}: zone words that must all be in the part's zone. {@code "aft"} picks
+     *   <li>{@code zone}: zone words that must all be in the part's zone: {@code "aft"} picks
      *   {@code aft}, {@code aft_port} and {@code aft_starboard}, {@code "port"} the whole port
      *   side, {@code "centre"} the middle only.</li>
      *   <li>{@code faces}: the side of the ship the part points to: sensors, radars and
      *   connectors by the way they face, thrusters by the face they stand on.</li>
-     *   <li>{@code push}: a side one of the part's nozzles pushes the ship to; a propeller,
-     *   which pushes either way along its axis with its spin, matches both ends of it.</li>
-     *   <li>{@code driver}: the name (or drivetrain id) of what drives the part, as
-     *   {@link #describe} gives it.</li>
+     *   <li>{@code push}: a side one of the part's nozzles pushes the ship to; a propeller, which
+     *   pushes either way along its axis with its spin, matches both ends of it.</li>
+     *   <li>{@code driver}: the name (or drivetrain id) of what drives the part.</li>
      * </ul>
      * Sides are {@code "fore"}, {@code "aft"}, {@code "port"}, {@code "starboard"}, {@code "up"}
-     * and {@code "down"}. For example, {@code c.select{ type = "rcs_thruster", zone = "aft" }}
-     * picks the RCS thrusters at the stern.
+     * and {@code "down"}, from the part's own car's bow.
+     * <p>
+     * A part's table has {@code name} (what {@code peripheral.wrap} takes), {@code car},
+     * {@code type}, {@code block}, {@code id} (its drivetrain id), {@code zone}, and
+     * {@code offset}: blocks from its car's centre of mass along that car, {@code fore},
+     * {@code starboard} and {@code up}, negative for aft, port and down. Parts that point
+     * somewhere have {@code faces}. Parts that push have {@code thrust}, a list of their nozzles
+     * with the number the part's own peripheral uses for each ({@code nozzle}, 0 for a part with
+     * one line of thrust), the side it pushes the ship to ({@code push}), {@code reversible} if it
+     * can push the other way too (a propeller spun backwards) and {@code vectored} if it tilts in
+     * flight (a vector thruster, a gyroscopic propeller); known for Aeronautics' propellers and
+     * Create Propulsion's thrusters and RCS thrusters, and only the controller block of a
+     * multi-block thruster pushes. Parts driven by something have {@code driver}: the name of the
+     * first listed part up the drivetrain, through shafts and gearboxes the bridge doesn't list,
+     * or the drivetrain id of the source at its end if that isn't listed.
      *
-     * @param filter A table with any of {@code type}, {@code zone}, {@code faces}, {@code push} and {@code driver}.
-     * @return A list of names, in the same order every time (by position).
-     * @throws LuaException If the table has another key, or a value that isn't a string.
-     * @cc.tparam [opt] table filter Any of {@code type}, {@code zone}, {@code faces}, {@code push} and {@code driver}.
+     * @param filter A table with any of {@code name}, {@code id}, {@code car}, {@code type},
+     *               {@code zone}, {@code faces}, {@code push} and {@code driver}.
+     * @return A list of parts, car by car front to back, and by position within a car.
+     * @throws LuaException If the filter has another key, or a value that isn't a string.
+     * @cc.tparam [opt] table filter Any of {@code name}, {@code id}, {@code car}, {@code type},
+     * {@code zone}, {@code faces}, {@code push} and {@code driver}.
      */
     @LuaFunction
-    public final List<String> select(final Optional<Map<?, ?>> filter) throws LuaException {
+    public final List<Map<String, Object>> parts(final Optional<Map<?, ?>> filter) throws LuaException {
         final Map<?, ?> f = filter.orElse(Map.of());
-        for (final Object key : f.keySet()) {
-            if (!(key instanceof String) || !SELECT_KEYS.contains(key)) {
-                throw new LuaException("select: unknown key " + key + " (known: type, zone, faces, push, driver)");
+        keys(f, PART_KEYS, "parts");
+        final ShipParts.Filter query = new ShipParts.Filter(text(f, "name", "parts"), text(f, "id", "parts"),
+                text(f, "type", "parts"), text(f, "zone", "parts"), text(f, "faces", "parts"),
+                text(f, "push", "parts"), text(f, "driver", "parts"));
+        final String car = text(f, "car", "parts");
+        final List<Map<String, Object>> out = new ArrayList<>();
+        for (final Car c : this.consist()) {
+            if (car == null || c.parts().isCar(car)) {
+                out.addAll(c.parts().parts(query));
             }
         }
-        return this.blockEntity.parts().select(text(f, "type"), text(f, "zone"), text(f, "faces"),
-                text(f, "push"), text(f, "driver"));
+        return out;
     }
 
-    private static final Set<String> SELECT_KEYS = Set.of("type", "zone", "faces", "push", "driver");
+    private static final Set<String> PART_KEYS = Set.of("name", "id", "car", "type", "zone", "faces", "push", "driver");
+    private static final Set<String> DRIVETRAIN_KEYS = Set.of("id", "car", "block");
 
-    private static @Nullable String text(final Map<?, ?> filter, final String key) throws LuaException {
+    private static void keys(final Map<?, ?> filter, final Set<String> known, final String method) throws LuaException {
+        for (final Object key : filter.keySet()) {
+            if (!(key instanceof String) || !known.contains(key)) {
+                throw new LuaException(method + ": unknown key " + key + " (known: " + String.join(", ", known.stream().sorted().toList()) + ")");
+            }
+        }
+    }
+
+    private static @Nullable String text(final Map<?, ?> filter, final String key, final String method) throws LuaException {
         final Object value = filter.get(key);
         if (value == null) {
             return null;
         }
         if (!(value instanceof final String s)) {
-            throw new LuaException("select: " + key + " must be a string");
+            throw new LuaException(method + ": " + key + " must be a string");
         }
         return s;
     }
 
     /**
-     * Describe parts of the ship, as of the controller's last scan. Costs no tick, however many
-     * parts are asked for.
-     * <p>
-     * A part's table has {@code name}, {@code type}, {@code block}, {@code id} (its drivetrain id),
-     * {@code zone}, and {@code offset}: blocks from the ship's centre of mass along the ship,
-     * {@code fore}, {@code starboard} and {@code up}, negative for aft, port and down. Parts that
-     * point somewhere have {@code faces}, the side they point to. Parts that push have
-     * {@code thrust}, a list of their nozzles with the number the part's own peripheral uses for each
-     * ({@code nozzle}, 0 for a part with one line of thrust), the side it pushes the ship to
-     * ({@code push}), {@code reversible} if it can push the other way too (a propeller spun
-     * backwards), and {@code vectored} if it tilts away from that side in flight (a vector
-     * thruster, a gyroscopic propeller). Known: Aeronautics' propellers and propeller bearings,
-     * and Create Propulsion's thrusters and RCS thrusters; only the controller block of a
-     * multi-block thruster pushes. Parts driven by something have {@code driver}: the name of the
-     * first listed part up the drivetrain, through shafts and gearboxes the bridge doesn't list,
-     * or the drivetrain id of the source at its end if that isn't listed.
+     * List kinetic blocks of the ship or train, read live: shafts, cogwheels and gearboxes as
+     * well as engines, propellers and everything else that turns. The bridge leaves transmission
+     * out of {@code peripheral.getNames()}; this is how a program sees the whole drivetrain, and
+     * follows {@code sourceId} from any block back to what drives it. Waits for the next tick,
+     * once however many blocks are read.
+     * <ul>
+     *   <li>{@code id}: one drivetrain id, as the kinetic methods give it ({@code getSelfId},
+     *   {@code getSourceId}), or a list of them; the result follows their order.</li>
+     *   <li>{@code car}: a car's prefix or nameplate name.</li>
+     *   <li>{@code block}: a block id, such as {@code "create:shaft"}.</li>
+     * </ul>
+     * A block's table has {@code id}; {@code block}; {@code car}; {@code kind}
+     * ({@code "generator"}, {@code "split_shaft"}, {@code "consumer"} or {@code "passthrough"});
+     * {@code speed} in RPM; {@code hasSource}; {@code overstressed}; {@code stressImpact} and
+     * {@code stressContribution}; {@code sourceId}, {@code networkId} and
+     * {@code subnetworkAnchorId} where the block has them; and {@code name}, if the bridge lists
+     * the block.
      *
-     * @param parts A name or drivetrain id, or a list of them, such as {@link #select} returns.
-     * @return For one name, its table, or nil if it isn't a part of this ship. For a list, a list
-     * of tables in the same order, with nil where a name isn't a part of this ship.
-     * @throws LuaException If given something other than a string or a list of strings.
-     * @cc.tparam string|{ string... } parts A name or id, or a list of them.
+     * @param filter A table with any of {@code id}, {@code car} and {@code block}.
+     * @return A list of blocks, car by car and by position, or in the order of the ids asked for;
+     * ids not on this ship or train are left out. Empty on the ground.
+     * @throws LuaException If the filter has another key, or a value of the wrong kind.
+     * @cc.tparam [opt] table filter Any of {@code id} (a string or a list of strings), {@code car} and {@code block}.
      */
-    @LuaFunction
-    public final @Nullable Object describe(final Object parts) throws LuaException {
-        final ShipParts snapshot = this.blockEntity.parts();
-        if (parts instanceof final String key) {
-            return snapshot.describe(key);
+    @LuaFunction(mainThread = true)
+    public final List<Map<String, Object>> drivetrain(final Optional<Map<?, ?>> filter) throws LuaException {
+        final Map<?, ?> f = filter.orElse(Map.of());
+        keys(f, DRIVETRAIN_KEYS, "drivetrain");
+        final String car = text(f, "car", "drivetrain");
+        final String block = text(f, "block", "drivetrain");
+        final List<Car> cars = new ArrayList<>();
+        for (final Car c : this.consist()) {
+            if (car == null || c.parts().isCar(car)) {
+                cars.add(c);
+            }
         }
         final List<Map<String, Object>> out = new ArrayList<>();
-        for (final String key : list(parts, "describe")) {
-            out.add(snapshot.describe(key));
+        final Object ids = f.get("id");
+        if (ids != null) {
+            for (final String id : ids instanceof final String one ? List.of(one) : list(ids, "drivetrain")) {
+                final Map<String, Object> entry = kinetic(cars, id);
+                if (entry != null && (block == null || block.equals(entry.get("block")))) {
+                    out.add(entry);
+                }
+            }
+            return out;
+        }
+        for (final Car c : cars) {
+            for (final Map<String, Object> entry : Drivetrain.all(c.leader())) {
+                if (block == null || block.equals(entry.get("block"))) {
+                    entry.put("car", c.parts().car());
+                    out.add(entry);
+                }
+            }
         }
         return out;
+    }
+
+    /** A kinetic block anywhere on the consist, by id; ids are plot positions, so one car holds it. */
+    private static @Nullable Map<String, Object> kinetic(final List<Car> cars, final String id) {
+        for (final Car c : cars) {
+            final Map<String, Object> entry = Drivetrain.one(c.leader(), id);
+            if (entry != null) {
+                entry.put("car", c.parts().car());
+                return entry;
+            }
+        }
+        return null;
     }
 
     /** The strings in a Lua list ({1 = "a", 2 = "b"}), in order. */
@@ -179,70 +302,5 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
             out.add(s);
         }
         return out;
-    }
-
-    /**
-     * List every kinetic block on the ship: shafts, cogwheels and gearboxes as well as engines,
-     * propellers and everything else that turns. The bridge leaves transmission out of
-     * {@code peripheral.getNames()}; this is how a program sees the whole drivetrain, and follows
-     * it with {@code sourceId} from any block back to what drives it. Read live, so it waits for
-     * the next tick.
-     *
-     * @return A list, ordered by position and empty on the ground, of the same tables
-     * {@link #getKinetic} returns.
-     */
-    @LuaFunction(mainThread = true)
-    public final List<Map<String, Object>> getDrivetrain() {
-        return Drivetrain.all(this.blockEntity);
-    }
-
-    /**
-     * Read kinetic blocks on the ship live: speed, stress and where they sit in the drivetrain.
-     * Waits for the next tick, once however many blocks are asked for.
-     * <p>
-     * A block's table has {@code id}; {@code block}, the block id such as {@code "create:shaft"};
-     * {@code kind} ({@code "generator"}, {@code "split_shaft"}, {@code "consumer"} or
-     * {@code "passthrough"}); {@code speed} in RPM; {@code hasSource}; {@code overstressed};
-     * {@code stressImpact} and {@code stressContribution}; {@code sourceId}, {@code networkId} and
-     * {@code subnetworkAnchorId} where the block has them; and {@code name}, the block's
-     * {@code ship_…} name, if the bridge lists it.
-     *
-     * @param ids A drivetrain id, as the kinetic methods give it ({@code getSelfId},
-     *            {@code getSourceId}), or a list of them.
-     * @return For one id, its table, or nil if no kinetic block with that id is on this ship. For
-     * a list, a list of tables in the same order, with nil for ids not on this ship.
-     * @throws LuaException If given something other than a string or a list of strings.
-     * @cc.tparam string|{ string... } ids An id, or a list of them.
-     */
-    @LuaFunction(mainThread = true)
-    public final @Nullable Object getKinetic(final Object ids) throws LuaException {
-        if (ids instanceof final String id) {
-            return Drivetrain.one(this.blockEntity, id);
-        }
-        final List<Map<String, Object>> out = new ArrayList<>();
-        for (final String id : list(ids, "getKinetic")) {
-            out.add(Drivetrain.one(this.blockEntity, id));
-        }
-        return out;
-    }
-
-    /**
-     * Check whether the ship's transponder is on.
-     *
-     * @return True if it is transmitting.
-     */
-    @LuaFunction
-    public final boolean isTransponderOn() {
-        return this.blockEntity.transponderOn();
-    }
-
-    /**
-     * Switch the ship's transponder on or off.
-     *
-     * @param on True to transmit, false for radio silence.
-     */
-    @LuaFunction(mainThread = true)
-    public final void setTransponder(final boolean on) {
-        this.blockEntity.setShipTransponder(on);
     }
 }
