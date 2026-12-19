@@ -129,6 +129,34 @@
       "required": false
     },
     {
+      "id": "createthrusters:thruster",
+      "required": false
+    },
+    {
+      "id": "createthrusters:celebration_thruster",
+      "required": false
+    },
+    {
+      "id": "createthrusters:rcs_thruster",
+      "required": false
+    },
+    {
+      "id": "createthrusters:creative_rcs_thruster",
+      "required": false
+    },
+    {
+      "id": "createthrusters:thruster_bearing",
+      "required": false
+    },
+    {
+      "id": "createthrusters:vector_bearing",
+      "required": false
+    },
+    {
+      "id": "createthrusters:aileron_bearing",
+      "required": false
+    },
+    {
       "id": "createaddition:servo_motor",
       "required": false
     },

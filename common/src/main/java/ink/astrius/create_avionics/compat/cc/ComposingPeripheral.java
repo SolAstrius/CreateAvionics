@@ -45,13 +45,16 @@ import java.util.Set;
 public final class ComposingPeripheral implements IDynamicPeripheral {
 
     private final IPeripheral primary;
+    /** The other mods' peripherals composed in, told of attaching computers like the primary. */
+    private final List<IPeripheral> extras;
     private final List<Entry> entries;
     private final String[] methodNames;
     private final Set<String> additionalTypes;
     private final Object target;
 
-    private ComposingPeripheral(final IPeripheral primary, final List<Entry> entries, final Set<String> additionalTypes, final Object target) {
+    private ComposingPeripheral(final IPeripheral primary, final List<IPeripheral> extras, final List<Entry> entries, final Set<String> additionalTypes, final Object target) {
         this.primary = primary;
+        this.extras = extras;
         this.entries = entries;
         this.methodNames = entries.stream().map(Entry::name).toArray(String[]::new);
         this.additionalTypes = additionalTypes;
@@ -117,9 +120,23 @@ public final class ComposingPeripheral implements IDynamicPeripheral {
             additionalTypes.addAll(generic.getAdditionalTypes());
         });
 
+        // Other mods' peripherals for this block (PeripheralExtensions): their methods after
+        // ours and the generic sources', their type names added to ours.
+        final List<IPeripheral> extras = new ArrayList<>();
+        for (final IPeripheral extra : PeripheralExtensions.of(blockEntity)) {
+            if (extra.getClass() == primary.getClass()) continue;
+            extras.add(extra);
+            supplier.forEachMethod(extra, (obj, name, method, info) -> {
+                if (seen.add(name)) entries.add(new Entry(obj, name, method));
+            });
+            additionalTypes.add(extra.getType());
+            additionalTypes.addAll(extra.getAdditionalTypes());
+        }
+        additionalTypes.remove(primary.getType());
+
         if (entries.size() == primaryCount) return null;
 
-        return new ComposingPeripheral(primary, entries, additionalTypes, blockEntity);
+        return new ComposingPeripheral(primary, List.copyOf(extras), entries, additionalTypes, blockEntity);
     }
 
     @Override
@@ -131,6 +148,19 @@ public final class ComposingPeripheral implements IDynamicPeripheral {
     public MethodResult callMethod(final IComputerAccess computer, final ILuaContext context, final int method, final IArguments arguments) throws LuaException {
         final Entry e = this.entries.get(method);
         return e.method.apply(e.target, context, computer, arguments);
+    }
+
+    /** Computers attach to the composed peripheral; the ones inside need to know, e.g. to queue events. */
+    @Override
+    public void attach(final IComputerAccess computer) {
+        this.primary.attach(computer);
+        this.extras.forEach(e -> e.attach(computer));
+    }
+
+    @Override
+    public void detach(final IComputerAccess computer) {
+        this.primary.detach(computer);
+        this.extras.forEach(e -> e.detach(computer));
     }
 
     @Override

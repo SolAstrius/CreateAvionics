@@ -45,8 +45,14 @@ Everything a wired modem could share is bridged: Avionics' own blocks, every
 Simulated and Aeronautics peripheral, and CC's generic peripherals such as chests,
 tanks, clutches and gearshifts. These are left out:
 
-- **Computers, turtles and modems.** They network themselves; bridging them would
-  loop the network or show a computer to itself.
+- **Computers, turtles, modems and other peripheral hubs.** They network
+  themselves; bridging them would loop the network or show a computer to itself.
+  Hubs tagged `create_avionics:bridged_hubs` are bridged anyway: they reach only
+  blocks linked to them, not a network. Gadgets & Gizmos' Advanced Contraption
+  Controller is one, so it appears as `ship_advanced_contraption_controller_0` and
+  its graph, variable and Named Event methods work from any computer on the ship.
+  The `acc_…/…` names from its own lookup belong to computers placed against it;
+  elsewhere, use the linked block's `ship_…` name.
 - **The controllers themselves,** except once: the ship's controller appears as
   `ship_avionics_controller` (on a train, once per car: `loco_avionics_controller`),
   without a number, whichever controller publishes. It is the
@@ -124,7 +130,8 @@ Peripherals that measure in a direction are named by that direction in ship term
 Parts you have several of and steer with side against side are named by where
 they sit on the hull: propeller bearings, gyroscopic propeller bearings, small
 propellers, adjustable burners, steam vents, portable engines, Create Propulsion's
-thrusters and RCS thrusters, and the Crafts & Additions servo motor (the
+thrusters and RCS thrusters, Gadgets & Gizmos' thrusters, RCS thrusters and
+thruster, vector and aileron bearings, and the Crafts & Additions servo motor (the
 `create_avionics:named_by_position` tag). The zone is `_fore` or `_aft` outside
 the middle third of the ship's length, then `_port` or `_starboard` off the
 centreline. A bearing on the centreline mid-ship has no suffix. Which way a part
@@ -185,11 +192,19 @@ such as `"create:shaft"`.
 Sides are `fore`, `aft`, `port`, `starboard`, `up` and `down`, relative to
 [the bow](#the-bow).
 
-Thrust is known for Aeronautics' propellers and propeller bearings and Create
-Propulsion's thrusters, vector thrusters and RCS thrusters. Thrusters and propellers
-push along their facing, nozzle `0`. Of a multi-block thruster only its controller
-block pushes. A four-nozzle RCS pushes along the face it stands on, one way per
-nozzle, and its nozzle numbers are the ones its own `setNozzlePower` takes:
+Thrust is known for Aeronautics' propellers and propeller bearings, Create
+Propulsion's thrusters, vector thrusters and RCS thrusters, and Gadgets & Gizmos'
+thrusters and RCS thrusters. Thrusters and propellers push along their facing,
+nozzle `0`. Of a multi-block Propulsion thruster only its controller block pushes;
+every block of a Gadgets & Gizmos cluster pushes. A four-nozzle RCS pushes along
+the face it stands on, one way per nozzle, and its nozzles are keyed the way its
+own peripheral takes them: Propulsion's by the numbers `setNozzlePower` takes,
+Gadgets & Gizmos' by the names `setThrottle` takes (`"north"`, `"east"`,
+`"south"`, `"west"`). Gadgets & Gizmos' thruster, vector and aileron bearings give
+`faces` but no thrust: what they carry is a sub-level of its own that turns with
+them.
+
+With Propulsion's RCS thrusters:
 
 ```lua
 local c = peripheral.find("avionics_controller")

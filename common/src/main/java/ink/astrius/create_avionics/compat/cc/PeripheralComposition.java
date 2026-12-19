@@ -8,16 +8,17 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 /**
- * Opt-in registry of block-entity types whose capability-supplied peripheral
- * should be augmented with CC's generic-source methods. Without this, CC
- * short-circuits its generic-source pass for any BE that already exposes an
- * {@code IPeripheral} via capability — leaving e.g. Create's pre-peripheraled
- * kinetic BEs without the SCADA pack {@code KineticSource} would otherwise
- * provide.
+ * Block-entity types whose capability-supplied peripheral is composed with other mods' methods.
+ * CC short-circuits its generic-source pass for any BE that already exposes an {@code IPeripheral}
+ * via capability, and NeoForge hands out only the first peripheral registered for a block, so
+ * without this a second mod's methods on the same block are lost.
  *
- * <p>The composition is performed by {@code PeripheralAccessMixin}: primary
- * methods win on name collision, primary's type/getTarget are preserved,
- * additional types are unioned.</p>
+ * <p>The rule: wherever Avionics gives another mod's block a peripheral, the block is registered
+ * here ({@code CCIntegration.add} and the loader do it), and other mods' methods are added to ours,
+ * never shadowed: their generic sources, then their peripherals for the block from
+ * {@link PeripheralExtensions}. The composition is performed by {@code PeripheralAccessMixin} and
+ * the ship bridge's lookup: primary methods win on name collision, primary's type/getTarget are
+ * preserved, additional types are unioned.</p>
  */
 public final class PeripheralComposition {
 

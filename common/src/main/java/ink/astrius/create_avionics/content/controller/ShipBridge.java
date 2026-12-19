@@ -73,6 +73,11 @@ public class ShipBridge extends WiredModemElement {
 
     /** Pure transmission (shafts, cogwheels, gearboxes...): nothing to ask, and a ship has hundreds. */
     public static final TagKey<Block> NOT_BRIDGED = tag("not_bridged");
+    /**
+     * Bridged though their peripheral is a {@code peripheral_hub}: hubs of their own linked
+     * blocks, not networks, such as Gadgets & Gizmos' Advanced Contraption Controller.
+     */
+    public static final TagKey<Block> BRIDGED_HUBS = tag("bridged_hubs");
     /** Named by where on the ship they sit (propellers, engines, burners), e.g. {@code ship_propeller_bearing_aft_port_0}. */
     public static final TagKey<Block> NAMED_BY_POSITION = tag("named_by_position");
 
@@ -397,7 +402,8 @@ public class ShipBridge extends WiredModemElement {
 
     /**
      * Modems, computers, turtles and anything else that is a {@code peripheral_hub} network
-     * themselves (bridging them would loop or mirror a computer to itself), controllers are
+     * themselves (bridging them would loop or mirror a computer to itself), except hubs tagged
+     * {@code create_avionics:bridged_hubs}, which only reach blocks they link; controllers are
      * published once as {@link #controllerName} (the transponder is ship-wide, so which one leads
      * mustn't change what computers see), and blocks tagged {@code create_avionics:not_bridged}
      * are pure transmission.
@@ -407,13 +413,22 @@ public class ShipBridge extends WiredModemElement {
             return false;
         }
         final IPeripheral peripheral = found.peripheral();
+        if (found.blockEntity().getBlockState().is(BRIDGED_HUBS)) {
+            return !networksItselfAlways(peripheral.getType())
+                    && peripheral.getAdditionalTypes().stream().noneMatch(ShipBridge::networksItselfAlways);
+        }
         return !networksItself(peripheral.getType())
                 && peripheral.getAdditionalTypes().stream().noneMatch(ShipBridge::networksItself);
     }
 
     private static boolean networksItself(final String type) {
+        return "peripheral_hub".equals(type) || networksItselfAlways(type);
+    }
+
+    /** Never bridged, tag or not. */
+    private static boolean networksItselfAlways(final String type) {
         return switch (type) {
-            case "modem", "peripheral_hub", "computer", "turtle", "avionics_controller" -> true;
+            case "modem", "computer", "turtle", "avionics_controller" -> true;
             default -> false;
         };
     }

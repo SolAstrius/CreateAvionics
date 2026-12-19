@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "createthrusters:advanced_contraption_controller",
+      "required": false
+    },
+    {
+      "id": "createthrusters:creative_advanced_contraption_controller",
+      "required": false
+    }
+  ]
+}

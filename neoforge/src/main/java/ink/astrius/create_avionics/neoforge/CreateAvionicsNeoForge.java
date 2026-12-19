@@ -14,6 +14,8 @@ import ink.astrius.create_avionics.api.create.LinearActuatorExt;
 import ink.astrius.create_avionics.api.create.MechanicalBearingExt;
 import ink.astrius.create_avionics.compat.cc.ComposingPeripheral;
 import ink.astrius.create_avionics.compat.cc.PeripheralComposition;
+import ink.astrius.create_avionics.compat.cc.PeripheralExtensions;
+import ink.astrius.create_avionics.compat.gng.GadgetsPeripherals;
 import ink.astrius.create_avionics.compat.loconautics.KnucklePeripheral;
 import ink.astrius.create_avionics.compat.simurail.CouplerPeripheral;
 import ink.astrius.create_avionics.compat.simurail.PhysicsRollerPeripheral;
@@ -135,14 +137,25 @@ public class CreateAvionicsNeoForge {
         // Create Simurail's couplers and physics roller have no peripheral of their own; looked up by id, so
         // Simurail isn't a build dependency
         for (final String id : List.of("simurail:coupler", "simurail:copycat_coupler")) {
-            modBlockEntity(id).ifPresent(type -> event.registerBlockEntity(
-                    PeripheralCapability.get(), type, (be, side) -> CouplerPeripheral.of(be)));
+            modBlockEntity(id).ifPresent(type -> {
+                event.registerBlockEntity(PeripheralCapability.get(), type, (be, side) -> CouplerPeripheral.of(be));
+                PeripheralComposition.register(type);
+            });
         }
-        modBlockEntity("simurail:physics_roller").ifPresent(type -> event.registerBlockEntity(
-                PeripheralCapability.get(), type, (be, side) -> PhysicsRollerPeripheral.of(be)));
+        modBlockEntity("simurail:physics_roller").ifPresent(type -> {
+            event.registerBlockEntity(PeripheralCapability.get(), type, (be, side) -> PhysicsRollerPeripheral.of(be));
+            PeripheralComposition.register(type);
+        });
         // Nor has Create: Loconautics' knuckle coupler
-        modBlockEntity("loconautics:knuckle").ifPresent(type -> event.registerBlockEntity(
-                PeripheralCapability.get(), type, (be, side) -> KnucklePeripheral.of(be)));
+        modBlockEntity("loconautics:knuckle").ifPresent(type -> {
+            event.registerBlockEntity(PeripheralCapability.get(), type, (be, side) -> KnucklePeripheral.of(be));
+            PeripheralComposition.register(type);
+        });
+        // Gadgets & Gizmos registers whole peripherals on Simulated, Aeronautics and Offroad blocks that
+        // Avionics serves; ours come first and win, so theirs are composed onto ours instead
+        if (ModList.get().isLoaded("createthrusters")) {
+            PeripheralExtensions.register(GadgetsPeripherals::of);
+        }
 
         // Smoke test: compose KineticSource SCADA onto Create's pre-peripheraled
         // sequenced gearshift, which today exposes our subclass's queue surface

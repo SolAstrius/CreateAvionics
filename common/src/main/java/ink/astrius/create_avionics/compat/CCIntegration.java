@@ -1,5 +1,6 @@
 package ink.astrius.create_avionics.compat;
 
+import ink.astrius.create_avionics.compat.cc.PeripheralComposition;
 import dan200.computercraft.api.peripheral.IPeripheral;
 import dev.simulated_team.simulated.service.SimModCompatibilityService;
 import dev.simulated_team.simulated.service.compat.SimPeripheralService;
@@ -32,5 +33,7 @@ public interface CCIntegration extends SimModCompatibilityService {
             final Supplier<BlockEntityType<T>> supplier,
             final SimPeripheralService.SimpleCapabilityGetter<T, IPeripheral> getter) {
         service.addPeripheral(supplier, getter);
+        // Avionics' peripheral is on another mod's block: other mods add to it, not replace it
+        PeripheralComposition.register(supplier);
     }
 }

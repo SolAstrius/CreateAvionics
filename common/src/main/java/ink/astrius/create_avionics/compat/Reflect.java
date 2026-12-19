@@ -95,6 +95,42 @@ public final class Reflect {
         }
     }
 
+    /**
+     * Construct the named class with a public constructor that takes these arguments, or null.
+     * Constructors are matched by arity and argument type, and cached per class and arity.
+     */
+    public static @Nullable Object construct(final String owner, final Object... args) {
+        final Class<?> type = type(owner);
+        if (type == null) {
+            return null;
+        }
+        for (final java.lang.reflect.Constructor<?> c : type.getConstructors()) {
+            final Class<?>[] params = c.getParameterTypes();
+            if (params.length != args.length) {
+                continue;
+            }
+            boolean fits = true;
+            for (int i = 0; i < params.length && fits; i++) {
+                fits = args[i] == null ? !params[i].isPrimitive() : params[i].isInstance(args[i]);
+            }
+            if (!fits) {
+                continue;
+            }
+            try {
+                return c.newInstance(args);
+            } catch (final ReflectiveOperationException | RuntimeException | LinkageError e) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    /** Whether the object is an instance of the named class or interface; false if it can't be loaded. */
+    public static boolean isInstance(final String owner, final @Nullable Object object) {
+        final Class<?> type = type(owner);
+        return type != null && type.isInstance(object);
+    }
+
     private static @Nullable Class<?> type(final String name) {
         try {
             return Class.forName(name, false, Reflect.class.getClassLoader());

@@ -26,6 +26,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   numbered as the thruster's own `setNozzlePower` numbers them; of a multi-block
   thruster only the controller block pushes. Read from the blocks, so Propulsion
   isn't needed to build.
+- **Gadgets & Gizmos' thrusters, RCS thrusters and bearings by position.** Its
+  thrusters (the celebration thruster too), RCS thrusters, thruster bearings,
+  vector bearings and aileron bearings are named by where they sit on the hull,
+  and `parts` knows which way its thrusters and RCS nozzles push. Every block of
+  a thruster cluster pushes along its facing; an RCS nozzle is keyed by the name
+  its own peripheral takes (`"north"`, `"east"`, `"south"`, `"west"`). The
+  bearings push nothing themselves: what they carry sits on a sub-level of its
+  own and turns with them, so its thrust is not listed. Read from block ids and
+  block states, so Gadgets & Gizmos isn't needed to build.
 - **Trains: one network for every car.** With a controller on each car of a
   Create Simurail train, controllers on coupled cars join one network, so a
   computer anywhere on the train sees every car's parts; uncoupled cars drop off
@@ -60,6 +69,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Other mods' methods join Avionics' peripherals.** Methods other mods add to
+  a block as CC generic sources now appear on every peripheral Avionics gives a
+  block of another mod (Simulated, Aeronautics, Offroad, Simurail, Loconautics),
+  after Avionics' own; before, CC dropped them once a block had a peripheral.
+  CC's inventory methods come with them, so a wheel mount and a mounted potato
+  cannon also have `list` and `pushItems`.
+- **Gadgets & Gizmos' peripherals on shared blocks are composed in.** Gadgets &
+  Gizmos registers its own peripheral on thirteen Simulated, Aeronautics and
+  Offroad blocks that Avionics serves; only the first registered is used, which
+  was Avionics', so its methods were lost with both mods installed. They are now
+  added to Avionics' peripheral, with its type names: the claw through a rope
+  winch (`rope_winch_cable`), the wheel controls (`setLeft`, `setRight`,
+  `setControls`), `getStatus` and `getName` on the machines. Avionics' method
+  answers where both have one.
+- **Gadgets & Gizmos' Advanced Contraption Controller is bridged.** It calls
+  itself a `peripheral_hub`, which the bridge leaves out like modems; hubs
+  tagged `create_avionics:bridged_hubs` are bridged anyway, and the ACC is in
+  the tag, so its graph, variable and Named Event methods work from any computer
+  on the ship or train.
 - **`avionics_controller`: `transponder([on])` replaces `isTransponderOn` and
   `setTransponder`.** With no argument it reads the transponder, costing no
   tick; with one it switches it and returns the new state. Scripts written for
