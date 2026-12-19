@@ -41,6 +41,8 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
     private @Nullable UUID ship;
     private List<ShipScan.Found> found = List.of();
     private volatile ChannelMap channels = new ChannelMap(List.of(), Direction.NORTH);
+    /** The parts as of the last scan, for computers to read off the server thread. */
+    private volatile ShipParts parts = ShipParts.EMPTY;
 
     public AvionicsControllerBlockEntity(final BlockPos pos, final BlockState state) {
         super(Controllers.BLOCK_ENTITY.get(), pos, state);
@@ -126,6 +128,11 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
         return this.channels.read(channel);
     }
 
+    /** The ship's parts as of the last scan; empty on the ground. Safe from any thread. */
+    ShipParts parts() {
+        return this.parts;
+    }
+
     public ShipBridge bridge() {
         return this.bridge;
     }
@@ -140,6 +147,7 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
         if (be.rescanSoon || (level.getGameTime() + pos.hashCode()) % SCAN_INTERVAL == 0) {
             be.rescanSoon = false;
             be.rescan(level);
+            be.parts = ShipParts.build(be);
         }
     }
 

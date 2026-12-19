@@ -60,6 +60,29 @@ next to a controller changes. Calls go straight
 to the block's own peripheral, so methods, units and `mainThread` behaviour are
 exactly what the peripheral's own page documents.
 
+## The drivetrain
+
+Transmission isn't listed, but it is all there. `getDrivetrain()` on the controller
+returns every kinetic block on the ship, shafts and gearboxes included, and
+`getKinetic(id)` reads one by the id the kinetic methods give (`getSelfId`,
+`getSourceId`, `getSubnetworkAnchorId`). An entry carries the block's `name` when
+the bridge lists it, so the graph leads back to the peripherals you fly with:
+
+```lua
+local controller = peripheral.find("avionics_controller")
+local prop = peripheral.wrap("ship_propeller_bearing_aft_port_0")
+local id = prop.getSourceId()
+while id do
+  local block = controller.getKinetic(id)
+  if not block then break end
+  print(block.block, block.speed, block.name or "")
+  id = block.sourceId
+end
+```
+
+To watch one spot of the drivetrain, put a speedometer or stressometer there (both
+are bridged), or stick a wired modem on that block and cable it in.
+
 ## Names
 
 Every bridged peripheral is named `ship_<type>_<n>`. The type is spelt the same way
@@ -110,6 +133,68 @@ A block keeps its position name when the hull grows around it, even if it would
 now fall in another zone; blocks placed later are zoned against the hull as it is
 then. When the bow changes, position names are worked out again, because fore,
 aft, port and starboard now mean other places.
+
+## Finding parts
+
+Names are the handles you use with `peripheral.wrap`. The controller answers the
+questions names can't, and always answers in names. Picking and describing parts
+reads the controller's last scan (at most two seconds old) and costs no tick; only
+the live drivetrain readings wait for one.
+
+| Method | Gives | Tick |
+|---|---|---|
+| `overview()` | `types`, how many parts of each type, and `zones`, the names in each zone (`aft_port`, `fore`, ..., `centre`) | none |
+| `select{type, zone, faces, push, driver}` | the names of the parts matching every key given, in the same order every time | none |
+| `describe(name)` or `describe{...}` | a part's table, or a list of them | none |
+| `getDrivetrain()` | every kinetic block, shafts included, live | one |
+| `getKinetic(id)` or `getKinetic{...}` | one kinetic block or a list, live | one |
+
+`select` keys:
+
+- `type`: as the mod spells it (`"create:clutch"`) or as names do (`"clutch"`).
+- `zone`: words that must all be in the part's zone. `"aft"` picks `aft_port` and
+  `aft_starboard` too, `"port"` the whole port side, `"centre"` the middle only.
+- `faces`: the side the part points to: sensors, radars and connectors by the way
+  they face, thrusters by the face they stand on.
+- `push`: a side one of the part's nozzles pushes the ship to.
+- `driver`: what drives the part, as `describe` gives it.
+
+A part's table has `name`, `type`, `block`, `id` (its drivetrain id), `zone`, and
+`offset`, blocks from the centre of mass along the ship (`fore`, `starboard`, `up`,
+negative for aft, port and down). Parts that point somewhere have `faces`; parts that
+push have `thrust`, a list of `{nozzle, push}`; parts driven by something have
+`driver`, the name of the first listed part up the drivetrain, or the drivetrain id
+of the source at its end if that isn't listed.
+
+Sides are `fore`, `aft`, `port`, `starboard`, `up` and `down`, relative to
+[the bow](#the-bow).
+
+Thrust is known for Create Propulsion's RCS thrusters so far. A four-nozzle RCS
+pushes along the face it stands on, one way per nozzle, and its nozzle numbers are
+the ones its own `setNozzlePower` takes:
+
+```lua
+local c = peripheral.find("avionics_controller")
+
+-- every nozzle at the given end of the ship that pushes towards side
+local function nozzles(zone, side)
+  local out = {}
+  for _, part in ipairs(c.describe(c.select{ zone = zone, push = side })) do
+    for _, n in ipairs(part.thrust) do
+      if n.push == side then out[#out + 1] = { part.name, n.nozzle } end
+    end
+  end
+  return out
+end
+
+-- yaw to starboard: bow to starboard, stern to port
+local yaw = {}
+for _, n in ipairs(nozzles("fore", "starboard")) do yaw[#yaw + 1] = n end
+for _, n in ipairs(nozzles("aft", "port")) do yaw[#yaw + 1] = n end
+for _, n in ipairs(yaw) do
+  peripheral.call(n[1], "setNozzlePowerNormalized", n[2], 0.5)
+end
+```
 
 ## The bow
 

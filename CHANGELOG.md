@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`avionics_controller`: `getDrivetrain` and `getKinetic`.** Every kinetic
+  block on the ship, shafts and gearboxes included, and one block (or a list)
+  by the id the kinetic methods give, read live. The bridge keeps transmission out of
+  `peripheral.getNames()`, so a program following `getSourceId` from a
+  propeller used to hit ids it couldn't look up. Entries carry the block's
+  `ship_…` name when it is bridged.
+- **`avionics_controller`: finding parts.** `overview`, `select` and `describe`
+  answer in names, so a script picks its parts by type, zone, the side they face
+  or push to, or what drives them, instead of reading meaning out of names.
+  `describe` gives a part's offset from the ship's centre of mass along the
+  ship's axes. All three read the controller's last scan and cost no tick;
+  `describe` takes a list, so a whole selection is one call.
+- **Create Propulsion RCS thrusters: which way each nozzle pushes.** For the
+  single and the four-nozzle RCS, `describe` gives each nozzle's push in ship
+  terms, numbered as the thruster's own `setNozzlePower` numbers them, and
+  `select{push = ...}` picks by it. Read from the block, so Propulsion isn't
+  needed to build.
+
 ### Changed
 
 - **The avionics controller is a full-block wired modem.** A computer placed

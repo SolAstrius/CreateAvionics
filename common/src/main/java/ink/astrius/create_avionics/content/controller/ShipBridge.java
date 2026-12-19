@@ -337,7 +337,7 @@ public class ShipBridge extends WiredModemElement {
      * Which side of the ship a direction points to, in ship terms with the controller's facing as
      * the bow: fore, aft, port (left), starboard (right), up or down.
      */
-    private static String side(final Direction direction, final Direction forward) {
+    static String side(final Direction direction, final Direction forward) {
         if (direction == Direction.UP) {
             return "up";
         }
