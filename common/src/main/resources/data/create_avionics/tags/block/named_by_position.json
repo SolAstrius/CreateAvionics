@@ -79,6 +79,46 @@
     {
       "id": "simulated:black_portable_engine",
       "required": false
+    },
+    {
+      "id": "createpropulsion:thruster",
+      "required": false
+    },
+    {
+      "id": "createpropulsion:ion_thruster",
+      "required": false
+    },
+    {
+      "id": "createpropulsion:solid_fuel_thruster",
+      "required": false
+    },
+    {
+      "id": "createpropulsion:vector_thruster",
+      "required": false
+    },
+    {
+      "id": "createpropulsion:liquid_vector_thruster",
+      "required": false
+    },
+    {
+      "id": "createpropulsion:creative_thruster",
+      "required": false
+    },
+    {
+      "id": "createpropulsion:creative_vector_thruster",
+      "required": false
+    },
+    {
+      "id": "createpropulsion:rcs_thruster",
+      "required": false
+    },
+    {
+      "id": "createpropulsion:single_rcs_thruster",
+      "required": false
+    },
+    {
+      "id": "createaddition:servo_motor",
+      "required": false
     }
   ]
 }

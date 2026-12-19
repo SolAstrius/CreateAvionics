@@ -17,6 +17,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   it used to share just the transponder and looked like a working setup; the
   guide says to use a bare cable or put the computer against it instead. Peripherals
   that are themselves a `peripheral_hub` are no longer bridged, like modems.
+- **More blocks in the ship bridge tags.** Create Connected's gearboxes, chain
+  cogwheel and crank wheels and Copycats+ shafts and cogwheels are left out of
+  the bridge like Create's own; Create Propulsion's thrusters and RCS thrusters
+  and the Crafts & Additions servo motor are named by position. Based on #41 by
+  KonradowyPL, with two ids corrected and the tilt adapters dropped (they no
+  longer have a peripheral). The inverted clutch and gearshift stay bridged, like
+  the clutch and gearshift they copy.
 
 ### Fixed
 

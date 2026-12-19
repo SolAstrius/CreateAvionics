@@ -47,9 +47,13 @@ tanks, clutches and gearshifts. These are left out:
   `ship_avionics_controller`, without a number, whichever controller publishes.
   It is the [transponder](#transponder) switch, and that is ship-wide.
 - **Blocks tagged `create_avionics:not_bridged`.** Shafts, cogwheels, gearboxes,
-  encased shafts, chain drives, belts and chain conveyors: pure transmission, with
-  nothing useful to ask and hundreds of them on a large ship. Packs can add to the
-  tag.
+  encased shafts, chain drives, belts and chain conveyors, and the same from Create
+  Connected and Copycats+: blocks that only pass rotation along, with hundreds of
+  them on a large ship. They are still part of the [drivetrain](#the-drivetrain),
+  just not listed. A block that changes what its branch does, such as a clutch or
+  a gearshift, stays bridged, and so does a variant of one (Create Connected's
+  inverted clutch); a variant follows the block it copies. Hand cranks are left
+  out too: they say nothing in flight. Packs can add to the tag.
 
 The bridge rescans the ship every two seconds, and at once when a cable or modem
 next to a controller changes. Calls go straight
@@ -81,11 +85,16 @@ Peripherals that measure in a direction are named by that direction in ship term
 
 ### Names by position
 
-Propeller bearings, gyroscopic propeller bearings, adjustable burners, steam vents
-and portable engines (the `create_avionics:named_by_position` tag) are named by
-where they sit on the hull: `_fore` or `_aft` outside the middle third of the
-ship's length, then `_port` or `_starboard` off the centreline. A bearing on the
-centreline mid-ship has no suffix.
+Parts you have several of and steer with side against side are named by where
+they sit on the hull: propeller bearings, gyroscopic propeller bearings, adjustable
+burners, steam vents, portable engines, Create Propulsion's thrusters and RCS
+thrusters, and the Crafts & Additions servo motor (the
+`create_avionics:named_by_position` tag). The zone is `_fore` or `_aft` outside
+the middle third of the ship's length, then `_port` or `_starboard` off the
+centreline. A bearing on the centreline mid-ship has no suffix. Which way a part
+pushes is not in its name; ask the controller (see [Finding parts](#finding-parts)).
+A single and a four-nozzle RCS thruster share the type `rcs_thruster`, and so one
+numbering.
 
 ```
 ship_propeller_bearing_aft_port_0
