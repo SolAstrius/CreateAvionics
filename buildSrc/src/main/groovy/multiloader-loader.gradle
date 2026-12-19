@@ -42,6 +42,12 @@ dependencies {
     compileOnly("cc.tweaked:cc-tweaked-${minecraft_version}-common:${computercraft_tweaked_version}")
     compileOnly("cc.tweaked:cc-tweaked-${minecraft_version}-forge:${computercraft_tweaked_version}")
     runtimeOnly("cc.tweaked:cc-tweaked-${minecraft_version}-forge:${computercraft_tweaked_version}")
+    // Not dependencies: on the dev server only, so the bridge is tested with their blocks
+    // (Create Propulsion 2.1: thrusters, RCS; Create Simurail 0.1.8: bogeys, couplers;
+    // Create: Loconautics 0.1.4: knuckles, bogeys, its own train cars)
+    runtimeOnly("maven.modrinth:create-propulsion-simulated:${propulsion_runtime_version}")
+    runtimeOnly("maven.modrinth:create-simurail:${simurail_runtime_version}")
+    runtimeOnly("maven.modrinth:loconautics:${loconautics_runtime_version}")
 
     // Optional data sources for the instruments
     compileOnly("maven.modrinth:thermoo:${thermoo_version}")

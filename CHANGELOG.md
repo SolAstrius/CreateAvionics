@@ -29,6 +29,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Needs Create: Simulated 1.3.1 or newer, Sable 2.0.4 or newer and NeoForge
+  21.1.247 or newer**, the versions the Create: Aeronautics bundle 1.3 runs on.
+  Built and tested against them; 0.7.0 already ran on them, and on the bundle
+  1.3.3 with Sable 2.0.6, CC: Tweaked 1.122.0 and NeoForge 21.1.268.
 - **The avionics controller is a full-block wired modem.** A computer placed
   right against it now sees the whole ship, with no cable or modem in between,
   and gets the wired modem methods on the controller itself. Before, an adjacent

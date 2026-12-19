@@ -2,7 +2,7 @@
 
 ComputerCraft peripherals for [Create: Simulated][simulated] and
 [Create: Aeronautics][aeronautics]. Drop-in: requires unmodified Simulated
-1.2.1+, no fork or patch needed.
+1.3.1+, no fork or patch needed.
 
 **[📖 Docs][docs]** · **[Modrinth][modrinth]** · **[Releases][releases]** · **[Discord][discord]** · **[Telegram (RU)][telegram]**
 
@@ -37,12 +37,12 @@ against stock Simulated/Aeronautics jars.
 ## Requirements
 
 - Minecraft 1.21.1
-- NeoForge 21.1.219+
+- NeoForge 21.1.247+
 - Create 6.0.10+
-- Create: Simulated 1.2.1+
-- Sable 1.1.0+
+- Create: Simulated 1.3.1+
+- Sable 2.0.4+
 - CC: Tweaked 1.115+
-- Create: Aeronautics 1.2.1+ *(optional, required for hot_air_burner and
+- Create: Aeronautics 1.3.1+ *(optional, required for hot_air_burner and
   steam_vent)*
 - Thermoo *(optional: temperature and humidity from the climate mods that use it)*
 - Serene Seasons *(optional: the almanac's season calendar)*
