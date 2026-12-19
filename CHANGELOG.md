@@ -21,11 +21,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `describe` gives a part's offset from the ship's centre of mass along the
   ship's axes. All three read the controller's last scan and cost no tick;
   `describe` takes a list, so a whole selection is one call.
-- **Create Propulsion RCS thrusters: which way each nozzle pushes.** For the
-  single and the four-nozzle RCS, `describe` gives each nozzle's push in ship
-  terms, numbered as the thruster's own `setNozzlePower` numbers them, and
-  `select{push = ...}` picks by it. Read from the block, so Propulsion isn't
-  needed to build.
+- **Which way each part pushes the ship.** `describe` gives each nozzle's push
+  in ship terms and `select{push = ...}` picks by it, for Aeronautics'
+  propellers and propeller bearings (reversible with their spin) and Create
+  Propulsion's thrusters, vector thrusters and RCS thrusters. RCS nozzles are
+  numbered as the thruster's own `setNozzlePower` numbers them; of a multi-block
+  thruster only the controller block pushes. Read from the blocks, so Propulsion
+  isn't needed to build.
 
 ### Changed
 
@@ -44,7 +46,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **More blocks in the ship bridge tags.** Create Connected's gearboxes, chain
   cogwheel and crank wheels and Copycats+ shafts and cogwheels are left out of
   the bridge like Create's own; Create Propulsion's thrusters and RCS thrusters
-  and the Crafts & Additions servo motor are named by position. Based on #41 by
+  and the Crafts & Additions servo motor are named by position, and so are
+  Aeronautics' small propellers. Based on #41 by
   KonradowyPL, with two ids corrected and the tilt adapters dropped (they no
   longer have a peripheral). The inverted clutch and gearshift stay bridged, like
   the clutch and gearshift they copy.

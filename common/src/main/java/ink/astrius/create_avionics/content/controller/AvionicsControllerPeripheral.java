@@ -90,7 +90,8 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
      *   side, {@code "centre"} the middle only.</li>
      *   <li>{@code faces}: the side of the ship the part points to: sensors, radars and
      *   connectors by the way they face, thrusters by the face they stand on.</li>
-     *   <li>{@code push}: a side one of the part's nozzles pushes the ship to.</li>
+     *   <li>{@code push}: a side one of the part's nozzles pushes the ship to; a propeller,
+     *   which pushes either way along its axis with its spin, matches both ends of it.</li>
      *   <li>{@code driver}: the name (or drivetrain id) of what drives the part, as
      *   {@link #describe} gives it.</li>
      * </ul>
@@ -137,8 +138,12 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
      * {@code fore}, {@code starboard} and {@code up}, negative for aft, port and down. Parts that
      * point somewhere have {@code faces}, the side they point to. Parts that push have
      * {@code thrust}, a list of their nozzles with the number the part's own peripheral uses for each
-     * ({@code nozzle}) and the side it pushes the ship to ({@code push}); so far for Create
-     * Propulsion's RCS thrusters. Parts driven by something have {@code driver}: the name of the
+     * ({@code nozzle}, 0 for a part with one line of thrust), the side it pushes the ship to
+     * ({@code push}), {@code reversible} if it can push the other way too (a propeller spun
+     * backwards), and {@code vectored} if it tilts away from that side in flight (a vector
+     * thruster, a gyroscopic propeller). Known: Aeronautics' propellers and propeller bearings,
+     * and Create Propulsion's thrusters and RCS thrusters; only the controller block of a
+     * multi-block thruster pushes. Parts driven by something have {@code driver}: the name of the
      * first listed part up the drivetrain, through shafts and gearboxes the bridge doesn't list,
      * or the drivetrain id of the source at its end if that isn't listed.
      *

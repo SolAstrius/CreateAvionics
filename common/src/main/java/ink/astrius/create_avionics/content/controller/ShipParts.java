@@ -87,7 +87,7 @@ final class ShipParts {
         final String id = KineticReadback.idOf(pos);
         final String type = peripheral.getType();
         final String zone = frame.zone(pos);
-        final Thrust.Geometry geometry = Thrust.of(state);
+        final Thrust.Geometry geometry = Thrust.of(state, be);
         final Direction facing = geometry != null ? geometry.faces() : faces(state);
         final String faces = facing == null ? null : frame.side(facing);
         final String driver = be instanceof final KineticBlockEntity kinetic ? driverOf(kinetic, names, level) : null;
@@ -108,7 +108,18 @@ final class ShipParts {
             for (final Thrust.Nozzle n : geometry.nozzles()) {
                 final String side = frame.side(n.push());
                 push.add(side);
-                thrust.add(Map.of("nozzle", n.nozzle(), "push", side));
+                final Map<String, Object> entry = new LinkedHashMap<>();
+                entry.put("nozzle", n.nozzle());
+                entry.put("push", side);
+                if (n.reversible()) {
+                    // a propeller pushes either way along its axis, with its spin
+                    push.add(frame.side(n.push().getOpposite()));
+                    entry.put("reversible", true);
+                }
+                if (n.vectored()) {
+                    entry.put("vectored", true);
+                }
+                thrust.add(Collections.unmodifiableMap(entry));
             }
             record.put("thrust", List.copyOf(thrust));
         }

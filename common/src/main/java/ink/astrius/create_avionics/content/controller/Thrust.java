@@ -2,15 +2,18 @@ package ink.astrius.create_avionics.content.controller;
 
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import org.jetbrains.annotations.Nullable;
 
+import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Which way the parts that push a ship push, read from their block state. Each part has one entry
+ * Which way the parts that push a ship push, read from their block state: Create Propulsion's
+ * thrusters and RCS thrusters and Aeronautics' propellers. Each part has one entry
  * per nozzle, in the order its own peripheral numbers them; a part with one line of thrust has one
  * entry with nozzle 0. Directions are in the world frame of the ship's plot; {@link ShipFrame}
  * turns them into ship terms.
@@ -19,8 +22,15 @@ import java.util.Map;
  */
 final class Thrust {
 
-    /** One line of thrust: the nozzle's number as the part's peripheral counts it (0 if it has none), and the way it pushes the ship. */
-    record Nozzle(int nozzle, Direction push) {
+    /**
+     * One line of thrust: the nozzle's number as the part's peripheral counts it (0 if it has
+     * none), the way it pushes the ship, whether it can push the other way too (a propeller spun
+     * backwards), and whether it can tilt away from that line in flight (a vector thruster).
+     */
+    record Nozzle(int nozzle, Direction push, boolean reversible, boolean vectored) {
+        Nozzle(final int nozzle, final Direction push) {
+            this(nozzle, push, false, false);
+        }
     }
 
     /** Where a part is mounted and how it pushes. {@code faces} is the side it points out of. */
@@ -32,17 +42,72 @@ final class Thrust {
         @Nullable Geometry of(BlockState state);
     }
 
-    private static final Map<String, Adapter> ADAPTERS = Map.of(
-            "createpropulsion:rcs_thruster", Thrust::rcs,
-            "createpropulsion:single_rcs_thruster", Thrust::singleRcs);
+    private static final Map<String, Adapter> ADAPTERS = Map.ofEntries(
+            // Create Propulsion: RCS
+            Map.entry("createpropulsion:rcs_thruster", Thrust::rcs),
+            Map.entry("createpropulsion:single_rcs_thruster", Thrust::singleRcs),
+            // Create Propulsion: thrusters push the ship towards their facing (ThrusterForceProvider)
+            Map.entry("createpropulsion:thruster", s -> along(s, false, false)),
+            Map.entry("createpropulsion:ion_thruster", s -> along(s, false, false)),
+            Map.entry("createpropulsion:solid_fuel_thruster", s -> along(s, false, false)),
+            Map.entry("createpropulsion:creative_thruster", s -> along(s, false, false)),
+            // ...and vector thrusters around it, tilted within a cone
+            Map.entry("createpropulsion:vector_thruster", s -> along(s, false, true)),
+            Map.entry("createpropulsion:liquid_vector_thruster", s -> along(s, false, true)),
+            Map.entry("createpropulsion:creative_vector_thruster", s -> along(s, false, true)),
+            // Aeronautics: propellers push along their facing, either way with the spin
+            Map.entry("aeronautics:propeller_bearing", s -> along(s, true, false)),
+            Map.entry("aeronautics:gyroscopic_propeller_bearing", s -> along(s, true, true)),
+            Map.entry("aeronautics:andesite_propeller", s -> along(s, true, false)),
+            Map.entry("aeronautics:wooden_propeller", s -> along(s, true, false)),
+            Map.entry("aeronautics:smart_propeller", s -> along(s, true, false)));
+
+    /** The name of the field Create Propulsion sets on every block of a multi-block thruster but its controller. */
+    private static final String PROPULSION_CONTROLLER_FIELD = "controllerPos";
 
     private Thrust() {
     }
 
     /** The part's thrust geometry, or null if it doesn't push or isn't known. */
-    static @Nullable Geometry of(final BlockState state) {
-        final Adapter adapter = ADAPTERS.get(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
-        return adapter == null ? null : adapter.of(state);
+    static @Nullable Geometry of(final BlockState state, final BlockEntity blockEntity) {
+        final String id = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+        final Adapter adapter = ADAPTERS.get(id);
+        if (adapter == null || id.startsWith("createpropulsion:") && isMultiblockMember(blockEntity)) {
+            return null;
+        }
+        return adapter.of(state);
+    }
+
+    /**
+     * A part that pushes along its own facing, the way Create Propulsion's thrusters and
+     * Aeronautics' propellers do; null if the block has no facing.
+     */
+    private static @Nullable Geometry along(final BlockState state, final boolean reversible, final boolean vectored) {
+        if (!state.hasProperty(BlockStateProperties.FACING)) {
+            return null;
+        }
+        final Direction facing = state.getValue(BlockStateProperties.FACING);
+        return new Geometry(facing, List.of(new Nozzle(0, facing, reversible, vectored)));
+    }
+
+    /**
+     * Whether a Create Propulsion thruster is one of the outer blocks of a bigger thruster: only
+     * the controller of a multi-block thruster pushes. Read reflectively, so Propulsion isn't a
+     * build dependency; a block without the field counts as pushing on its own.
+     */
+    private static boolean isMultiblockMember(final BlockEntity blockEntity) {
+        for (Class<?> c = blockEntity.getClass(); c != null && c != BlockEntity.class; c = c.getSuperclass()) {
+            try {
+                final Field field = c.getDeclaredField(PROPULSION_CONTROLLER_FIELD);
+                field.setAccessible(true);
+                return field.get(blockEntity) != null;
+            } catch (final NoSuchFieldException e) {
+                // look in the superclass
+            } catch (final ReflectiveOperationException | RuntimeException e) {
+                return false;
+            }
+        }
+        return false;
     }
 
     /**

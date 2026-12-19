@@ -113,9 +113,9 @@ Peripherals that measure in a direction are named by that direction in ship term
 ### Names by position
 
 Parts you have several of and steer with side against side are named by where
-they sit on the hull: propeller bearings, gyroscopic propeller bearings, adjustable
-burners, steam vents, portable engines, Create Propulsion's thrusters and RCS
-thrusters, and the Crafts & Additions servo motor (the
+they sit on the hull: propeller bearings, gyroscopic propeller bearings, small
+propellers, adjustable burners, steam vents, portable engines, Create Propulsion's
+thrusters and RCS thrusters, and the Crafts & Additions servo motor (the
 `create_avionics:named_by_position` tag). The zone is `_fore` or `_aft` outside
 the middle third of the ship's length, then `_port` or `_starboard` off the
 centreline. A bearing on the centreline mid-ship has no suffix. Which way a part
@@ -156,22 +156,27 @@ the live drivetrain readings wait for one.
   `aft_starboard` too, `"port"` the whole port side, `"centre"` the middle only.
 - `faces`: the side the part points to: sensors, radars and connectors by the way
   they face, thrusters by the face they stand on.
-- `push`: a side one of the part's nozzles pushes the ship to.
+- `push`: a side one of the part's nozzles pushes the ship to. A propeller pushes
+  either way along its axis with its spin, so it matches both ends.
 - `driver`: what drives the part, as `describe` gives it.
 
 A part's table has `name`, `type`, `block`, `id` (its drivetrain id), `zone`, and
 `offset`, blocks from the centre of mass along the ship (`fore`, `starboard`, `up`,
 negative for aft, port and down). Parts that point somewhere have `faces`; parts that
-push have `thrust`, a list of `{nozzle, push}`; parts driven by something have
+push have `thrust`, a list of `{nozzle, push}`, with `reversible` for a propeller
+(it pushes the other way when spun backwards) and `vectored` for a part that tilts in
+flight; parts driven by something have
 `driver`, the name of the first listed part up the drivetrain, or the drivetrain id
 of the source at its end if that isn't listed.
 
 Sides are `fore`, `aft`, `port`, `starboard`, `up` and `down`, relative to
 [the bow](#the-bow).
 
-Thrust is known for Create Propulsion's RCS thrusters so far. A four-nozzle RCS
-pushes along the face it stands on, one way per nozzle, and its nozzle numbers are
-the ones its own `setNozzlePower` takes:
+Thrust is known for Aeronautics' propellers and propeller bearings and Create
+Propulsion's thrusters, vector thrusters and RCS thrusters. Thrusters and propellers
+push along their facing, nozzle `0`. Of a multi-block thruster only its controller
+block pushes. A four-nozzle RCS pushes along the face it stands on, one way per
+nozzle, and its nozzle numbers are the ones its own `setNozzlePower` takes:
 
 ```lua
 local c = peripheral.find("avionics_controller")
