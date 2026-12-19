@@ -1,9 +1,9 @@
 package ink.astrius.create_avionics.content.controller;
 
-import dan200.computercraft.api.ComputerCraftAPI;
 import dan200.computercraft.api.network.wired.WiredElement;
 import dan200.computercraft.api.network.wired.WiredNode;
 import dan200.computercraft.api.peripheral.IPeripheral;
+import dan200.computercraft.shared.peripheral.modem.wired.WiredModemElement;
 import dev.simulated_team.simulated.content.blocks.lasers.AbstractLaserBlockEntity;
 import ink.astrius.create_avionics.compat.simulated.peripherals.VelocitySensorPeripheral;
 import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
@@ -39,8 +39,11 @@ import java.util.regex.Pattern;
  * <p>
  * Only one controller per ship publishes (see {@link ShipControllers}); the rest join its
  * network and stand by, so a computer on any of them reaches the whole ship.
+ * <p>
+ * It is also the modem element behind the controller's own peripheral, which is how a computer
+ * placed right against the controller sees the network without a cable.
  */
-public class ShipBridge implements WiredElement {
+public class ShipBridge extends WiredModemElement {
 
     /** The wired element on a neighbouring block, or null. Set by the loader, like {@link ShipScan#lookup}. */
     public static TriFunction elementAt = (level, pos, side) -> null;
@@ -51,7 +54,6 @@ public class ShipBridge implements WiredElement {
     }
 
     private final AvionicsControllerBlockEntity owner;
-    private @Nullable WiredNode node;
     private Map<String, IPeripheral> published = Map.of();
     /** Peripheral objects handed to CC, kept per block entity so a rescan doesn't swap them. */
     private final Map<BlockEntity, IPeripheral> stable = new HashMap<>();
@@ -79,14 +81,6 @@ public class ShipBridge implements WiredElement {
     }
 
     @Override
-    public WiredNode getNode() {
-        if (this.node == null) {
-            this.node = ComputerCraftAPI.createWiredNodeForElement(this);
-        }
-        return this.node;
-    }
-
-    @Override
     public Level getLevel() {
         return this.owner.getLevel();
     }
@@ -99,6 +93,17 @@ public class ShipBridge implements WiredElement {
     @Override
     public String getSenderID() {
         return "avionics_controller";
+    }
+
+    /** A peripheral joined the network: offer it to the computers against the controller. */
+    @Override
+    protected void attachPeripheral(final String name, final IPeripheral peripheral) {
+        this.owner.peripheral().attachPeripheral(name, peripheral);
+    }
+
+    @Override
+    protected void detachPeripheral(final String name) {
+        this.owner.peripheral().detachPeripheral(name);
     }
 
     /** Connect to the wired blocks around the controller (cables, modems, computers). */
@@ -325,18 +330,25 @@ public class ShipBridge implements WiredElement {
     }
 
     /**
-     * Modems, computers and turtles network themselves (bridging them would loop or mirror a
-     * computer to itself), controllers are published once as {@link #CONTROLLER_NAME} (the
-     * transponder is ship-wide, so which one leads mustn't change what computers see), and blocks tagged
-     * {@code create_avionics:not_bridged} are pure transmission.
+     * Modems, computers, turtles and anything else that is a {@code peripheral_hub} network
+     * themselves (bridging them would loop or mirror a computer to itself), controllers are
+     * published once as {@link #CONTROLLER_NAME} (the transponder is ship-wide, so which one leads
+     * mustn't change what computers see), and blocks tagged {@code create_avionics:not_bridged}
+     * are pure transmission.
      */
     private static boolean bridgeable(final ShipScan.Found found) {
         if (found.blockEntity().getBlockState().is(NOT_BRIDGED)) {
             return false;
         }
-        return switch (found.peripheral().getType()) {
-            case "modem", "computer", "turtle", "avionics_controller" -> false;
-            default -> true;
+        final IPeripheral peripheral = found.peripheral();
+        return !networksItself(peripheral.getType())
+                && peripheral.getAdditionalTypes().stream().noneMatch(ShipBridge::networksItself);
+    }
+
+    private static boolean networksItself(final String type) {
+        return switch (type) {
+            case "modem", "peripheral_hub", "computer", "turtle", "avionics_controller" -> true;
+            default -> false;
         };
     }
 
@@ -351,10 +363,7 @@ public class ShipBridge implements WiredElement {
 
     /** Leave the network: called when the controller is removed or unloaded. */
     public void remove() {
-        if (this.node != null) {
-            this.node.remove();
-            this.node = null;
-        }
+        this.getNode().remove();
         this.published = Map.of();
         this.peers.clear();
         this.stable.clear();

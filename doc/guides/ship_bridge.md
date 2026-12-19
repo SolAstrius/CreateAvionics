@@ -5,9 +5,10 @@ module: [kind=guide] ship_bridge
 # The avionics controller and the ship bridge
 
 An **avionics controller** on a ship connects every peripheral on that ship to the
-wired network it sits on. Put a controller anywhere on the hull, connect it to a
-computer with a cable or a wired modem, and the computer sees the ship's sensors,
-propellers and engines as if each one had its own modem.
+wired network it sits on. It is the ship's own full-block wired modem: put a
+controller anywhere on the hull, place a computer right against it, and the
+computer sees the ship's sensors, propellers and engines as if each one had its own
+modem.
 
 ```lua
 local alt = peripheral.wrap("ship_altitude_sensor_0")
@@ -16,6 +17,23 @@ print(alt.getHeight(), fwd.getVelocity())
 ```
 
 On the ground a controller bridges nothing.
+
+## Connecting a computer
+
+Treat the controller like a full-block wired modem that is always on:
+
+- **A computer against the controller** sees the ship at once, through
+  `peripheral.getNames()`. The controller is also on the side it touches, with the
+  usual wired modem methods (`getNamesRemote`, `callRemote`, `open`, `transmit` and
+  so on) as well as its own.
+- **A computer further away** joins with a cable that touches the controller, and a
+  wired modem on the computer's end, switched on as usual. A full-block wired modem
+  next to the controller works too.
+
+Don't stick a small wired modem onto the controller: it shares nothing. CC doesn't
+share a modem through a modem, and the controller is one, so the computer sees
+neither the controller nor the ship. Put the computer against the controller, or
+run a bare cable to it.
 
 ## What is bridged
 

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The avionics controller is a full-block wired modem.** A computer placed
+  right against it now sees the whole ship, with no cable or modem in between,
+  and gets the wired modem methods on the controller itself. Before, an adjacent
+  computer saw only the transponder switch. Bridged names and cabled setups are
+  unchanged. A small modem stuck onto the controller now shares nothing, where
+  it used to share just the transponder and looked like a working setup; the
+  guide says to use a bare cable or put the computer against it instead. Peripherals
+  that are themselves a `peripheral_hub` are no longer bridged, like modems.
+
 ## [0.7.0] - 2026-10-28
 
 ### Added
