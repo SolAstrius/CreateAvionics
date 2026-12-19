@@ -92,7 +92,11 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
      *
      * @return A list of cars, each with {@code prefix} (what its parts' names start with:
      * {@code ship}, its nameplate name, or {@code car_<n>}), {@code name} if it has a nameplate,
-     * {@code id}, and {@code reversed} if it faces the other way. Empty on the ground.
+     * {@code id}, {@code reversed} if it faces the other way, and {@code joints} if joints on it
+     * carry sub-levels of their own (a hinge's arm, a bearing's head): each with {@code prefix}
+     * (its parts' names start with it, {@code <car>_hinge_1}), {@code joint} (the joint's block,
+     * {@code hinge}), {@code carriedBy} (the prefix of the sub-level the joint is on),
+     * {@code jointId} and {@code id}, nearest the car first. Empty on the ground.
      */
     @LuaFunction
     public final List<Map<String, Object>> cars() {
@@ -105,6 +109,9 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
             }
             entry.put("id", car.id().toString());
             entry.put("reversed", car.reversed());
+            if (!car.parts().joints().isEmpty()) {
+                entry.put("joints", car.parts().joints());
+            }
             out.add(entry);
         }
         return out;
@@ -189,8 +196,8 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
         final String car = text(f, "car", "parts");
         final List<Map<String, Object>> out = new ArrayList<>();
         for (final Car c : this.consist()) {
-            if (car == null || c.parts().isCar(car)) {
-                out.addAll(c.parts().parts(query));
+            if (car == null || c.parts().hasCar(car)) {
+                out.addAll(c.parts().parts(query, car));
             }
         }
         return out;
@@ -251,7 +258,7 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
         final String block = text(f, "block", "drivetrain");
         final List<Car> cars = new ArrayList<>();
         for (final Car c : this.consist()) {
-            if (car == null || c.parts().isCar(car)) {
+            if (car == null || c.parts().hasCar(car)) {
                 cars.add(c);
             }
         }
@@ -268,8 +275,7 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
         }
         for (final Car c : cars) {
             for (final Map<String, Object> entry : Drivetrain.all(c.leader())) {
-                if (block == null || block.equals(entry.get("block"))) {
-                    entry.put("car", c.parts().car());
+                if ((block == null || block.equals(entry.get("block"))) && c.parts().onCar(car, (String) entry.get("car"))) {
                     out.add(entry);
                 }
             }
@@ -282,7 +288,6 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
         for (final Car c : cars) {
             final Map<String, Object> entry = Drivetrain.one(c.leader(), id);
             if (entry != null) {
-                entry.put("car", c.parts().car());
                 return entry;
             }
         }

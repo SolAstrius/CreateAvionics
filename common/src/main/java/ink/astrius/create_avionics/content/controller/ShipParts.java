@@ -18,6 +18,8 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.UUID;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
@@ -30,23 +32,27 @@ import java.util.Set;
  */
 final class ShipParts {
 
-    static final ShipParts EMPTY = new ShipParts(ShipBridge.SHIP_PREFIX, null, List.of());
+    static final ShipParts EMPTY = new ShipParts(ShipBridge.SHIP_PREFIX, null, List.of(), List.of());
 
     private static final int MAX_WALK = 256;
 
     /** One part: what {@link #parts} filters on, and the record it hands to Lua. */
-    private record Part(String name, String id, String handleType, Set<String> types, String zone,
+    private record Part(String name, String car, String id, String handleType, Set<String> types, String zone,
                         @Nullable String faces, Set<String> push, @Nullable String driver, Map<String, Object> record) {
     }
 
     private final String car;
     private final @Nullable String carName;
     private final List<Part> parts;
+    /** The sub-levels the car's joints carry, nearest first, as {@link #joints} hands them to Lua. */
+    private final List<Map<String, Object>> joints;
 
-    private ShipParts(final String car, final @Nullable String carName, final List<Part> parts) {
+    private ShipParts(final String car, final @Nullable String carName, final List<Part> parts,
+                      final List<Map<String, Object>> joints) {
         this.car = car;
         this.carName = carName;
         this.parts = parts;
+        this.joints = joints;
     }
 
     /** Read the controller's ship from its last scan and the bridge's names. Server thread only. */
@@ -59,14 +65,38 @@ final class ShipParts {
         final Map<BlockPos, String> names = controller.bridge().names();
         final String car = controller.bridge().prefix();
         final ShipControllers.Car record = controller.ship() == null ? null : ShipControllers.carOf(controller.ship());
+        // Parts on a sub-level a joint carries go by its prefix and are measured in its own frame
+        final Map<UUID, ShipScan.Body> bodies = new HashMap<>();
+        controller.bodies().forEach(b -> bodies.put(b.id(), b));
+        final Map<UUID, ShipFrame> frames = new HashMap<>();
         final List<Part> parts = new ArrayList<>();
         for (final ShipScan.Found found : controller.found()) {
             final String name = names.get(found.pos());
-            if (name != null && !found.blockEntity().isRemoved()) {
-                parts.add(part(name, car, found.pos(), found.blockEntity(), found.peripheral(), frame, names, level));
+            if (name == null || found.blockEntity().isRemoved()) {
+                continue;
+            }
+            final ShipScan.Body body = bodies.get(found.body());
+            ShipFrame on = frame;
+            String partCar = car;
+            if (body != null && body.joint() != null) {
+                on = frames.computeIfAbsent(found.body(), id -> ShipFrame.of(controller.forward(), found.blockEntity(), body.bounds()));
+                partCar = body.prefix();
+            }
+            parts.add(part(name, partCar, found.pos(), found.blockEntity(), found.peripheral(), on, names, level));
+        }
+        final List<Map<String, Object>> joints = new ArrayList<>();
+        for (final ShipScan.Body body : controller.bodies()) {
+            if (body.joint() != null) {
+                final Map<String, Object> entry = new LinkedHashMap<>();
+                entry.put("prefix", body.prefix());
+                entry.put("joint", body.joint());
+                entry.put("carriedBy", body.carriedBy());
+                entry.put("jointId", KineticReadback.idOf(body.jointPos()));
+                entry.put("id", body.id().toString());
+                joints.add(Collections.unmodifiableMap(entry));
             }
         }
-        return new ShipParts(car, record == null ? null : record.name(), List.copyOf(parts));
+        return new ShipParts(car, record == null ? null : record.name(), List.copyOf(parts), List.copyOf(joints));
     }
 
     private static Part part(final String name, final String car, final BlockPos pos, final BlockEntity be, final IPeripheral peripheral,
@@ -117,7 +147,7 @@ final class ShipParts {
         }
         final Set<String> types = new HashSet<>(peripheral.getAdditionalTypes());
         types.add(type);
-        return new Part(name, id, ShipBridge.handleType(type), Set.copyOf(types), zone, faces, Set.copyOf(push), driver,
+        return new Part(name, car, id, ShipBridge.handleType(type), Set.copyOf(types), zone, faces, Set.copyOf(push), driver,
                 Collections.unmodifiableMap(record));
     }
 
@@ -152,6 +182,32 @@ final class ShipParts {
         return this.carName;
     }
 
+    /** The sub-levels this car's joints carry, for {@code cars()}. */
+    List<Map<String, Object>> joints() {
+        return this.joints;
+    }
+
+    /**
+     * Whether something on the sub-level with this prefix is what a {@code car} filter picks: no
+     * filter, the sub-level's own prefix, or the car's nameplate name for the car body itself.
+     */
+    boolean onCar(final @Nullable String filter, final String prefix) {
+        return filter == null || filter.equals(prefix) || prefix.equals(this.car) && this.isCar(filter);
+    }
+
+    /** Whether any sub-level of this car is what a {@code car} filter picks. */
+    boolean hasCar(final String filter) {
+        if (this.isCar(filter)) {
+            return true;
+        }
+        for (final Map<String, Object> joint : this.joints) {
+            if (filter.equals(joint.get("prefix"))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Whether this is the car a {@code car} filter means: its prefix, or its nameplate name as written or as a handle word. */
     boolean isCar(final String filter) {
         return filter.equals(this.car) || this.carName != null
@@ -169,11 +225,12 @@ final class ShipParts {
      * every word of it is in the part's zone; {@code push} when one of the part's nozzles pushes
      * the ship that way.
      */
-    List<Map<String, Object>> parts(final Filter f) {
+    List<Map<String, Object>> parts(final Filter f, final @Nullable String car) {
         final Set<String> words = f.zone() == null ? Set.of() : Set.of(f.zone().split("_"));
         final List<Map<String, Object>> out = new ArrayList<>();
         for (final Part p : this.parts) {
-            if (f.name() != null && !f.name().equals(p.name())
+            if (!this.onCar(car, p.car())
+                    || f.name() != null && !f.name().equals(p.name())
                     || f.id() != null && !f.id().equals(p.id())
                     || f.type() != null && !p.handleType().equals(f.type()) && !p.types().contains(f.type())
                     || f.zone() != null && !Set.of(p.zone().split("_")).containsAll(words)

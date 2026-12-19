@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Joints: a hinge's arm or a bearing's head is part of the ship.** Sub-levels
+  carried by blocks tagged `create_avionics:joints` (Simulated's swivel bearing,
+  Absolute Kinematics' hinge and ball joint, Gadgets & Gizmos' thruster, vector
+  and aileron bearings) are scanned and published by the ship's controller, no
+  controller needed on them. Their parts go by the car's prefix, the joint and a
+  number kept per joint: `ship_hinge_1_propeller_bearing_fore_0`, and on a train
+  `express_carriage_2_hinge_1_…`; a joint on an arm is numbered with the others
+  (`ship_hinge_2_…`). Position names are measured from the carried sub-level's
+  own extent and the car's bow at rest. `cars()` gives each car's `joints` (prefix,
+  joint, the prefix it is carried by), `parts{car = …}` picks one sub-level and
+  parts give theirs, and `drivetrain()` covers the arms.
+- **`drivetrain()`: exact angles from Gadgets & Gizmos.** With its library
+  installed, a block that holds an exact angle (published by a Smart Gearbox,
+  sequenced gearshift, valve handle or servo) has `angle` in degrees.
 - **`avionics_controller`: `parts`, `cars` and `drivetrain`.** `parts{...}`
   lists the parts of the ship or train that match a filter (name, id, car,
   type, zone, the side they face or push to, what drives them), each a table

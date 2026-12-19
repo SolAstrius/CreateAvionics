@@ -33,6 +33,20 @@ record ShipFrame(Direction forward, BoundingBox3ic bounds, @Nullable Vector3dc c
         return new ShipFrame(controller.forward(), ship.getPlot().getBoundingBox(), com);
     }
 
+    /**
+     * The frame of a sub-level a joint carries: the car's bow (the joint at rest keeps the car's
+     * orientation), that sub-level's own extent and centre of mass.
+     */
+    static ShipFrame of(final Direction forward, final net.minecraft.world.level.block.entity.BlockEntity on, final BoundingBox3ic bounds) {
+        final SubLevel ship = ShipScan.shipOf(on);
+        Vector3dc com = null;
+        if (ship instanceof final ServerSubLevel server && !server.isRemoved()) {
+            final MassData mass = server.getMassTracker();
+            com = mass == null ? null : mass.getCenterOfMass();
+        }
+        return new ShipFrame(forward, bounds, com);
+    }
+
     /** A direction as the side of the ship it points to. */
     String side(final Direction direction) {
         return ShipBridge.side(direction, this.forward);

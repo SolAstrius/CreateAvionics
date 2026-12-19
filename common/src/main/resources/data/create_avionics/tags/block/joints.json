@@ -1,0 +1,28 @@
+{
+  "values": [
+    {
+      "id": "simulated:swivel_bearing",
+      "required": false
+    },
+    {
+      "id": "absolute_kinematics:hinge",
+      "required": false
+    },
+    {
+      "id": "absolute_kinematics:ball_joint",
+      "required": false
+    },
+    {
+      "id": "createthrusters:thruster_bearing",
+      "required": false
+    },
+    {
+      "id": "createthrusters:vector_bearing",
+      "required": false
+    },
+    {
+      "id": "createthrusters:aileron_bearing",
+      "required": false
+    }
+  ]
+}

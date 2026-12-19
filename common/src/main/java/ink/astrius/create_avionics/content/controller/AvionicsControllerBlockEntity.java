@@ -53,6 +53,13 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
     private boolean railcar;
     /** The number an unnamed rail car goes by ({@code car_<n>}); 0 until it has one. Sticky. */
     private int carNumber;
+    /**
+     * The number each joint's sub-level goes by ({@code <car>_hinge_<n>}), by the joint's position;
+     * per joint word, kept while the joint is there.
+     */
+    private Map<Long, Integer> jointNumbers = new HashMap<>();
+    /** The vehicle's sub-levels as of the last scan: the ship first, then those its joints carry. */
+    private volatile List<ShipScan.Body> bodies = List.of();
     /** The parts as of the last scan, for computers to read off the server thread. */
     private volatile ShipParts parts = ShipParts.EMPTY;
 
@@ -140,6 +147,11 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
         return this.found;
     }
 
+    /** The vehicle's sub-levels as of the last scan: the ship first, then those its joints carry. */
+    public List<ShipScan.Body> bodies() {
+        return this.bodies;
+    }
+
     public List<Channel> channels() {
         return this.channels.channels();
     }
@@ -184,6 +196,7 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
 
         this.bridge.connectNeighbours();
         if (now == null) {
+            this.bodies = List.of();
             this.bridge.linkPeers(List.of());
             this.bridge.standDown(Map.of(), null);
             return;
@@ -197,6 +210,8 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
             this.bridge.prefix(leader.bridge().prefix());
             this.railcar = leader.railcar;
             this.carNumber = leader.carNumber;
+            this.jointNumbers = new HashMap<>(leader.jointNumbers);
+            this.bodies = leader.bodies;
             this.bridge.linkPeers(ShipControllers.linkable(now, leader.bridge().prefix()));
             this.bridge.standDown(leader.bridge().names(), leader.bridge().namedFor());
             return;
@@ -223,7 +238,23 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
                 other.bridge().standDown(this.bridge.names(), this.bridge.namedFor());
             }
         }
-        this.bridge.publish(this.found, subLevel.getPlot().getBoundingBox(), prefix);
+        // The sub-levels its joints carry are part of this vehicle: scanned and published with it
+        final List<ShipScan.Body> bodies = new ArrayList<>();
+        bodies.add(new ShipScan.Body(now, prefix, subLevel.getPlot().getBoundingBox(), null, null, null));
+        final List<ShipScan.Found> all = new ArrayList<>(this.found);
+        final Map<UUID, String> prefixes = new HashMap<>();
+        prefixes.put(now, prefix);
+        for (final ShipScan.Link link : this.numberJoints(ShipScan.carried(subLevel))) {
+            final int n = this.jointNumbers.get(link.joint().asLong());
+            final String jointPrefix = prefix + "_" + link.word() + "_" + n;
+            prefixes.put(link.carried().getUniqueId(), jointPrefix);
+            bodies.add(new ShipScan.Body(link.carried().getUniqueId(), jointPrefix, link.carried().getPlot().getBoundingBox(),
+                    link.word(), link.joint(), prefixes.get(link.on().getUniqueId())));
+            all.addAll(ShipScan.scan(level, link.carried()));
+        }
+        this.found = List.copyOf(all);
+        this.bodies = List.copyOf(bodies);
+        this.bridge.publish(this.found, this.bodies, prefix);
         for (final AvionicsControllerBlockEntity other : peers) {
             if (other != this) {
                 other.bridge().loadNames(this.bridge.names(), this.bridge.namedFor());
@@ -232,6 +263,36 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
         // One network for the whole train, but only while no other car goes by this prefix:
         // CC drops a withdrawn name network-wide, so two cars must never publish the same one
         this.bridge.linkPeers(ShipControllers.linkable(now, prefix));
+    }
+
+    /**
+     * Give every joint a number for its word, kept while the joint stays: a joint that had one
+     * keeps it unless another joint of the same word has it; a new one takes the lowest free.
+     * Nested joints are numbered with the others, nearest the ship first.
+     */
+    private List<ShipScan.Link> numberJoints(final List<ShipScan.Link> links) {
+        final Map<Long, Integer> next = new HashMap<>();
+        final Set<String> used = new HashSet<>();
+        for (final ShipScan.Link link : links) {
+            final Integer n = this.jointNumbers.get(link.joint().asLong());
+            if (n != null && used.add(link.word() + "#" + n)) {
+                next.put(link.joint().asLong(), n);
+            }
+        }
+        for (final ShipScan.Link link : links) {
+            if (!next.containsKey(link.joint().asLong())) {
+                int n = 1;
+                while (!used.add(link.word() + "#" + n)) {
+                    n++;
+                }
+                next.put(link.joint().asLong(), n);
+            }
+        }
+        if (!next.equals(this.jointNumbers)) {
+            this.jointNumbers = next;
+            this.setChanged();
+        }
+        return links;
     }
 
     /**
@@ -338,14 +399,7 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(final CompoundTag tag, final HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        final ListTag names = new ListTag();
-        this.bridge.names().forEach((pos, name) -> {
-            final CompoundTag entry = new CompoundTag();
-            entry.putLong("Pos", pos.asLong());
-            entry.putString("Name", name);
-            names.add(entry);
-        });
-        tag.put("PeripheralNames", names);
+        this.writeNames(tag);
         if (this.bridge.namedFor() != null) {
             tag.putString("NamedFor", this.bridge.namedFor().getSerializedName());
         }
@@ -357,6 +411,27 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
             tag.putBoolean("RailCar", true);
             tag.putInt("CarNumber", this.carNumber);
         }
+        if (!this.jointNumbers.isEmpty()) {
+            final ListTag joints = new ListTag();
+            this.jointNumbers.forEach((pos, n) -> {
+                final CompoundTag entry = new CompoundTag();
+                entry.putLong("Pos", pos);
+                entry.putInt("Number", n);
+                joints.add(entry);
+            });
+            tag.put("JointNumbers", joints);
+        }
+    }
+
+    private void writeNames(final CompoundTag tag) {
+        final ListTag names = new ListTag();
+        this.bridge.names().forEach((pos, name) -> {
+            final CompoundTag entry = new CompoundTag();
+            entry.putLong("Pos", pos.asLong());
+            entry.putString("Name", name);
+            names.add(entry);
+        });
+        tag.put("PeripheralNames", names);
     }
 
     @Override
@@ -372,6 +447,11 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
         this.bowSetAt = tag.contains("BowSetAt") ? tag.getLong("BowSetAt") : Long.MIN_VALUE;
         this.railcar = tag.getBoolean("RailCar");
         this.carNumber = tag.getInt("CarNumber");
+        this.jointNumbers = new HashMap<>();
+        for (final Tag t : tag.getList("JointNumbers", Tag.TAG_COMPOUND)) {
+            final CompoundTag entry = (CompoundTag) t;
+            this.jointNumbers.put(entry.getLong("Pos"), entry.getInt("Number"));
+        }
     }
 
     /**

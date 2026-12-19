@@ -29,6 +29,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
@@ -68,11 +69,17 @@ public class ShipBridge extends WiredModemElement {
     private String prefix = SHIP_PREFIX;
     /** The bow the position names were given under; null for names saved before it was recorded. */
     private @Nullable Direction namedFor;
-    /** The ship's extent, for position names; set on each publish. */
-    private @Nullable BoundingBox3ic bounds;
+    /** The vehicle's sub-levels (the ship and those its joints carry), by id; set on each publish. */
+    private final Map<UUID, ShipScan.Body> bodies = new HashMap<>();
 
     /** Pure transmission (shafts, cogwheels, gearboxes...): nothing to ask, and a ship has hundreds. */
     public static final TagKey<Block> NOT_BRIDGED = tag("not_bridged");
+    /**
+     * Joints: blocks whose connected sub-level (a hinge's arm, a bearing's head) is part of the
+     * same vehicle, named {@code <car>_<joint>_<n>_...}. Couplings to other vehicles (docking
+     * connectors, ropes, couplers) aren't joints.
+     */
+    public static final TagKey<Block> JOINTS = tag("joints");
     /**
      * Bridged though their peripheral is a {@code peripheral_hub}: hubs of their own linked
      * blocks, not networks, such as Gadgets & Gizmos' Advanced Contraption Controller.
@@ -158,10 +165,23 @@ public class ShipBridge extends WiredModemElement {
      * from the whole network whichever node published it, so the leader first makes every other
      * controller {@link #standDown}, then publishes.
      */
-    public void publish(final List<ShipScan.Found> found, final BoundingBox3ic bounds, final String prefix) {
-        this.bounds = bounds;
+    public void publish(final List<ShipScan.Found> found, final List<ShipScan.Body> bodies, final String prefix) {
+        this.bodies.clear();
+        bodies.forEach(b -> this.bodies.put(b.id(), b));
         this.prefix = prefix;
         this.update(this.assign(found));
+    }
+
+    /** The prefix a part's name starts with: its sub-level's (the car's, or a joint's). */
+    private String prefixOf(final ShipScan.Found found) {
+        final ShipScan.Body body = this.bodies.get(found.body());
+        return body != null ? body.prefix() : this.prefix;
+    }
+
+    /** The extent position names are measured in: the part's sub-level's. */
+    private @Nullable BoundingBox3ic boundsOf(final ShipScan.Found found) {
+        final ShipScan.Body body = this.bodies.get(found.body());
+        return body != null ? body.bounds() : null;
     }
 
     /** The prefix every handle on this vehicle starts with. */
@@ -270,7 +290,7 @@ public class ShipBridge extends WiredModemElement {
      */
     private String base(final ShipScan.Found found) {
         final IPeripheral peripheral = found.peripheral();
-        final String base = this.prefix + "_" + handleType(peripheral.getType());
+        final String base = this.prefixOf(found) + "_" + handleType(peripheral.getType());
         final Direction forward = this.owner.forward();
         if (peripheral instanceof final VelocitySensorPeripheral velocity) {
             final Direction.Axis axis = Direction.Axis.byName(velocity.getAxis());
@@ -291,8 +311,9 @@ public class ShipBridge extends WiredModemElement {
                 && state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
             return base + "_" + side(state.getValue(BlockStateProperties.HORIZONTAL_FACING), forward);
         }
-        if (state.is(NAMED_BY_POSITION) && this.bounds != null) {
-            return base + zone(found.pos(), this.bounds, forward);
+        final BoundingBox3ic bounds = this.boundsOf(found);
+        if (state.is(NAMED_BY_POSITION) && bounds != null) {
+            return base + zone(found.pos(), bounds, forward);
         }
         return base;
     }
@@ -374,7 +395,7 @@ public class ShipBridge extends WiredModemElement {
             if (this.namedFor != null && this.namedFor != this.owner.forward()) {
                 return false;
             }
-            final String type = this.prefix + "_" + handleType(found.peripheral().getType());
+            final String type = this.prefixOf(found) + "_" + handleType(found.peripheral().getType());
             return old.matches(Pattern.quote(type) + "(_fore|_aft)?(_port|_starboard)?_\\d+");
         }
         return old.startsWith(base + "_") && old.substring(base.length() + 1).matches("\\d+");
