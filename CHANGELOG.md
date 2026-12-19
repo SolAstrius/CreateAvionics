@@ -24,6 +24,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   KonradowyPL, with two ids corrected and the tilt adapters dropped (they no
   longer have a peripheral). The inverted clutch and gearshift stay bridged, like
   the clutch and gearshift they copy.
+- **Handles spell every type the same way.** Generic peripherals lose their
+  namespace and Create's types their `Create_` prefix and camel case:
+  `ship_create:clutch_0` is now `ship_clutch_0`, `ship_minecraft:chest_0` is
+  `ship_chest_0`, and `ship_Create_SequencedGearshift_0` is
+  `ship_sequenced_gearshift_0`. Ships saved with the old names are renamed once
+  on their first scan; scripts using them need the new names.
 
 ### Fixed
 

@@ -62,7 +62,11 @@ exactly what the peripheral's own page documents.
 
 ## Names
 
-Every bridged peripheral is named `ship_<type>_<n>`. The `ship_` prefix keeps the
+Every bridged peripheral is named `ship_<type>_<n>`. The type is spelt the same way
+for every mod: lower snake case, without a namespace or Create's `Create_` prefix,
+so a clutch is `ship_clutch_0` (CC calls its type `create:clutch`) and a sequenced
+gearshift `ship_sequenced_gearshift_0` (`Create_SequencedGearshift`).
+`peripheral.getType` still gives the type as its mod spells it. The `ship_` prefix keeps the
 names apart from the ones CC gives modem-shared peripherals, so a
 `thermometer_0` on a modem and a `ship_thermometer_0` on the bridge can coexist.
 

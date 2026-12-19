@@ -241,7 +241,7 @@ public class ShipBridge extends WiredModemElement {
      */
     private String base(final ShipScan.Found found) {
         final IPeripheral peripheral = found.peripheral();
-        final String base = "ship_" + peripheral.getType();
+        final String base = "ship_" + handleType(peripheral.getType());
         final Direction forward = this.owner.forward();
         if (peripheral instanceof final VelocitySensorPeripheral velocity) {
             final Direction.Axis axis = Direction.Axis.byName(velocity.getAxis());
@@ -261,6 +261,30 @@ public class ShipBridge extends WiredModemElement {
             return base + zone(found.pos(), this.bounds, forward);
         }
         return base;
+    }
+
+    /**
+     * A peripheral type as it goes into a handle: lower snake case, without a namespace
+     * ({@code create:clutch} is a {@code clutch}) and without the {@code Create_} prefix Create
+     * gives its own types ({@code Create_SequencedGearshift} is a {@code sequenced_gearshift}).
+     * {@code getType} on the part still returns the type as its mod gives it.
+     */
+    static String handleType(final String type) {
+        String t = type.substring(type.lastIndexOf(':') + 1);
+        if (t.startsWith("Create_")) {
+            t = t.substring("Create_".length());
+        }
+        final StringBuilder out = new StringBuilder();
+        for (int i = 0; i < t.length(); i++) {
+            final char c = t.charAt(i);
+            if (Character.isUpperCase(c) && i > 0 && (Character.isLowerCase(t.charAt(i - 1)) || Character.isDigit(t.charAt(i - 1))
+                    || i + 1 < t.length() && Character.isUpperCase(t.charAt(i - 1)) && Character.isLowerCase(t.charAt(i + 1)))) {
+                out.append('_');
+            }
+            out.append(Character.isLetterOrDigit(c) ? Character.toLowerCase(c) : '_');
+        }
+        final String snake = out.toString().replaceAll("_+", "_").replaceAll("^_|_$", "");
+        return snake.isEmpty() ? "peripheral" : snake;
     }
 
     /**
@@ -303,7 +327,7 @@ public class ShipBridge extends WiredModemElement {
             if (this.namedFor != null && this.namedFor != this.owner.forward()) {
                 return false;
             }
-            final String type = "ship_" + found.peripheral().getType();
+            final String type = "ship_" + handleType(found.peripheral().getType());
             return old.matches(Pattern.quote(type) + "(_fore|_aft)?(_port|_starboard)?_\\d+");
         }
         return old.startsWith(base + "_") && old.substring(base.length() + 1).matches("\\d+");
