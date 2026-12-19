@@ -5,6 +5,9 @@ import dev.simulated_team.simulated.content.blocks.redstone.linked_typewriter.Li
 import dev.simulated_team.simulated.content.blocks.redstone.linked_typewriter.LinkedTypewriterEntries;
 import dev.simulated_team.simulated.service.SimPlatformService;
 import ink.astrius.create_avionics.api.simulated.LinkedTypewriterExt;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -12,10 +15,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.List;
+
 @Mixin(value = LinkedTypewriterBlockEntity.class, remap = false)
 public abstract class LinkedTypewriterBlockEntityMixin implements LinkedTypewriterExt {
 
     @Shadow private LinkedTypewriterEntries entryMap;
+    @Shadow @Final private List<Integer> pressedKeys;
 
     @Unique
     private final AttachedComputerSet computerHandler = new AttachedComputerSet();
@@ -35,6 +41,23 @@ public abstract class LinkedTypewriterBlockEntityMixin implements LinkedTypewrit
     @Inject(method = "releaseKey", at = @At("HEAD"))
     private void createAvionics$queueKeyUpEvent(final int key, final CallbackInfo ci) {
         if (SimPlatformService.INSTANCE.isLoaded("computercraft")) {
+            this.computerHandler.queueEvent("key_up", key);
+        }
+    }
+
+    /**
+     * Upstream clears every held key at once when the player leaves the typewriter
+     * ({@code disconnectUser}) or it is broken ({@code destroy}), without going through
+     * {@code releaseKey}, so computers would never see those keys come up and an event-driven
+     * program would think them held forever.
+     */
+    @Inject(method = {"disconnectUser", "destroy"}, at = @At("HEAD"))
+    private void createAvionics$releaseHeldKeys(final CallbackInfo ci) {
+        final Level level = ((BlockEntity) (Object) this).getLevel();
+        if (level == null || level.isClientSide || !SimPlatformService.INSTANCE.isLoaded("computercraft")) {
+            return;
+        }
+        for (final int key : List.copyOf(this.pressedKeys)) {
             this.computerHandler.queueEvent("key_up", key);
         }
     }

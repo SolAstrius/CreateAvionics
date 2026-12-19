@@ -53,6 +53,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Linked typewriter: no more stuck keys.** When a player left the typewriter
+  with keys held, or it was broken, computers got no `key_up` for those keys,
+  so an event-driven program thought them held forever. Each still-held key now
+  sends its `key_up`.
 - **Bridged peripherals keep their extra methods.** The ship bridge handed
   computers a block's bare peripheral, without the methods Avionics adds on top:
   the inventory methods on the portable engine and the kinetic methods on the
