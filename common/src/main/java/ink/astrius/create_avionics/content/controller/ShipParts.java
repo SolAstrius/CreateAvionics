@@ -30,7 +30,7 @@ import java.util.Set;
  * own thread without waiting for a tick. None of it changes unless someone builds, except the
  * offset, which follows the centre of mass as cargo moves.
  */
-final class ShipParts {
+public final class ShipParts {
 
     static final ShipParts EMPTY = new ShipParts(ShipBridge.SHIP_PREFIX, null, List.of(), List.of());
 
@@ -180,6 +180,17 @@ final class ShipParts {
     /** The vehicle's nameplate name, or null. */
     @Nullable String carName() {
         return this.carName;
+    }
+
+    /** The record of the part at a position, as {@code parts{}} gives it, or null. */
+    public @Nullable Map<String, Object> at(final BlockPos pos) {
+        final String id = KineticReadback.idOf(pos);
+        for (final Part p : this.parts) {
+            if (p.id().equals(id)) {
+                return p.record();
+            }
+        }
+        return null;
     }
 
     /** The sub-levels this car's joints carry, for {@code cars()}. */

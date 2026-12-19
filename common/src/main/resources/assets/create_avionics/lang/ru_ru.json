@@ -18,5 +18,19 @@
   "create_avionics.announce.guides": "Руководства",
   "create_avionics.announce.community": "Telegram",
   "create_avionics.announce.community_url": "https://t.me/+c3qBAZD2bUw2YjQy",
-  "create_avionics.announce.turn_off": "Показывается один раз на версию. Отключить: announceUpdates = false в create_avionics-client.toml."
+  "create_avionics.announce.turn_off": "Показывается один раз на версию. Отключить: announceUpdates = false в create_avionics-client.toml.",
+  "create_avionics.goggles.header": "Периферия:",
+  "create_avionics.goggles.on": "на %s",
+  "create_avionics.goggles.zone": "зона %s",
+  "create_avionics.goggles.faces": "смотрит %s",
+  "create_avionics.goggles.via_modem": "через модем: %s",
+  "create_avionics.goggles.side_of": "сторона компьютера %s",
+  "create_avionics.goggles.types": "Типы: %s",
+  "create_avionics.goggles.reached_by": "Доступно с %s",
+  "create_avionics.goggles.direction.north": "север",
+  "create_avionics.goggles.direction.south": "юг",
+  "create_avionics.goggles.direction.east": "восток",
+  "create_avionics.goggles.direction.west": "запад",
+  "create_avionics.goggles.direction.up": "сверху",
+  "create_avionics.goggles.direction.down": "снизу"
 }

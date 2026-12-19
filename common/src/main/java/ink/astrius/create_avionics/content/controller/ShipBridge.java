@@ -326,7 +326,7 @@ public class ShipBridge extends WiredModemElement {
      * {@code Simurail_PhysicsBogey} a {@code physics_bogey}). {@code getType} on the part still
      * returns the type as its mod gives it.
      */
-    static String handleType(final String type) {
+    public static String handleType(final String type) {
         String t = type.substring(type.lastIndexOf(':') + 1);
         if (MOD_PREFIXED.matcher(t).matches()) {
             t = t.substring(t.indexOf('_') + 1);

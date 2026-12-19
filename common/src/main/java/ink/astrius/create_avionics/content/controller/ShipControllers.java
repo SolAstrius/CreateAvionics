@@ -247,10 +247,33 @@ public final class ShipControllers {
         return Optional.empty();
     }
 
-    /** The bridge's name for a block on a ship, or null if no controller there names it. */
+    /**
+     * The bridge's name for a block on a ship, or null if no controller names it: the ship's own
+     * controllers first, then whichever controller bridges it, for a sub-level a joint carries.
+     */
     public static @Nullable String nameOf(final UUID ship, final BlockPos pos) {
         final List<AvionicsControllerBlockEntity> on = on(ship);
-        return on.isEmpty() ? null : on.get(0).bridge().names().get(pos);
+        final String own = on.isEmpty() ? null : on.get(0).bridge().names().get(pos);
+        if (own != null) {
+            return own;
+        }
+        final AvionicsControllerBlockEntity bridging = bridging(pos);
+        return bridging == null ? null : bridging.bridge().names().get(pos);
+    }
+
+    /** The controller whose bridge names the block at this position, on any vehicle, or null; for goggles. */
+    public static synchronized @Nullable AvionicsControllerBlockEntity bridging(final BlockPos pos) {
+        for (final Set<AvionicsControllerBlockEntity> controllers : SHIPS.values()) {
+            for (final AvionicsControllerBlockEntity c : controllers) {
+                if (!c.isRemoved()) {
+                    if (c.bridge().names().containsKey(pos)) {
+                        return c;
+                    }
+                    break;
+                }
+            }
+        }
+        return null;
     }
 
     /** Live controllers on the ship, the publishing one first. */

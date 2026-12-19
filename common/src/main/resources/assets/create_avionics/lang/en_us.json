@@ -18,5 +18,19 @@
   "create_avionics.announce.guides": "Guides",
   "create_avionics.announce.community": "Discord",
   "create_avionics.announce.community_url": "https://discord.gg/yZxktK59ux",
-  "create_avionics.announce.turn_off": "Shown once per version. To turn it off, set announceUpdates = false in create_avionics-client.toml."
+  "create_avionics.announce.turn_off": "Shown once per version. To turn it off, set announceUpdates = false in create_avionics-client.toml.",
+  "create_avionics.goggles.header": "Peripheral:",
+  "create_avionics.goggles.on": "on %s",
+  "create_avionics.goggles.zone": "zone %s",
+  "create_avionics.goggles.faces": "faces %s",
+  "create_avionics.goggles.via_modem": "shared by the modem to the %s",
+  "create_avionics.goggles.side_of": "side of computer %s",
+  "create_avionics.goggles.types": "Types: %s",
+  "create_avionics.goggles.reached_by": "Reached by %s",
+  "create_avionics.goggles.direction.north": "north",
+  "create_avionics.goggles.direction.south": "south",
+  "create_avionics.goggles.direction.east": "east",
+  "create_avionics.goggles.direction.west": "west",
+  "create_avionics.goggles.direction.up": "top",
+  "create_avionics.goggles.direction.down": "bottom"
 }

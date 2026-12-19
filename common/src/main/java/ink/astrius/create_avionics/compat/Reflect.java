@@ -35,6 +35,36 @@ public final class Reflect {
         }
     }
 
+    /**
+     * Call a method of any visibility (declared on the class or a superclass) with these
+     * arguments, matched by name and arity; for protected hooks another mod exposes to subclasses.
+     */
+    public static @Nullable Object callDeclared(final Object target, final String name, final Object... args) {
+        final Method method = METHODS.computeIfAbsent(target.getClass().getName() + "#declared:" + name + "/" + args.length, k -> {
+            for (Class<?> c = target.getClass(); c != null; c = c.getSuperclass()) {
+                for (final Method m : c.getDeclaredMethods()) {
+                    if (m.getName().equals(name) && m.getParameterCount() == args.length) {
+                        try {
+                            m.setAccessible(true);
+                            return Optional.of(m);
+                        } catch (final RuntimeException e) {
+                            return Optional.empty();
+                        }
+                    }
+                }
+            }
+            return Optional.empty();
+        }).orElse(null);
+        if (method == null) {
+            return null;
+        }
+        try {
+            return method.invoke(target, args);
+        } catch (final ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
     /** Read a field, public or not, declared on the class or a superclass. */
     public static @Nullable Object field(final Object target, final String name) {
         final Field field = FIELDS.computeIfAbsent(target.getClass().getName() + "." + name, k -> {

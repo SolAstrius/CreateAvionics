@@ -32,7 +32,9 @@
     "create.SequencedGearshiftBlockEntityMixin",
     "create.SequencedInstructionAccessor"
   ],
-  "client": [],
+  "client": [
+    "client.create.GoggleOverlayRendererMixin"
+  ],
   "server": [],
   "injectors": {
     "defaultRequire": 1

@@ -1,5 +1,14 @@
 package ink.astrius.create_avionics.neoforge;
 
+import ink.astrius.create_avionics.content.goggles.GoggleNames;
+import ink.astrius.create_avionics.content.goggles.PeripheralNamesLookup;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import com.simibubi.create.AllBlockEntityTypes;
 import com.simibubi.create.compat.Mods;
 import dan200.computercraft.api.network.wired.WiredElementCapability;
@@ -82,6 +91,8 @@ public class CreateAvionicsNeoForge {
         ShipBridge.elementAt = (level, pos, side) -> level.getCapability(WiredElementCapability.get(), pos, side);
         TABS.register(bus);
         bus.addListener(CreateAvionicsNeoForge::registerCapabilities);
+        bus.addListener(CreateAvionicsNeoForge::registerPayloads);
+        GoggleNames.sender = PacketDistributor::sendToServer;
     }
 
     /**
@@ -107,6 +118,31 @@ public class CreateAvionicsNeoForge {
     private static Optional<BlockEntityType<BlockEntity>> modBlockEntity(final String id) {
         return BuiltInRegistries.BLOCK_ENTITY_TYPE.getOptional(ResourceLocation.parse(id))
                 .map(type -> (BlockEntityType<BlockEntity>) type);
+    }
+
+    /** When each player last asked for goggle names, so a client can't flood the server. */
+    private static final Map<UUID, Long> GOGGLE_ASKED = new ConcurrentHashMap<>();
+
+    /**
+     * Goggles ask the server for the names of the block they look at; it answers from CC's modems,
+     * computers and the ship bridge. Optional, so a client or server without Avionics still connects.
+     */
+    private static void registerPayloads(final RegisterPayloadHandlersEvent event) {
+        final PayloadRegistrar registrar = event.registrar("1").optional();
+        registrar.playToServer(GoggleNames.Query.TYPE, GoggleNames.Query.STREAM_CODEC, (query, context) ->
+                context.enqueueWork(() -> {
+                    if (!(context.player() instanceof final ServerPlayer player) || !Mods.COMPUTERCRAFT.isLoaded()) {
+                        return;
+                    }
+                    final long now = System.currentTimeMillis();
+                    final Long last = GOGGLE_ASKED.put(player.getUUID(), now);
+                    if (last != null && now - last < 100) {
+                        return;
+                    }
+                    context.reply(new GoggleNames.Names(query.pos(), PeripheralNamesLookup.at(player.serverLevel(), query.pos())));
+                }));
+        registrar.playToClient(GoggleNames.Names.TYPE, GoggleNames.Names.STREAM_CODEC, (names, context) ->
+                context.enqueueWork(() -> GoggleNames.receive(names)));
     }
 
     private static void registerCapabilities(final RegisterCapabilitiesEvent event) {

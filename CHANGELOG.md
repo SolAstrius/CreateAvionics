@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Goggles show what a computer calls a block.** Looking at a block with
+  goggles (Create's, or Aeronautics' aviator's goggles) adds a Peripheral
+  section on top of the overlay, in Create's style: every name a computer can
+  use for the block, each with where it comes from (its ship bridge name, with
+  the car or arm, zone and facing; the name each wired modem next to it shares
+  it under, `minecraft:chest_3`, so two modems give two names; the side of each
+  computer it is against, `right` of computer #7), its peripheral types, and the
+  computers that reach it, on its networks or against it. A block with nothing
+  else to show gets an overlay with just this section. The client asks the
+  server, where CC keeps these names, at most twice a second while you look.
 - **Joints: a hinge's arm or a bearing's head is part of the ship.** Sub-levels
   carried by blocks tagged `create_avionics:joints` (Simulated's swivel bearing,
   Absolute Kinematics' hinge and ball joint, Gadgets & Gizmos' thruster, vector

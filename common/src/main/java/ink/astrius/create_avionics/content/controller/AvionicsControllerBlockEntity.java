@@ -162,7 +162,7 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
     }
 
     /** The ship's parts as of the last scan; empty on the ground. Safe from any thread. */
-    ShipParts parts() {
+    public ShipParts parts() {
         return this.parts;
     }
 
