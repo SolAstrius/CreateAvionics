@@ -36,7 +36,8 @@ says where a value came from.
   and weather.
 - **Pressure** comes from Sable's dimension physics: the same pressure that airship
   buoyancy uses, so it falls with altitude exactly as lift does. Rain lowers it by
-  8 hPa, thunder by 22.
+  8 hPa, thunder by 22, wherever the barometer stands: under a roof and in a desert
+  too, since pressure belongs to the air, not to what falls on the block.
 - **Precipitation** is what is falling on the gauge right now; snow counts as its
   water equivalent. A gauge under a roof catches nothing.
 - **The year** comes from [Serene Seasons] in the Overworld. Without it, or in

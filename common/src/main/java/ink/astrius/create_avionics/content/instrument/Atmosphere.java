@@ -78,8 +78,8 @@ public final class Atmosphere {
 
     /**
      * Static pressure in hectopascals: Sable's altitude curve, shifted by the weather. A source's
-     * offset when one answers (the reading then names that source), otherwise a fixed drop under
-     * vanilla rain and thunder.
+     * offset when one answers (the reading then names that source), otherwise a drop that follows
+     * the dimension's rain and thunder, under a roof or in a dry biome too.
      */
     public static Reading pressure(final Level level, final BlockPos world) {
         final double fraction = DimensionPhysicsData.getAirPressure(level, JOMLConversion.atCenterOf(world));
@@ -88,10 +88,12 @@ public final class Atmosphere {
         if (offset.isPresent()) {
             return new Reading(hpa + offset.get().value(), offset.get().source());
         }
-        if (vanillaPrecipitation(level, world) != Precipitation.NONE) {
-            return new Reading(hpa + (level.isThundering() ? THUNDER_HPA : RAIN_HPA), "sable");
-        }
-        return new Reading(hpa, "sable");
+        // Pressure is a property of the air mass, not of what lands on the block: a barometer
+        // indoors or in a desert still feels the storm. The rain and thunder levels ramp in and
+        // out with the weather, so the needle moves smoothly instead of jumping.
+        final double rain = level.getRainLevel(1.0f);
+        final double thunder = level.getThunderLevel(1.0f);
+        return new Reading(hpa + rain * RAIN_HPA + thunder * (THUNDER_HPA - RAIN_HPA), "sable");
     }
 
     /** What is falling on the block: nothing under a roof; otherwise a source's answer, or vanilla's. */
