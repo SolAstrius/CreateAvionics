@@ -1,0 +1,95 @@
+{
+  "textures": {
+    "antenna": "create:block/redstone_antenna",
+    "particle": "create:block/andesite_casing"
+  },
+  "elements": [
+    {
+      "from": [
+        12,
+        16,
+        11
+      ],
+      "to": [
+        13,
+        26,
+        14
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            0,
+            3,
+            10
+          ],
+          "texture": "#antenna"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            3,
+            10
+          ],
+          "texture": "#antenna"
+        }
+      }
+    },
+    {
+      "from": [
+        11,
+        16,
+        12
+      ],
+      "to": [
+        14,
+        26,
+        13
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            3,
+            10
+          ],
+          "texture": "#antenna"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            3,
+            10
+          ],
+          "texture": "#antenna"
+        }
+      }
+    },
+    {
+      "from": [
+        12,
+        24,
+        12
+      ],
+      "to": [
+        13,
+        25,
+        13
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            1,
+            1,
+            2,
+            2
+          ],
+          "texture": "#antenna"
+        }
+      }
+    }
+  ]
+}

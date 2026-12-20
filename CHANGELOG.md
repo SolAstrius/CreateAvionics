@@ -163,6 +163,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Avionics controller: the antenna and the bow arrow are lit.** They stand on
+  top of the block, but were lit from inside it, so the antenna rendered nearly
+  black and the arrow's sides faded to black. They now take the light of the
+  block above.
 - **Linked typewriter: no more stuck keys.** When a player left the typewriter
   with keys held, or it was broken, computers got no `key_up` for those keys,
   so an event-driven program thought them held forever. Each still-held key now

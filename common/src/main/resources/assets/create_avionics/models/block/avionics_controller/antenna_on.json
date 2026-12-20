@@ -1,0 +1,6 @@
+{
+  "parent": "create_avionics:block/avionics_controller/antenna_off",
+  "textures": {
+    "antenna": "create:block/redstone_antenna_powered"
+  }
+}
