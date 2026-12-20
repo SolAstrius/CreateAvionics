@@ -24,6 +24,7 @@
     "cc.PeripheralAccessMixin",
     "cc.PeripheralsGenericProviderAccessor",
     "cc.WiredModemPeripheralMixin",
+    "create.AbstractComputerBehaviourMixin",
     "create.ComputerBehaviourMixin",
     "create.ElevatorContactBlockEntityMixin",
     "create.ElevatorPulleyBlockEntityMixin",
@@ -31,7 +32,8 @@
     "create.LinearActuatorBlockEntityMixin",
     "create.MechanicalBearingBlockEntityMixin",
     "create.SequencedGearshiftBlockEntityMixin",
-    "create.SequencedInstructionAccessor"
+    "create.SequencedInstructionAccessor",
+    "propulsion.RedstoneTransmissionBlockEntityMixin"
   ],
   "client": [
     "client.create.GoggleOverlayRendererMixin"

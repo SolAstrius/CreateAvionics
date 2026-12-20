@@ -197,6 +197,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Create Propulsion's redstone transmission answers to redstone on a ship.**
+  Propulsion stops reading redstone while any computer is attached, and the
+  ship bridge attaches every computer on the ship, so a bridged transmission
+  never followed redstone again. It now follows redstone until a script calls
+  `setShiftLevel`, and `releaseSignal()` hands it back, as on the analog
+  transmission; `isExternallyControlled()` tells which. A computer placed
+  against it works the same way. It also gets the kinetic methods other
+  kinetic blocks have (`getSpeed`, `getSelfId` and the rest).
 - **`physics_assembler.getCenterOfMass()` is in world coordinates.** It
   returned the position in the plot where Sable stores the ship's blocks,
   millions of blocks from anywhere the ship actually is.
