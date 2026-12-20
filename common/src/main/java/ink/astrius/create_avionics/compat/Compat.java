@@ -7,6 +7,11 @@ import ink.astrius.create_avionics.compat.gng.GadgetsModule;
 import ink.astrius.create_avionics.compat.loconautics.LoconauticsModule;
 import ink.astrius.create_avionics.compat.propulsion.PropulsionModule;
 import ink.astrius.create_avionics.compat.sereneseasons.SereneSeasonsModule;
+import ink.astrius.create_avionics.compat.coldsweat.ColdSweatModule;
+import ink.astrius.create_avionics.compat.hoarfrost.HoarfrostModule;
+import ink.astrius.create_avionics.compat.petrichor.PetrichorModule;
+import ink.astrius.create_avionics.compat.pmweather.PmWeatherModule;
+import ink.astrius.create_avionics.compat.projectatmosphere.ProjectAtmosphereModule;
 import ink.astrius.create_avionics.compat.simurail.SimurailModule;
 import ink.astrius.create_avionics.compat.thermoo.ThermooModule;
 import net.minecraft.server.level.ServerLevel;
@@ -36,7 +41,12 @@ public final class Compat {
             new SimurailModule(),
             new LoconauticsModule(),
             new ThermooModule(),
-            new SereneSeasonsModule());
+            new SereneSeasonsModule(),
+            new ColdSweatModule(),
+            new PmWeatherModule(),
+            new ProjectAtmosphereModule(),
+            new PetrichorModule(),
+            new HoarfrostModule());
 
     /**
      * A peripheral Avionics gives another mod's block entity type that has none (or none worth

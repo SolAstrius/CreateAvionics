@@ -9,14 +9,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The instruments read more weather and climate mods.** Each reading's
+  `source` names the mod it came from.
+  - Cold Sweat: the thermometer, with the warmth of nearby blocks.
+  - ProtoManly's Weather: temperature, humidity, precipitation and its
+    calendar on the almanac; its pressure systems move the barometer.
+  - Project Atmosphere: temperature, humidity and rain from its regional
+    forecast; its pressure systems move the barometer.
+  - Petrichor and Hoarfrost: how hard it rains or snows, from drizzle to
+    thunderstorm and from light snow to heavy blizzard, on the rain gauge.
+
+  The barometer still follows Sable's altitude curve, the pressure airships
+  float on; a weather mod only shifts it by its highs and lows. A rain gauge
+  under a roof reads nothing, whichever mod decides the weather.
 - **`create_avionics:named_by_facing`.** Blocks in this tag are named by the
   side they face (`ship_docking_connector_up_0`), as docking connectors and rail
   car couplers are; packs can add their own.
 - **Weather sources can be turned off.** The server config
   (`create_avionics-server.toml`) has `instruments.disabledSources`: the ids of
   climate and season mods the instruments shouldn't ask (`thermoo`,
-  `sereneseasons`). Without a source for a quantity they estimate it from
-  vanilla, as without the mod.
+  `sereneseasons`, `cold_sweat`, `pmweather`, `projectatmosphere`,
+  `petrichor`, `hoarfrost`; case and underscores don't matter). Without a
+  source for a quantity they estimate it from vanilla, as without the mod.
 - **`avionics_controller`: `car(key)`, and cars by number or id.** `car(key)`
   finds a car by its place from the head of the train (`car(1)` is the front
   car), its prefix, nameplate name or id, or a sub-level a joint carries by its

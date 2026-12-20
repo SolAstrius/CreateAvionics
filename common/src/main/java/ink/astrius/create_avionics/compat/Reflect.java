@@ -11,7 +11,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Calls into other mods by name, so they aren't build dependencies (Create Simurail, Create:
- * Loconautics). Every lookup is cached; a missing class, method or field, or one that throws,
+ * Loconautics, the weather mods). Methods are matched by name and argument types, and every lookup
+ * is cached; a missing class, method or field, or one that throws,
  * reads as null.
  */
 public final class Reflect {
@@ -24,8 +25,8 @@ public final class Reflect {
 
     /** Call a public method (its own, inherited, or an interface default) with these arguments. */
     public static @Nullable Object call(final Object target, final String name, final Object... args) {
-        final Method method = METHODS.computeIfAbsent(target.getClass().getName() + "#" + name + "/" + args.length,
-                k -> find(target.getClass(), name, args.length)).orElse(null);
+        final Method method = METHODS.computeIfAbsent(target.getClass().getName() + "#" + name + signature(args),
+                k -> find(target.getClass(), name, args)).orElse(null);
         if (method == null) {
             return null;
         }
@@ -92,9 +93,9 @@ public final class Reflect {
 
     /** Call a public static method of the named class with these arguments. */
     public static @Nullable Object callStatic(final String owner, final String name, final Object... args) {
-        final Method method = METHODS.computeIfAbsent(owner + "#" + name + "/" + args.length, k -> {
+        final Method method = METHODS.computeIfAbsent(owner + "#" + name + signature(args), k -> {
             final Class<?> type = type(owner);
-            return type == null ? Optional.empty() : find(type, name, args.length);
+            return type == null ? Optional.empty() : find(type, name, args);
         }).orElse(null);
         if (method == null) {
             return null;
@@ -216,13 +217,52 @@ public final class Reflect {
         }
     }
 
-    private static Optional<Method> find(final Class<?> type, final String name, final int arity) {
+    /** The public method of that name whose parameters take these arguments (overloads told apart by type). */
+    private static Optional<Method> find(final Class<?> type, final String name, final Object[] args) {
         for (final Method m : type.getMethods()) {
-            if (m.getName().equals(name) && m.getParameterCount() == arity) {
+            if (m.getName().equals(name) && accepts(m.getParameterTypes(), args)) {
                 m.setAccessible(true);
                 return Optional.of(m);
             }
         }
         return Optional.empty();
+    }
+
+    private static boolean accepts(final Class<?>[] params, final Object[] args) {
+        if (params.length != args.length) {
+            return false;
+        }
+        for (int i = 0; i < params.length; i++) {
+            if (args[i] == null ? params[i].isPrimitive() : !box(params[i]).isInstance(args[i])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static Class<?> box(final Class<?> type) {
+        if (!type.isPrimitive()) {
+            return type;
+        }
+        return switch (type.getName()) {
+            case "int" -> Integer.class;
+            case "long" -> Long.class;
+            case "float" -> Float.class;
+            case "double" -> Double.class;
+            case "boolean" -> Boolean.class;
+            case "byte" -> Byte.class;
+            case "short" -> Short.class;
+            case "char" -> Character.class;
+            default -> Void.class;
+        };
+    }
+
+    /** Cache key part for a call: the arguments' classes, so overloads of one arity are kept apart. */
+    private static String signature(final Object[] args) {
+        final StringBuilder out = new StringBuilder("(");
+        for (final Object arg : args) {
+            out.append(arg == null ? "null" : arg.getClass().getName()).append(',');
+        }
+        return out.append(')').toString();
     }
 }

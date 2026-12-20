@@ -33,8 +33,20 @@ public final class AtmosphereSources {
         SOURCES.addAll(sorted);
     }
 
+    /**
+     * Turn sources off by id. Case and underscores don't count, so {@code serene_seasons} (the name
+     * readings report) and {@code sereneseasons} (the mod id) both turn Serene Seasons off.
+     */
     public static void disable(final Set<String> ids) {
-        disabled = Set.copyOf(ids);
+        disabled = ids.stream().map(AtmosphereSources::key).collect(java.util.stream.Collectors.toUnmodifiableSet());
+    }
+
+    private static boolean off(final AtmosphereSource source) {
+        return disabled.contains(key(source.id()));
+    }
+
+    private static String key(final String id) {
+        return id.toLowerCase(java.util.Locale.ROOT).replace("_", "");
     }
 
     /** The ids of the registered sources, in the order they are asked. */
@@ -45,7 +57,7 @@ public final class AtmosphereSources {
     /** The first answer for a quantity, with the id of the source that gave it. */
     static Optional<Atmosphere.Reading> first(final Function<AtmosphereSource, OptionalDouble> quantity) {
         for (final AtmosphereSource source : SOURCES) {
-            if (disabled.contains(source.id())) {
+            if (off(source)) {
                 continue;
             }
             final OptionalDouble value;
@@ -61,10 +73,28 @@ public final class AtmosphereSources {
         return Optional.empty();
     }
 
+    /** The first source's precipitation type, if any source decides it. */
+    static Optional<Atmosphere.Precipitation> precipitation(final Level level, final BlockPos world) {
+        for (final AtmosphereSource source : SOURCES) {
+            if (off(source)) {
+                continue;
+            }
+            try {
+                final Optional<Atmosphere.Precipitation> type = source.precipitation(level, world);
+                if (type.isPresent()) {
+                    return type;
+                }
+            } catch (final RuntimeException | LinkageError e) {
+                // a source that fails leaves the next one to answer
+            }
+        }
+        return Optional.empty();
+    }
+
     /** The first source's date, if any source has a calendar. */
     static Optional<Calendar.Date> date(final Level level, final BlockPos world) {
         for (final AtmosphereSource source : SOURCES) {
-            if (disabled.contains(source.id())) {
+            if (off(source)) {
                 continue;
             }
             try {

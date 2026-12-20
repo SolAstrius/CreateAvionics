@@ -17,10 +17,10 @@ import java.util.OptionalDouble;
  * What the instruments measure. Every reading is taken at the block's world position, projected out
  * of any Sable sub-level, so an instrument on an airship reads the air the airship is flying through.
  * <p>
- * Instruments never talk to a climate mod directly: temperature, humidity and precipitation come
- * from the registered {@link AtmosphereSources} (Thermoo, and any other mod that registers one), in
- * priority order, and fall back to an estimate from vanilla biome data; pressure comes from Sable's
- * dimension physics (the same value airship buoyancy uses).
+ * Instruments never talk to a climate mod directly: temperature, humidity, precipitation and the
+ * weather's effect on pressure come from the registered {@link AtmosphereSources}, in priority
+ * order, and fall back to an estimate from vanilla data. Pressure itself always follows Sable's
+ * dimension physics (the same value airship buoyancy uses); a source only shifts it for weather.
  */
 public final class Atmosphere {
 
@@ -76,17 +76,37 @@ public final class Atmosphere {
         return new Reading(rh, "vanilla");
     }
 
-    /** Static pressure in hectopascals: Sable's altitude curve, lowered by local weather. */
+    /**
+     * Static pressure in hectopascals: Sable's altitude curve, shifted by the weather. A source's
+     * offset when one answers (the reading then names that source), otherwise a fixed drop under
+     * vanilla rain and thunder.
+     */
     public static Reading pressure(final Level level, final BlockPos world) {
         final double fraction = DimensionPhysicsData.getAirPressure(level, JOMLConversion.atCenterOf(world));
-        double hpa = fraction * SEA_LEVEL_HPA;
-        if (precipitation(level, world) != Precipitation.NONE) {
-            hpa += level.isThundering() ? THUNDER_HPA : RAIN_HPA;
+        final double hpa = fraction * SEA_LEVEL_HPA;
+        final Optional<Reading> offset = AtmosphereSources.first(s -> s.pressureOffset(level, world));
+        if (offset.isPresent()) {
+            return new Reading(hpa + offset.get().value(), offset.get().source());
+        }
+        if (vanillaPrecipitation(level, world) != Precipitation.NONE) {
+            return new Reading(hpa + (level.isThundering() ? THUNDER_HPA : RAIN_HPA), "sable");
         }
         return new Reading(hpa, "sable");
     }
 
+    /** What is falling on the block: nothing under a roof; otherwise a source's answer, or vanilla's. */
     public static Precipitation precipitation(final Level level, final BlockPos world) {
+        if (!level.canSeeSky(world.above())) {
+            return Precipitation.NONE;
+        }
+        return AtmosphereSources.precipitation(level, world).orElseGet(() -> vanillaPrecipitation(level, world));
+    }
+
+    /**
+     * What vanilla weather drops on the block: rain or snow by the biome, nothing under a roof or in
+     * clear weather. For sources that only grade vanilla's rain or snow.
+     */
+    public static Precipitation vanillaPrecipitation(final Level level, final BlockPos world) {
         final BlockPos sky = world.above();
         if (!level.isRaining() || !level.canSeeSky(sky)) {
             return Precipitation.NONE;
@@ -100,11 +120,14 @@ public final class Atmosphere {
 
     /** Precipitation rate in millimetres per hour (as liquid water for snow). */
     public static Reading precipitationRate(final Level level, final BlockPos world) {
+        if (!level.canSeeSky(world.above())) {
+            return new Reading(0, "vanilla");
+        }
         final Optional<Reading> sourced = AtmosphereSources.first(s -> s.precipitationRate(level, world));
         if (sourced.isPresent()) {
             return new Reading(Math.max(0, sourced.get().value()), sourced.get().source());
         }
-        final Precipitation type = precipitation(level, world);
+        final Precipitation type = vanillaPrecipitation(level, world);
         if (type == Precipitation.NONE) {
             return new Reading(0, "vanilla");
         }

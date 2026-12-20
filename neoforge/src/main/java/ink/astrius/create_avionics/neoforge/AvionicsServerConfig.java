@@ -17,7 +17,8 @@ public final class AvionicsServerConfig {
         final ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
         builder.push("instruments");
         DISABLED_SOURCES = builder
-                .comment("Weather and season sources the instruments don't ask, by id (\"thermoo\", \"sereneseasons\").",
+                .comment("Weather and season sources the instruments don't ask, by id: \"thermoo\", \"sereneseasons\", \"cold_sweat\",",
+                        "\"pmweather\", \"projectatmosphere\", \"petrichor\", \"hoarfrost\".",
                         "Without a source for a quantity the instruments estimate it from vanilla.")
                 .defineListAllowEmpty("disabledSources", List.of(), () -> "", o -> o instanceof String);
         builder.pop();
