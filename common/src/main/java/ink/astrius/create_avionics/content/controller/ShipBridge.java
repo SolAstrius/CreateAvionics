@@ -93,7 +93,7 @@ public class ShipBridge extends WiredModemElement {
     public static final TagKey<Block> JOINTS = tag("joints");
     /**
      * Bridged though their peripheral is a {@code peripheral_hub}: hubs of their own linked
-     * blocks, not networks, such as Gadgets & Gizmos' Advanced Contraption Controller.
+     * blocks, not networks, such as Gadgets &amp; Gizmos' Advanced Contraption Controller.
      */
     public static final TagKey<Block> BRIDGED_HUBS = tag("bridged_hubs");
     /** Named by where on the ship they sit (propellers, engines, burners), e.g. {@code ship_propeller_bearing_aft_port_0}. */

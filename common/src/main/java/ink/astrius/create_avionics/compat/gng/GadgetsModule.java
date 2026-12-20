@@ -8,7 +8,7 @@ import ink.astrius.create_avionics.content.controller.Thrust;
 import java.util.List;
 
 /**
- * Create Aeronautics: Gadgets & Gizmos (mod id {@code createthrusters}, with its library): which way
+ * Create Aeronautics: Gadgets &amp; Gizmos (mod id {@code createthrusters}, with its library): which way
  * its thrusters and RCS thrusters push, its peripherals for blocks Avionics also serves composed onto
  * Avionics', and the exact held angles its library keeps on kinetic blocks, for the drivetrain.
  */

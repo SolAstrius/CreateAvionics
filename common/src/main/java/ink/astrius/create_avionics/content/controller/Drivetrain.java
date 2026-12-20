@@ -120,7 +120,7 @@ final class Drivetrain {
     }
 
     /**
-     * The exact angle a block holds, in degrees, where Gadgets & Gizmos' library publishes one
+     * The exact angle a block holds, in degrees, where Gadgets &amp; Gizmos' library publishes one
      * (Smart Gearbox faces, sequenced gearshifts, valve handles, servos): it mixes a held angle
      * into every kinetic block and keeps it per axis. Null without it, or if the block holds none;
      * Create's own angle is only a guess from speed and time, so it isn't given.

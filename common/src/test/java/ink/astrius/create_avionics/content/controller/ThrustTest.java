@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 /**
  * The RCS geometry against what Create Propulsion's own {@code RcsOrientationTest} checks of its
  * physics: on every face, the four nozzles push along the face in four different directions that
- * cancel in pairs, and a single thruster pushes towards its facing. Gadgets & Gizmos' RCS against
+ * cancel in pairs, and a single thruster pushes towards its facing. Gadgets &amp; Gizmos' RCS against
  * its {@code RcsThrusterBlockEntity#nozzleDirection}: the same on every face, its nozzles named.
  */
 class ThrustTest {

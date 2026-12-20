@@ -10,12 +10,12 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Map;
 
 /**
- * Gadgets & Gizmos' peripherals for Simulated, Aeronautics and Offroad blocks that Avionics also
+ * Gadgets &amp; Gizmos' peripherals for Simulated, Aeronautics and Offroad blocks that Avionics also
  * gives a peripheral. Both register one for the same block and only the first registered is used,
  * which is Avionics', so these are handed to {@code PeripheralExtensions} and composed onto ours:
- * a computer gets Avionics' methods and G&G's ({@code getStatus}, the claw through a rope winch,
- * the wheel controls) and G&G's type names. Built by class name, the way G&G builds them itself,
- * so Gadgets & Gizmos isn't a build dependency.
+ * a computer gets Avionics' methods and G&amp;G's ({@code getStatus}, the claw through a rope winch,
+ * the wheel controls) and G&amp;G's type names. Built by class name, the way G&amp;G builds them itself,
+ * so Gadgets &amp; Gizmos isn't a build dependency.
  */
 public final class GadgetsPeripherals {
 
@@ -23,11 +23,11 @@ public final class GadgetsPeripherals {
     private static final String MACHINE = PACKAGE + "ExternalMachinePeripheral";
     private static final String WINCH_BRIDGE = PACKAGE + "RopeWinchPeripheralBridge";
 
-    /** How G&G builds its peripheral for one block entity type: its class, and the type it passes, if any. */
+    /** How G&amp;G builds its peripheral for one block entity type: its class, and the type it passes, if any. */
     private record Made(String className, @Nullable String type) {
     }
 
-    /** As G&G's own registration pairs block entities with its peripherals. */
+    /** As G&amp;G's own registration pairs block entities with its peripherals. */
     private static final Map<String, Made> BY_BLOCK_ENTITY = Map.ofEntries(
             Map.entry("simulated:laser_pointer", new Made(MACHINE, "laser_pointer")),
             Map.entry("simulated:laser_sensor", new Made(MACHINE, "laser_sensor")),
@@ -48,7 +48,7 @@ public final class GadgetsPeripherals {
     private GadgetsPeripherals() {
     }
 
-    /** G&G's peripheral for this block, or null if G&G has none for it or can't build one. */
+    /** G&amp;G's peripheral for this block, or null if G&amp;G has none for it or can't build one. */
     public static @Nullable IPeripheral of(final BlockEntity blockEntity) {
         final ResourceLocation id = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(blockEntity.getType());
         final Made made = id == null ? null : BY_BLOCK_ENTITY.get(id.toString());

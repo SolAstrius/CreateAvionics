@@ -14,9 +14,9 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Which way the parts that push a ship push, read from their block state by the {@link Rule}s the
  * compat modules register for their mods' blocks (Aeronautics' propellers, Create Propulsion's and
- * Gadgets & Gizmos' thrusters and RCS thrusters), using the geometries here. Each part has one
+ * Gadgets &amp; Gizmos' thrusters and RCS thrusters), using the geometries here. Each part has one
  * entry per nozzle, in the order its own peripheral numbers them, keyed the way that peripheral
- * takes them (a number, or for a Gadgets & Gizmos RCS a name); a part with one line of thrust has
+ * takes them (a number, or for a Gadgets &amp; Gizmos RCS a name); a part with one line of thrust has
  * one entry with nozzle 0. Directions are in the world frame of the ship's plot; {@link ShipFrame}
  * turns them into ship terms.
  * <p>
@@ -113,11 +113,11 @@ public final class Thrust {
         return new Geometry(facing.getOpposite(), List.of(new Nozzle(1, facing)));
     }
 
-    /** The names Gadgets & Gizmos' RCS peripheral takes for its nozzles, in the order it lists them. */
+    /** The names Gadgets &amp; Gizmos' RCS peripheral takes for its nozzles, in the order it lists them. */
     private static final List<String> GNG_NOZZLES = List.of("north", "east", "south", "west");
 
     /**
-     * Gadgets & Gizmos' four-nozzle RCS thruster. Its {@code facing} points back at the block it
+     * Gadgets &amp; Gizmos' four-nozzle RCS thruster. Its {@code facing} points back at the block it
      * stands on. Its nozzles exhaust along that face: {@code north} towards a reference direction
      * (down for a thruster on a wall, north on a floor or ceiling), {@code east} towards the cross
      * product of that with the outward normal, {@code south} and {@code west} the other ways; each
@@ -131,7 +131,7 @@ public final class Thrust {
         return gngRcs(state.getValue(BlockStateProperties.FACING));
     }
 
-    /** A Gadgets & Gizmos RCS thruster whose {@code facing} property is {@code bottom}. */
+    /** A Gadgets &amp; Gizmos RCS thruster whose {@code facing} property is {@code bottom}. */
     static Geometry gngRcs(final Direction bottom) {
         final Direction outward = bottom.getOpposite();
         final Direction north = bottom.getAxis().isHorizontal() ? Direction.DOWN : Direction.NORTH;

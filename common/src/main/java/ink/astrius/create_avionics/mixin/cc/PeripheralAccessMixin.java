@@ -24,7 +24,7 @@ import org.spongepowered.asm.mixin.injection.At;
  * pre-peripheraled kinetic BEs.</p>
  *
  * <p>Opt-in: a BE type is composed only when registered via
- * {@link PeripheralComposition#register}.</p>
+ * {@link ink.astrius.create_avionics.compat.cc.PeripheralComposition#register}.</p>
  */
 @Mixin(targets = "dan200.computercraft.shared.platform.PlatformHelperImpl$PeripheralAccess", remap = false)
 public abstract class PeripheralAccessMixin {
