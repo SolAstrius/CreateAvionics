@@ -107,6 +107,7 @@ processResources {
             'license'                      : license,
             'description'                  : description,
             'neoforge_version'             : neoforge_version,
+            'neoforge_min_version'         : neoforge_min_version,
             'neoforge_loader_version_range': neoforge_loader_version_range,
             'simulated_mod_version'        : simulated_mod_version,
             'aeronautics_mod_version'      : aeronautics_mod_version,
