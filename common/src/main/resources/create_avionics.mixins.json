@@ -23,6 +23,7 @@
     "cc.ComponentAccessOwnerAccessor",
     "cc.PeripheralAccessMixin",
     "cc.PeripheralsGenericProviderAccessor",
+    "cc.WiredModemPeripheralMixin",
     "create.ComputerBehaviourMixin",
     "create.ElevatorContactBlockEntityMixin",
     "create.ElevatorPulleyBlockEntityMixin",

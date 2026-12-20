@@ -172,7 +172,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ship_create:clutch_0` is now `ship_clutch_0`, `ship_minecraft:chest_0` is
   `ship_chest_0`, and `ship_Create_SequencedGearshift_0` is
   `ship_sequenced_gearshift_0`. Ships saved with the old names are renamed once
-  on their first scan; scripts using them need the new names.
+  on their first scan, and remember the old names: a script asking for one
+  (`peripheral.wrap`, `call`, `isPresent`, `getType`) still gets the block, and
+  the server log says which name it now has. `peripheral.getNames()` lists only
+  the new names. The old names stop working in the next release.
 
 ### Fixed
 

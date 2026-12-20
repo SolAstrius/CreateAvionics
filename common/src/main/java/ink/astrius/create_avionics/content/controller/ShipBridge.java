@@ -8,6 +8,7 @@ import dev.simulated_team.simulated.content.blocks.lasers.AbstractLaserBlockEnti
 import ink.astrius.create_avionics.compat.simulated.peripherals.VelocitySensorPeripheral;
 import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
 import ink.astrius.create_avionics.CreateAvionics;
+import ink.astrius.create_avionics.compat.Reflect;
 import ink.astrius.create_avionics.content.radar.RadarBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -30,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 /**
@@ -61,6 +63,15 @@ public class ShipBridge extends WiredModemElement {
     private final Set<WiredNode> peers = new HashSet<>();
     /** Ship peripheral names by block position; saved with the controller so they survive reloads. */
     private final Map<BlockPos, String> names = new HashMap<>();
+    /**
+     * Names blocks had before 0.8.0 spelled types the way handles do ({@code ship_Create_SequencedGearshift_7}),
+     * by position, so scripts written for 0.7.0 still reach them; saved with the controller.
+     */
+    private final Map<BlockPos, String> oldNames = new HashMap<>();
+    /** Old name to current name, rebuilt whenever either changes; read from computer threads. */
+    private volatile Map<String, String> aliases = Map.of();
+    /** Bridges with old names to answer for, so a modem can find the one on its network. */
+    private static final Set<ShipBridge> ANSWERING = ConcurrentHashMap.newKeySet();
     /** The publishing controller's own peripheral (the transponder switch): {@code <prefix>} plus this. */
     public static final String CONTROLLER_SUFFIX = "_avionics_controller";
     /** The handle prefix of a ship that isn't a rail car. */
@@ -247,6 +258,9 @@ public class ShipBridge extends WiredModemElement {
                 kept.put(f.pos(), old);
                 taken.add(old);
             } else {
+                if (old != null && oldSpelling(f.peripheral().getType(), old)) {
+                    this.oldNames.put(f.pos(), old);
+                }
                 fresh.add(f);
             }
         }
@@ -265,6 +279,8 @@ public class ShipBridge extends WiredModemElement {
         this.names.clear();
         this.names.putAll(kept);
         this.namedFor = this.owner.forward();
+        this.oldNames.keySet().retainAll(kept.keySet());
+        this.refreshAliases();
 
         final Map<String, IPeripheral> out = new LinkedHashMap<>();
         for (final ShipScan.Found f : found) {
@@ -463,10 +479,74 @@ public class ShipBridge extends WiredModemElement {
             this.namedFor = savedFor;
             this.owner.setChanged();
         }
+        this.refreshAliases();
+    }
+
+    /** Old names by position, for saving. */
+    public Map<BlockPos, String> oldNames() {
+        return this.oldNames;
+    }
+
+    /** Restore old names saved with the controller. */
+    public void loadOldNames(final Map<BlockPos, String> saved) {
+        this.oldNames.clear();
+        this.oldNames.putAll(saved);
+        this.refreshAliases();
+    }
+
+    /**
+     * Whether a saved name is a 0.7.0 name that only the new spelling of its type changed:
+     * {@code ship_} and the type as its mod spells it, where handles now spell it otherwise.
+     */
+    static boolean oldSpelling(final String type, final String old) {
+        return !type.equals(handleType(type)) && old.startsWith(SHIP_PREFIX + "_" + type + "_");
+    }
+
+    private void refreshAliases() {
+        final Map<String, String> next = new HashMap<>();
+        this.oldNames.forEach((pos, old) -> {
+            final String now = this.names.get(pos);
+            if (now != null && !now.equals(old)) {
+                next.put(old, now);
+            }
+        });
+        this.aliases = Map.copyOf(next);
+        if (next.isEmpty()) {
+            ANSWERING.remove(this);
+        } else {
+            ANSWERING.add(this);
+        }
+    }
+
+    /**
+     * The current name of a block a script asks for by its 0.7.0 name, on the network of the
+     * modem with this node, or null. Called by wired modems for a name they don't have; any thread.
+     */
+    public static @Nullable String currentName(final WiredNode modem, final String old) {
+        final Object network = networkOf(modem);
+        if (network == null) {
+            return null;
+        }
+        for (final ShipBridge bridge : ANSWERING) {
+            final String now = bridge.aliases.get(old);
+            if (now != null && networkOf(bridge.getNode()) == network) {
+                return now;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The network a node is on. CC's API doesn't give it; its node keeps it in a field, read by
+     * name because the getter's return type differs between CC versions.
+     */
+    private static @Nullable Object networkOf(final WiredNode node) {
+        return Reflect.field(node, "network");
     }
 
     /** Leave the network: called when the controller is removed or unloaded. */
     public void remove() {
+        ANSWERING.remove(this);
         this.getNode().remove();
         this.published = Map.of();
         this.peers.clear();

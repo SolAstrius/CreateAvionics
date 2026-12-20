@@ -451,25 +451,38 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
     }
 
     private void writeNames(final CompoundTag tag) {
+        tag.put("PeripheralNames", namesTag(this.bridge.names()));
+        if (!this.bridge.oldNames().isEmpty()) {
+            tag.put("OldPeripheralNames", namesTag(this.bridge.oldNames()));
+        }
+    }
+
+    private static ListTag namesTag(final Map<BlockPos, String> byPos) {
         final ListTag names = new ListTag();
-        this.bridge.names().forEach((pos, name) -> {
+        byPos.forEach((pos, name) -> {
             final CompoundTag entry = new CompoundTag();
             entry.putLong("Pos", pos.asLong());
             entry.putString("Name", name);
             names.add(entry);
         });
-        tag.put("PeripheralNames", names);
+        return names;
+    }
+
+    private static Map<BlockPos, String> readNames(final CompoundTag tag, final String key) {
+        final Map<BlockPos, String> names = new HashMap<>();
+        for (final Tag t : tag.getList(key, Tag.TAG_COMPOUND)) {
+            final CompoundTag entry = (CompoundTag) t;
+            names.put(BlockPos.of(entry.getLong("Pos")), entry.getString("Name"));
+        }
+        return names;
     }
 
     @Override
     protected void loadAdditional(final CompoundTag tag, final HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        final Map<BlockPos, String> names = new HashMap<>();
-        for (final Tag t : tag.getList("PeripheralNames", Tag.TAG_COMPOUND)) {
-            final CompoundTag entry = (CompoundTag) t;
-            names.put(BlockPos.of(entry.getLong("Pos")), entry.getString("Name"));
-        }
-        this.bridge.loadNames(names, tag.contains("NamedFor") ? Direction.byName(tag.getString("NamedFor")) : null);
+        this.bridge.loadNames(readNames(tag, "PeripheralNames"),
+                tag.contains("NamedFor") ? Direction.byName(tag.getString("NamedFor")) : null);
+        this.bridge.loadOldNames(readNames(tag, "OldPeripheralNames"));
         this.bow = tag.contains("Bow") ? Direction.byName(tag.getString("Bow")) : null;
         this.bowSetAt = tag.contains("BowSetAt") ? tag.getLong("BowSetAt") : Long.MIN_VALUE;
         this.railcar = tag.getBoolean("RailCar");

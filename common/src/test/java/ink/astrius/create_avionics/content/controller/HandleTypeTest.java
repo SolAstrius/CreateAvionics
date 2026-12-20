@@ -3,6 +3,8 @@ package ink.astrius.create_avionics.content.controller;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class HandleTypeTest {
 
@@ -44,5 +46,22 @@ class HandleTypeTest {
     void oddInputStillGivesAName() {
         assertEquals("fe_cable", ShipBridge.handleType("FECable"));
         assertEquals("peripheral", ShipBridge.handleType("::"));
+    }
+
+    @Test
+    void oldSpellingsAreThe070NamesOfRenamedTypes() {
+        assertTrue(ShipBridge.oldSpelling("Create_SequencedGearshift", "ship_Create_SequencedGearshift_7"));
+        assertTrue(ShipBridge.oldSpelling("create:clutch", "ship_create:clutch_0"));
+        assertTrue(ShipBridge.oldSpelling("Create_Stressometer", "ship_Create_Stressometer_fore_port_2"));
+    }
+
+    @Test
+    void namesTheSpellingDidNotChangeAreNotOld() {
+        // the type is already spelled as handles spell it: a rename there is a bow or role change
+        assertFalse(ShipBridge.oldSpelling("thermometer", "ship_thermometer_3"));
+        // already renamed
+        assertFalse(ShipBridge.oldSpelling("Create_SequencedGearshift", "ship_sequenced_gearshift_7"));
+        // another vehicle's prefix was never a 0.7.0 name
+        assertFalse(ShipBridge.oldSpelling("Create_SequencedGearshift", "train_wagon_1_Create_SequencedGearshift_0"));
     }
 }
