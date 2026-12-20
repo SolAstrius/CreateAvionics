@@ -45,7 +45,7 @@ public abstract class GimbalSensorBlockEntityMixin implements GimbalSensorExt {
         final GimbalSensorBlockEntity self = (GimbalSensorBlockEntity) (Object) this;
         final SubLevel subLevel = Sable.HELPER.getContaining(self);
 
-        if (subLevel instanceof final ServerSubLevel serverSubLevel) {
+        if (subLevel instanceof final ServerSubLevel serverSubLevel && !serverSubLevel.isRemoved()) {
             final RigidBodyHandle body = RigidBodyHandle.of(serverSubLevel);
 
             body.getAngularVelocity(this.createAvionics$angularVelocityBody);
