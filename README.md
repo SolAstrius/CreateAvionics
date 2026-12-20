@@ -19,10 +19,13 @@ Avionics also adds blocks of its own:
 - **Weather instruments**: thermometer, hygrometer, barometer, rain gauge and
   almanac, reading the air wherever they are, including from a flying ship.
 - **Avionics controller**: connects every peripheral on a ship to the computer
-  it is wired to, under stable names relative to the ship's bow, and acts as
-  the ship's transponder.
+  it is wired to or placed against, under stable names relative to the ship's
+  bow, and acts as the ship's transponder. On a Create Simurail or Create:
+  Loconautics train, the controllers of coupled cars join one network.
 - **Radar Mk.1**: a single forward beam that reports ships, terrain and their
   closing speed.
+
+Looking at a block with goggles shows every name a computer can use for it.
 
 See the guides to the [ship bridge][bridge-guide] and the [instruments][instruments-guide].
 
@@ -44,10 +47,14 @@ against stock Simulated/Aeronautics jars.
 - CC: Tweaked 1.115+
 - Create: Aeronautics 1.3.1+ *(optional, required for hot_air_burner and
   steam_vent)*
-- Thermoo *(optional: temperature and humidity from the climate mods that use it)*
-- Serene Seasons *(optional: the almanac's season calendar)*
+- Weather and climate mods *(optional, read by the instruments)*: Thermoo,
+  Serene Seasons, Cold Sweat, ProtoManly's Weather, Project Atmosphere,
+  Petrichor, Hoarfrost
 
-Avionics now has blocks, so it is needed on clients as well as the server.
+Avionics has blocks, so it is needed on clients as well as the server.
+
+Create Simurail, Create: Loconautics, Create Propulsion and Gadgets & Gizmos
+are read by reflection when installed; none of them is needed to build or run.
 
 ## Pairs well with
 
