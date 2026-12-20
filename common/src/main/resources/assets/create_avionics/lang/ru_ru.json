@@ -13,7 +13,7 @@
   "create_avionics.controller.transponder_on": "Транспондер включён: радары опознают корабль",
   "create_avionics.controller.transponder_off": "Транспондер выключен: радиомолчание",
   "create_avionics.announce.updated": "Create: Avionics %s: %s.",
-  "create_avionics.announce.summary": "погодные приборы, контроллер, который подключает весь корабль к компьютерам, и радар",
+  "create_avionics.announce.summary": "поезда, очки, которые показывают, как компьютер называет каждый блок, и новые погодные моды. Имена вроде ship_create:clutch_0 и isTransponderOn/setTransponder в этой версии ещё работают, а в следующей будут удалены: переводите скрипты на новые имена и transponder() уже сейчас",
   "create_avionics.announce.whats_new": "Что нового",
   "create_avionics.announce.guides": "Руководства",
   "create_avionics.announce.community": "Telegram",
