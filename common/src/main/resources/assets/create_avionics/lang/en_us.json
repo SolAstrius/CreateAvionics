@@ -39,7 +39,7 @@
   "block.create_avionics.hygrometer.tooltip.summary": "Reads the _relative humidity_ of the air around it. Has a famously dry sense of humour.",
   "block.create_avionics.hygrometer.tooltip.condition1": "When near a Computer",
   "block.create_avionics.hygrometer.tooltip.behaviour1": "Reports humidity from _0_ (bone dry) to _1_ (soaked).",
-  "block.create_avionics.barometer.tooltip.summary": "Reads the _air pressure_, which falls as you climb and before a storm. Works well under pressure.",
+  "block.create_avionics.barometer.tooltip.summary": "Reads the _air pressure_, which drops as you climb and when it rains. Works well under pressure.",
   "block.create_avionics.barometer.tooltip.condition1": "When near a Computer",
   "block.create_avionics.barometer.tooltip.behaviour1": "Reports static pressure in _hectopascals_.",
   "block.create_avionics.rain_gauge.tooltip.summary": "Measures how hard it is _raining_ right where it stands. When it rains, it reports.",

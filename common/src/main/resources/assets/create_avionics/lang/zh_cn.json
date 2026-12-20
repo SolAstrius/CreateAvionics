@@ -39,7 +39,7 @@
   "block.create_avionics.hygrometer.tooltip.summary": "读取周围空气的_相对湿度_。别人品诗意，它品湿意。",
   "block.create_avionics.hygrometer.tooltip.condition1": "与电脑相连时",
   "block.create_avionics.hygrometer.tooltip.behaviour1": "以 _0_（干燥）到 _1_（饱和）报告湿度。",
-  "block.create_avionics.barometer.tooltip.summary": "读取_气压_：飞得越高越低，风雨将至亦降。山雨欲来风满楼，它总是最先知道。",
+  "block.create_avionics.barometer.tooltip.summary": "读取_气压_：飞得越高越低，下雨时也会下降。天天压力山大，它从不叫苦。",
   "block.create_avionics.barometer.tooltip.condition1": "与电脑相连时",
   "block.create_avionics.barometer.tooltip.behaviour1": "以_百帕_报告静压。",
   "block.create_avionics.rain_gauge.tooltip.summary": "测量所在之处的_降雨_强度。好雨知时节，雨量计知毫米。",
