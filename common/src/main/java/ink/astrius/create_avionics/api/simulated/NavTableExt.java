@@ -1,6 +1,23 @@
 package ink.astrius.create_avionics.api.simulated;
 
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.UUID;
+
 public interface NavTableExt {
+
+    /**
+     * The ship the table is on, as of its last server tick; null on the ground. Its pose is
+     * {@code ShipStates.get(getShip())}.
+     */
+    @Nullable UUID getShip();
+
+    /**
+     * The resolved target's world position, as of the table's last server tick; null with no
+     * target.
+     */
+    @Nullable Vec3 getTargetWorld();
 
     /**
      * The rate of change of the bearing to the resolved target, in degrees per

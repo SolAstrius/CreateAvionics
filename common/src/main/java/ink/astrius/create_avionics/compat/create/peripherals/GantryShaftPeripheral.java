@@ -172,12 +172,17 @@ public class GantryShaftPeripheral extends KineticPeripheral<GantryShaftBlockEnt
     }
 
     /**
-     * Get the world position of the rail's {@code start} shaft — the origin
+     * Get the block position of the rail's {@code start} shaft — the origin
      * every rail index is measured from.
      *
-     * <p>Exposed so positions can be anchored in world space: the origin moves
-     * if a player extends the rail at the start end, which would silently shift
-     * every index recorded before.</p>
+     * <p>Exposed so positions can be anchored: the origin moves if a player
+     * extends the rail at the start end, which would silently shift every
+     * index recorded before.</p>
+     *
+     * <p>On the ground this is a world position. On a moving ship it is the
+     * shaft's position in the ship's own block grid, which stays put however
+     * the ship moves or turns; compare it only with other positions from the
+     * same ship.</p>
      *
      * @return A table with {@code x}, {@code y} and {@code z}.
      */

@@ -6,11 +6,14 @@ import dev.simulated_team.simulated.content.blocks.nav_table.navigation_target.N
 import dev.simulated_team.simulated.index.SimRegistries;
 import ink.astrius.create_avionics.api.simulated.NavTableExt;
 import ink.astrius.create_avionics.api.simulated.NavigationTargetExt;
+import ink.astrius.create_avionics.content.ship.ShipState;
+import ink.astrius.create_avionics.content.ship.ShipStates;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaterniond;
 import org.joml.Quaterniondc;
 import org.joml.Vector3d;
 
@@ -312,11 +315,14 @@ public class NavTablePeripheral extends dev.simulated_team.simulated.compat.comp
      */
     @LuaFunction
     public final double getVerticalOffsetToTarget() {
-        final Vec3 target = this.blockEntity.getTargetPosition(true);
+        final NavTableExt ext = (NavTableExt) this.blockEntity;
+        final Vec3 target = ext.getTargetWorld();
         if (target == null) {
             return 0.0;
         }
-        return target.y - this.blockEntity.getProjectedSelfPos().y;
+        final ShipState s = ShipStates.get(ext.getShip());
+        final Vector3d self = ShipState.center(this.blockEntity.getBlockPos());
+        return target.y - (s == null ? self.y : s.toWorld(self).y);
     }
 
     /**
@@ -328,7 +334,7 @@ public class NavTablePeripheral extends dev.simulated_team.simulated.compat.comp
      */
     @LuaFunction
     public final List<Double> getOrientation() {
-        final Quaterniondc q = this.blockEntity.getSublevelRot();
+        final Quaterniondc q = this.orientation();
         return List.of(q.x(), q.y(), q.z(), q.w());
     }
 
@@ -354,8 +360,14 @@ public class NavTablePeripheral extends dev.simulated_team.simulated.compat.comp
         return this.computeHeadingRad();
     }
 
+    /** The ship's orientation from its last snapshot; identity on the ground. */
+    private Quaterniondc orientation() {
+        final ShipState s = ShipStates.get(((NavTableExt) this.blockEntity).getShip());
+        return s == null ? new Quaterniond() : s.pose().orientation();
+    }
+
     private double computeHeadingRad() {
-        final Quaterniondc q = this.blockEntity.getSublevelRot();
+        final Quaterniondc q = this.orientation();
         final Vector3d v = new Vector3d(0, 0, 1);
         q.transform(v);
         return Math.atan2(v.x, v.z);

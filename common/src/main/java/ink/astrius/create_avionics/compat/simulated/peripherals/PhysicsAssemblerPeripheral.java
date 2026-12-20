@@ -6,6 +6,8 @@ import dev.ryanhcode.sable.api.physics.mass.MassData;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.simulated_team.simulated.content.blocks.physics_assembler.PhysicsAssemblerBlockEntity;
+import ink.astrius.create_avionics.content.ship.ShipState;
+import ink.astrius.create_avionics.content.ship.ShipStates;
 import org.joml.Matrix3dc;
 import org.joml.Vector3dc;
 
@@ -50,16 +52,29 @@ public class PhysicsAssemblerPeripheral extends SimPeripheral<PhysicsAssemblerBl
     }
 
     /**
-     * Get the assembled sub-level's center of mass.
+     * Get the assembled sub-level's center of mass in world coordinates.
      *
-     * @return A three-element list {x, y, z}.
+     * @return A three-element list {x, y, z}, or {0, 0, 0} if not assembled.
      */
     @LuaFunction(mainThread = true)
     public final List<Double> getCenterOfMass() {
-        final MassData data = this.getMassData();
-        if (data == null) return List.of(0.0, 0.0, 0.0);
-        final Vector3dc com = data.getCenterOfMass();
-        return List.of(com.x(), com.y(), com.z());
+        final ShipState s = this.getState();
+        final Vector3dc com = s == null ? null : s.centerOfMassWorld();
+        return com == null ? List.of(0.0, 0.0, 0.0) : List.of(com.x(), com.y(), com.z());
+    }
+
+    /**
+     * Get the vector from this assembler to the sub-level's center of mass, in the sub-level's own
+     * axes. Unlike {@link #getCenterOfMass} it doesn't change as the sub-level moves or turns; it
+     * changes only when blocks are added or removed. The inertia tensor is taken about this point.
+     *
+     * @return A three-element list {x, y, z} in blocks, or {0, 0, 0} if not assembled.
+     */
+    @LuaFunction(mainThread = true)
+    public final List<Double> getCenterOfMassOffset() {
+        final ShipState s = this.getState();
+        final Vector3dc r = s == null ? null : s.centerOfMassFrom(this.blockEntity.getBlockPos());
+        return r == null ? List.of(0.0, 0.0, 0.0) : List.of(r.x(), r.y(), r.z());
     }
 
     /**
@@ -104,6 +119,12 @@ public class PhysicsAssemblerPeripheral extends SimPeripheral<PhysicsAssemblerBl
     public final String getSubLevelName() {
         final SubLevel subLevel = Sable.HELPER.getContaining(this.blockEntity);
         return subLevel == null ? null : subLevel.getName();
+    }
+
+    private ShipState getState() {
+        final SubLevel subLevel = Sable.HELPER.getContaining(this.blockEntity);
+        if (!(subLevel instanceof final ServerSubLevel serverSubLevel) || this.blockEntity.getLevel() == null) return null;
+        return ShipStates.refresh(serverSubLevel, this.blockEntity.getLevel().getGameTime());
     }
 
     private MassData getMassData() {

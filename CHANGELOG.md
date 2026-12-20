@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The barometer still follows Sable's altitude curve, the pressure airships
   float on; a weather mod only shifts it by its highs and lows. A rain gauge
   under a roof reads nothing, whichever mod decides the weather.
+- **`physics_assembler.getCenterOfMassOffset()`.** The vector from the
+  assembler to the centre of mass in the ship's own axes, in blocks: it holds
+  still while the ship moves and changes only when blocks are added or removed.
+  The inertia tensor is taken about this point.
 - **`create_avionics:named_by_facing`.** Blocks in this tag are named by the
   side they face (`ship_docking_connector_up_0`), as docking connectors and rail
   car couplers are; packs can add their own.
@@ -193,6 +197,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`physics_assembler.getCenterOfMass()` is in world coordinates.** It
+  returned the position in the plot where Sable stores the ship's blocks,
+  millions of blocks from anywhere the ship actually is.
+- **Gimbal sensor and navigation table readings never mix two ticks.** Their
+  getters run on CC's thread, and read values the server thread was rewriting
+  in place: the gimbal's vectors as they were being turned into the ship's
+  frame, the nav table's orientation, heading and vertical offset straight off
+  the ship's live pose. A read at the wrong moment could get half of one tick
+  and half of the next. Both now read a snapshot of the ship taken once per
+  tick and shared by every block on that ship, so the calls stay free.
+- **The gimbal sensor measures acceleration where it is.**
+  `getLinearAcceleration` gave the centre of mass's acceleration wherever the
+  sensor sat. It now adds what the ship's rotation does at the sensor's
+  distance from the centre of mass, as a real accelerometer feels it, and
+  `getGravity` samples gravity at the sensor's own position. On the ground,
+  `getLinearAcceleration` now reads gravity's reaction, as when the sensor sits
+  still on a ship, instead of zero.
+- **`gantry_shaft.getRailStart()` on a ship.** The docs said world position; on
+  a ship it is the shaft's position in the ship's own block grid. The docs now
+  say so.
 - **Avionics controller: the antenna and the bow arrow are lit.** They stand on
   top of the block, but were lit from inside it, so the antenna rendered nearly
   black and the arrow's sides faded to black. They now take the light of the

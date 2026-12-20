@@ -99,8 +99,8 @@ public class GimbalSensorPeripheral extends dev.simulated_team.simulated.compat.
 
     /**
      * Get the local gravity vector expressed in body frame.
-     * The dimension's gravity in world frame, rotated into the contraption's
-     * body frame. Sable's stock default is {@code (0, -11.0, 0)} m/s² applied
+     * The dimension's gravity at the sensor's world position, rotated into
+     * the contraption's body frame. Sable's stock default is {@code (0, -11.0, 0)} m/s² applied
      * uniformly to every dimension (Overworld, Nether, End, modded — all the
      * same out of the box). Other mods, modpacks, or datapacks can override
      * per-dimension by shipping {@code data/<ns>/dimension_physics/<file>.json}
@@ -124,9 +124,12 @@ public class GimbalSensorPeripheral extends dev.simulated_team.simulated.compat.
      * Get the contraption's proper acceleration in body frame — what an
      * onboard accelerometer would read.
      * <p>
-     * Computed as {@code (Δv × 20) - gravity_body}: finite-differenced
-     * inertial velocity at the server tick rate, with body-frame gravity
-     * subtracted out. Has one tick of lag.
+     * Measured at the sensor itself, not at the centre of mass: the centre of
+     * mass's acceleration (its velocity differenced once per server tick),
+     * plus what the ship's rotation adds at the sensor's distance from it
+     * ({@code α × r + ω × (ω × r)}), minus gravity at the sensor in body
+     * frame. Two sensors on a spinning ship read differently, as real ones
+     * would. Has one tick of lag.
      * <p>
      * Conventions:
      * <ul>

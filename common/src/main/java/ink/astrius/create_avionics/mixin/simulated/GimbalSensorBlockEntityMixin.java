@@ -1,13 +1,14 @@
 package ink.astrius.create_avionics.mixin.simulated;
 
 import dev.ryanhcode.sable.Sable;
-import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
-import dev.ryanhcode.sable.companion.math.JOMLConversion;
 import dev.ryanhcode.sable.physics.config.dimension_physics.DimensionPhysicsData;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.simulated_team.simulated.content.blocks.gimbal_sensor.GimbalSensorBlockEntity;
 import ink.astrius.create_avionics.api.simulated.GimbalSensorExt;
+import ink.astrius.create_avionics.content.ship.ShipState;
+import ink.astrius.create_avionics.content.ship.ShipStates;
+import net.minecraft.world.level.Level;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,58 +17,59 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.UUID;
+
+/**
+ * The gimbal's readings come from its ship's {@link ShipState}, shared with every other reader on
+ * the ship, and are worked out when Lua asks. The block itself keeps only what depends on where it
+ * is: which ship it's on and the gravity at its own world position. Both are replaced whole each
+ * server tick, never changed in place, so CC's thread always reads a value from one tick.
+ */
 @Mixin(value = GimbalSensorBlockEntity.class, remap = false)
 public abstract class GimbalSensorBlockEntityMixin implements GimbalSensorExt {
 
-    @Unique private final Vector3d createAvionics$angularVelocityBody = new Vector3d();
-    @Unique private final Vector3d createAvionics$gravityBody = new Vector3d();
-    @Unique private final Vector3d createAvionics$linearAccelerationBody = new Vector3d();
-    @Unique private final Vector3d createAvionics$lastLinearVelocity = new Vector3d();
-    @Unique private boolean createAvionics$hasLastLinearVelocity = false;
+    @Unique private volatile UUID createAvionics$ship;
+    @Unique private volatile Vector3dc createAvionics$gravityWorld = new Vector3d();
 
     @Override
     public Vector3dc getAngularVelocityBody() {
-        return this.createAvionics$angularVelocityBody;
+        final ShipState s = ShipStates.get(this.createAvionics$ship);
+        return s == null ? new Vector3d() : s.toBody(s.angularVelocity());
     }
 
     @Override
     public Vector3dc getGravityBody() {
-        return this.createAvionics$gravityBody;
+        final ShipState s = ShipStates.get(this.createAvionics$ship);
+        final Vector3dc g = this.createAvionics$gravityWorld;
+        return s == null ? new Vector3d(g) : s.toBody(g);
     }
 
     @Override
     public Vector3dc getLinearAccelerationBody() {
-        return this.createAvionics$linearAccelerationBody;
+        final ShipState s = ShipStates.get(this.createAvionics$ship);
+        final Vector3dc g = this.createAvionics$gravityWorld;
+        if (s == null) {
+            // Not on a ship: held still by the ground, so it feels gravity's reaction alone
+            return new Vector3d(g).negate();
+        }
+        final GimbalSensorBlockEntity self = (GimbalSensorBlockEntity) (Object) this;
+        return s.accelerationAtBody(ShipState.center(self.getBlockPos())).sub(s.toBody(g));
     }
 
     @Inject(method = "tick", at = @At("TAIL"))
-    private void createAvionics$updateBodyFrameVectors(final CallbackInfo ci) {
+    private void createAvionics$refreshShipState(final CallbackInfo ci) {
         final GimbalSensorBlockEntity self = (GimbalSensorBlockEntity) (Object) this;
-        final SubLevel subLevel = Sable.HELPER.getContaining(self);
-
-        if (subLevel instanceof final ServerSubLevel serverSubLevel && !serverSubLevel.isRemoved()) {
-            final RigidBodyHandle body = RigidBodyHandle.of(serverSubLevel);
-
-            body.getAngularVelocity(this.createAvionics$angularVelocityBody);
-            serverSubLevel.logicalPose().orientation().transformInverse(this.createAvionics$angularVelocityBody);
-
-            final Vector3dc worldPos = Sable.HELPER.projectOutOfSubLevel(self.getLevel(), JOMLConversion.atCenterOf(self.getBlockPos()));
-            this.createAvionics$gravityBody.set(DimensionPhysicsData.getGravity(self.getLevel(), worldPos));
-            serverSubLevel.logicalPose().orientation().transformInverse(this.createAvionics$gravityBody);
-
-            final Vector3d currentLinearVelocity = body.getLinearVelocity(new Vector3d());
-            if (this.createAvionics$hasLastLinearVelocity) {
-                currentLinearVelocity.sub(this.createAvionics$lastLinearVelocity, this.createAvionics$linearAccelerationBody).mul(20.0);
-                serverSubLevel.logicalPose().orientation().transformInverse(this.createAvionics$linearAccelerationBody);
-                this.createAvionics$linearAccelerationBody.sub(this.createAvionics$gravityBody);
-            } else {
-                this.createAvionics$linearAccelerationBody.zero();
-                this.createAvionics$hasLastLinearVelocity = true;
-            }
-            this.createAvionics$lastLinearVelocity.set(currentLinearVelocity);
-        } else {
-            this.createAvionics$hasLastLinearVelocity = false;
-            this.createAvionics$linearAccelerationBody.zero();
+        final Level level = self.getLevel();
+        if (level == null || level.isClientSide()) {
+            return;
         }
+        final SubLevel subLevel = Sable.HELPER.getContaining(self);
+        final ShipState state = subLevel instanceof final ServerSubLevel ship
+                ? ShipStates.refresh(ship, level.getGameTime())
+                : null;
+        final Vector3d center = ShipState.center(self.getBlockPos());
+        final Vector3d world = state == null ? center : state.toWorld(center);
+        this.createAvionics$gravityWorld = DimensionPhysicsData.getGravity(level, world, new Vector3d());
+        this.createAvionics$ship = state == null ? null : state.id();
     }
 }
