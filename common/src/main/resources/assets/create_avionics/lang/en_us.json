@@ -48,7 +48,7 @@
   "block.create_avionics.almanac.tooltip.summary": "Tracks the _season_ and the _moon_. Has a date with destiny, and with every other day of the year.",
   "block.create_avionics.almanac.tooltip.condition1": "When near a Computer",
   "block.create_avionics.almanac.tooltip.behaviour1": "Reports progress through the _year_, or the _moon phase_ where there are no seasons.",
-  "block.create_avionics.avionics_controller.tooltip.summary": "Gives every _peripheral_ on a ship a stable name relative to its _bow_, and acts as the ship's _transponder_. Keeps the whole crew on the same bus.",
+  "block.create_avionics.avionics_controller.tooltip.summary": "Gives every _peripheral_ on a ship a stable name relative to its _bow_, and acts as the ship's _transponder_. Names everything from the bow, then takes one.",
   "block.create_avionics.avionics_controller.tooltip.condition1": "When placed on a ship",
   "block.create_avionics.avionics_controller.tooltip.behaviour1": "Connects the ship's peripherals to the _computer_ it touches or is wired to.",
   "block.create_avionics.avionics_controller.tooltip.condition2": "On a coupled train",
