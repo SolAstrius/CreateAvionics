@@ -1,14 +1,14 @@
 package ink.astrius.create_avionics.content.instrument;
 
-import ink.astrius.create_avionics.compat.sereneseasons.SeasonsCalendar;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 
 import java.util.Optional;
 
 /**
- * Where in the year we are. Serene Seasons supplies a real calendar; without it the almanac's hand
- * follows the moon, the only cycle longer than a day that vanilla has.
+ * Where in the year we are. A registered {@link AtmosphereSource} with a calendar (Serene Seasons)
+ * supplies it; without one the almanac's hand follows the moon, the only cycle longer than a day
+ * that vanilla has.
  */
 public final class Calendar {
 
@@ -29,11 +29,9 @@ public final class Calendar {
     }
 
     public static Date at(final Level level, final BlockPos world) {
-        if (InstrumentSources.sereneSeasons) {
-            final Optional<Date> date = SeasonsCalendar.at(level, world);
-            if (date.isPresent()) {
-                return date.get();
-            }
+        final Optional<Date> date = AtmosphereSources.date(level, world);
+        if (date.isPresent()) {
+            return date.get();
         }
         final double lunar = (double) Math.floorMod(level.getDayTime(), LUNAR_CYCLE) / LUNAR_CYCLE;
         return new Date(lunar, Optional.empty(), Optional.empty(), Optional.empty(), level.getMoonPhase(), "vanilla");

@@ -3,7 +3,6 @@ package ink.astrius.create_avionics.content.instrument;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.companion.math.JOMLConversion;
 import dev.ryanhcode.sable.physics.config.dimension_physics.DimensionPhysicsData;
-import ink.astrius.create_avionics.compat.thermoo.ThermooAtmosphere;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.util.Mth;
@@ -11,16 +10,17 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import org.joml.Vector3d;
 
+import java.util.Optional;
 import java.util.OptionalDouble;
 
 /**
  * What the instruments measure. Every reading is taken at the block's world position, projected out
  * of any Sable sub-level, so an instrument on an airship reads the air the airship is flying through.
  * <p>
- * Instruments never talk to a climate mod directly: temperature and humidity come from Thermoo's
- * environment when it is installed (any mod plugs in there as a Thermoo provider), pressure comes
- * from Sable's dimension physics (the same value airship buoyancy uses), and both fall back to an
- * estimate from vanilla biome data.
+ * Instruments never talk to a climate mod directly: temperature, humidity and precipitation come
+ * from the registered {@link AtmosphereSources} (Thermoo, and any other mod that registers one), in
+ * priority order, and fall back to an estimate from vanilla biome data; pressure comes from Sable's
+ * dimension physics (the same value airship buoyancy uses).
  */
 public final class Atmosphere {
 
@@ -48,11 +48,9 @@ public final class Atmosphere {
 
     /** Air temperature in degrees Celsius. */
     public static Reading temperature(final Level level, final BlockPos world) {
-        if (InstrumentSources.thermoo) {
-            final OptionalDouble celsius = ThermooAtmosphere.temperature(level, world);
-            if (celsius.isPresent()) {
-                return new Reading(celsius.getAsDouble(), "thermoo");
-            }
+        final Optional<Reading> sourced = AtmosphereSources.first(s -> s.temperature(level, world));
+        if (sourced.isPresent()) {
+            return sourced.get();
         }
         // Vanilla biome temperature, cooled above y = 80 the way vanilla does (minus its noise).
         // Roughly 0 at the snow line (0.15), 13 in plains (0.8), 37 in deserts (2.0), plus a few
@@ -66,11 +64,9 @@ public final class Atmosphere {
 
     /** Relative humidity, 0..1. */
     public static Reading humidity(final Level level, final BlockPos world) {
-        if (InstrumentSources.thermoo) {
-            final OptionalDouble rh = ThermooAtmosphere.humidity(level, world);
-            if (rh.isPresent()) {
-                return new Reading(Mth.clamp(rh.getAsDouble(), 0, 1), "thermoo");
-            }
+        final Optional<Reading> sourced = AtmosphereSources.first(s -> s.humidity(level, world));
+        if (sourced.isPresent()) {
+            return new Reading(Mth.clamp(sourced.get().value(), 0, 1), sourced.get().source());
         }
         final Holder<Biome> biome = level.getBiome(world);
         double rh = Mth.clamp(InstrumentSources.downfall.applyAsDouble(biome.value()), 0, 1) * 0.8 + 0.1;
@@ -104,6 +100,10 @@ public final class Atmosphere {
 
     /** Precipitation rate in millimetres per hour (as liquid water for snow). */
     public static Reading precipitationRate(final Level level, final BlockPos world) {
+        final Optional<Reading> sourced = AtmosphereSources.first(s -> s.precipitationRate(level, world));
+        if (sourced.isPresent()) {
+            return new Reading(Math.max(0, sourced.get().value()), sourced.get().source());
+        }
         final Precipitation type = precipitation(level, world);
         if (type == Precipitation.NONE) {
             return new Reading(0, "vanilla");

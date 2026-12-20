@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Weather sources can be turned off.** The server config
+  (`create_avionics-server.toml`) has `instruments.disabledSources`: the ids of
+  climate and season mods the instruments shouldn't ask (`thermoo`,
+  `sereneseasons`). Without a source for a quantity they estimate it from
+  vanilla, as without the mod.
 - **`avionics_controller`: `car(key)`, and cars by number or id.** `car(key)`
   finds a car by its place from the head of the train (`car(1)` is the front
   car), its prefix, nameplate name or id, or a sub-level a joint carries by its

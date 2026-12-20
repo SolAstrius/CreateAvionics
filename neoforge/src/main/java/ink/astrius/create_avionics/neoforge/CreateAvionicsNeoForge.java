@@ -1,5 +1,7 @@
 package ink.astrius.create_avionics.neoforge;
 
+import ink.astrius.create_avionics.content.instrument.AtmosphereSources;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import ink.astrius.create_avionics.content.goggles.GoggleNames;
 import ink.astrius.create_avionics.content.goggles.PeripheralNamesLookup;
 import net.minecraft.server.level.ServerPlayer;
@@ -81,8 +83,16 @@ public class CreateAvionicsNeoForge {
     public CreateAvionicsNeoForge(final IEventBus bus, final ModContainer container) {
         CreateAvionics.LOGGER.info("Loaded {}", CreateAvionics.MOD_NAME);
         container.registerConfig(ModConfig.Type.CLIENT, AvionicsClientConfig.SPEC);
-        InstrumentSources.thermoo = ModList.get().isLoaded("thermoo");
-        InstrumentSources.sereneSeasons = ModList.get().isLoaded("sereneseasons");
+        container.registerConfig(ModConfig.Type.SERVER, AvionicsServerConfig.SPEC);
+        bus.addListener(ModConfigEvent.Loading.class, AvionicsServerConfig::apply);
+        bus.addListener(ModConfigEvent.Reloading.class, AvionicsServerConfig::apply);
+        // Weather and season sources, one per installed mod; referenced only when it is loaded
+        if (ModList.get().isLoaded("thermoo")) {
+            AtmosphereSources.register(new ink.astrius.create_avionics.compat.thermoo.ThermooSource());
+        }
+        if (ModList.get().isLoaded("sereneseasons")) {
+            AtmosphereSources.register(new ink.astrius.create_avionics.compat.sereneseasons.SereneSeasonsSource());
+        }
         InstrumentSources.downfall = biome -> biome.getModifiedClimateSettings().downfall();
         Instruments.registers().forEach(register -> register.register(bus));
         Controllers.registers().forEach(register -> register.register(bus));
