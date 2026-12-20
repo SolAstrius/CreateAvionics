@@ -1,14 +1,20 @@
 package ink.astrius.create_avionics.content.instrument;
 
 import dev.ryanhcode.sable.Sable;
+import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.companion.math.JOMLConversion;
 import dev.ryanhcode.sable.physics.config.dimension_physics.DimensionPhysicsData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import org.joml.Vector3d;
+import org.joml.Vector3dc;
 
 import java.util.Optional;
 import java.util.OptionalDouble;
@@ -29,6 +35,8 @@ public final class Atmosphere {
     /** Pressure drop under rain and thunder, on top of Sable's altitude curve. */
     private static final double RAIN_HPA = -8;
     private static final double THUNDER_HPA = -22;
+    /** How far up the rain gauge looks for a roof at least, in blocks. */
+    private static final double SKY_RAY_MIN = 384;
 
     private Atmosphere() {
     }
@@ -96,9 +104,46 @@ public final class Atmosphere {
         return new Reading(hpa + rain * RAIN_HPA + thunder * (THUNDER_HPA - RAIN_HPA), "sable");
     }
 
+    /**
+     * Whether rain falling straight down would reach the block. A ray goes straight up from it in
+     * world space, and anything solid or liquid on the way is a roof: the block's own ship at any
+     * attitude (its cabin, its envelope, the deck above when it flies upside down), another ship
+     * overhead, or terrain.
+     * <p>
+     * The ray is cast in world coordinates on purpose. Sable's clip projects a start or end that
+     * lies in a plot out to the world, but it decides that by the X/Z column alone, so an end
+     * point cast along a tilted ship's local "up" could land in a neighbouring plot (another
+     * ship's) or in none, and the ray would go somewhere meaningless. From the world, Sable tests
+     * every ship whose bounds the ray crosses, its own included.
+     *
+     * @param local the block's own position: plot coordinates on a ship, world coordinates
+     *              otherwise
+     */
+    public static boolean underOpenSky(final Level level, final BlockPos local) {
+        final Vec3 centre = Vec3.atCenterOf(local);
+        final SubLevel ship = Sable.HELPER.getContaining(level, centre);
+        double size = 1;
+        Vec3 world = centre;
+        if (ship != null) {
+            final Vector3d w = ship.logicalPose().transformPosition(JOMLConversion.toJOML(centre), new Vector3d());
+            world = new Vec3(w.x, w.y, w.z);
+            final Vector3dc scale = ship.logicalPose().scale();
+            size = Math.max(1, Math.max(scale.x(), Math.max(scale.y(), scale.z())));
+        }
+        // 0.9 block clears the block itself at any tilt (its corner is sqrt(3)/2 from the
+        // centre); a roof touching it is still found, since the ray checks the cell it starts in.
+        final Vec3 start = world.add(0, 0.9 * size, 0);
+        // To the build limit, and always a good way up: a ship can fly above the limit and
+        // still have another ship over it.
+        final double top = Math.max(level.getMaxBuildHeight() + 1, start.y + SKY_RAY_MIN);
+        final HitResult hit = level.clip(new ClipContext(start, new Vec3(start.x, top, start.z),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, CollisionContext.empty()));
+        return hit.getType() == HitResult.Type.MISS;
+    }
+
     /** What is falling on the block: nothing under a roof; otherwise a source's answer, or vanilla's. */
-    public static Precipitation precipitation(final Level level, final BlockPos world) {
-        if (!level.canSeeSky(world.above())) {
+    public static Precipitation precipitation(final Level level, final BlockPos local, final BlockPos world) {
+        if (!underOpenSky(level, local)) {
             return Precipitation.NONE;
         }
         return AtmosphereSources.precipitation(level, world).orElseGet(() -> vanillaPrecipitation(level, world));
@@ -121,8 +166,8 @@ public final class Atmosphere {
     }
 
     /** Precipitation rate in millimetres per hour (as liquid water for snow). */
-    public static Reading precipitationRate(final Level level, final BlockPos world) {
-        if (!level.canSeeSky(world.above())) {
+    public static Reading precipitationRate(final Level level, final BlockPos local, final BlockPos world) {
+        if (!underOpenSky(level, local)) {
             return new Reading(0, "vanilla");
         }
         final Optional<Reading> sourced = AtmosphereSources.first(s -> s.precipitationRate(level, world));

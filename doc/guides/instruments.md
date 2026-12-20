@@ -39,7 +39,10 @@ says where a value came from.
   8 hPa, thunder by 22, wherever the barometer stands: under a roof and in a desert
   too, since pressure belongs to the air, not to what falls on the block.
 - **Precipitation** is what is falling on the gauge right now; snow counts as its
-  water equivalent. A gauge under a roof catches nothing.
+  water equivalent. A gauge under a roof catches nothing, and a roof is anything solid
+  or liquid straight above it in the world: terrain, another ship overhead, or the
+  gauge's own ship, whatever its attitude (a cabin roof, the envelope, or the deck when
+  the ship flies upside down).
 - **The year** comes from [Serene Seasons] in the Overworld. Without it, or in
   other dimensions, the almanac's dial shows the moon instead: the unit is `moon`,
   the season methods return nil, and `getMoonPhase` still works.

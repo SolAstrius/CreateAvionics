@@ -144,8 +144,8 @@ public class InstrumentBlockEntity extends BlockEntity {
             case HYGROMETER -> this.apply(Atmosphere.humidity(level, world));
             case BAROMETER -> this.apply(Atmosphere.pressure(level, world));
             case RAIN_GAUGE -> {
-                this.precipitation = Atmosphere.precipitation(level, world);
-                this.apply(Atmosphere.precipitationRate(level, world));
+                this.precipitation = Atmosphere.precipitation(level, this.worldPosition, world);
+                this.apply(Atmosphere.precipitationRate(level, this.worldPosition, world));
                 this.totalMm += this.value * SAMPLE_INTERVAL / TICKS_PER_HOUR;
             }
             case ALMANAC -> {
