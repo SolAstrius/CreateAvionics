@@ -48,7 +48,7 @@ against stock Simulated/Aeronautics jars.
 - Create: Aeronautics 1.3.1+ *(optional, required for hot_air_burner and
   steam_vent)*
 - Weather and climate mods *(optional, read by the instruments)*: Thermoo,
-  Serene Seasons, Cold Sweat, ProtoManly's Weather, Project Atmosphere,
+  Serene Seasons, Ecliptic Seasons, Cold Sweat, ProtoManly's Weather, Project Atmosphere,
   Petrichor, Hoarfrost
 
 Avionics has blocks, so it is needed on clients as well as the server.

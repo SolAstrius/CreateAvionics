@@ -23,9 +23,16 @@ public final class Calendar {
      * @param subSeason  e.g. "early_spring"; empty without a calendar
      * @param day        day of the year, starting at 1; empty without a calendar
      * @param moonPhase  vanilla moon phase 0..7
+     * @param solarTerm  one of the 24 solar terms, e.g. "beginning_of_spring"; empty without a
+     *                   calendar that keeps them
      */
     public record Date(double progress, Optional<String> season, Optional<String> subSeason,
-                       Optional<Integer> day, int moonPhase, String source) {
+                       Optional<Integer> day, int moonPhase, String source, Optional<String> solarTerm) {
+
+        public Date(final double progress, final Optional<String> season, final Optional<String> subSeason,
+                    final Optional<Integer> day, final int moonPhase, final String source) {
+            this(progress, season, subSeason, day, moonPhase, source, Optional.empty());
+        }
     }
 
     public static Date at(final Level level, final BlockPos world) {

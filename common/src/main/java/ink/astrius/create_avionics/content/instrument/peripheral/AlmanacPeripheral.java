@@ -40,6 +40,17 @@ public class AlmanacPeripheral extends InstrumentPeripheral {
     }
 
     /**
+     * Get the current solar term, one of the 24 of the traditional East Asian calendar.
+     *
+     * @return For example {@code "beginning_of_spring"}, {@code "grain_rain"} or
+     * {@code "winter_solstice"}, or nil without a calendar that keeps solar terms (Ecliptic Seasons).
+     */
+    @LuaFunction
+    public final @Nullable String getSolarTerm() {
+        return this.blockEntity.date().solarTerm().orElse(null);
+    }
+
+    /**
      * Get the day of the year.
      *
      * @return The day, starting at 1 on the first day of spring, or nil without a season calendar.

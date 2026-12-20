@@ -6,6 +6,7 @@ import ink.astrius.create_avionics.compat.aeronautics.AeronauticsModule;
 import ink.astrius.create_avionics.compat.gng.GadgetsModule;
 import ink.astrius.create_avionics.compat.loconautics.LoconauticsModule;
 import ink.astrius.create_avionics.compat.propulsion.PropulsionModule;
+import ink.astrius.create_avionics.compat.eclipticseasons.EclipticSeasonsModule;
 import ink.astrius.create_avionics.compat.sereneseasons.SereneSeasonsModule;
 import ink.astrius.create_avionics.compat.coldsweat.ColdSweatModule;
 import ink.astrius.create_avionics.compat.hoarfrost.HoarfrostModule;
@@ -42,6 +43,7 @@ public final class Compat {
             new LoconauticsModule(),
             new ThermooModule(),
             new SereneSeasonsModule(),
+            new EclipticSeasonsModule(),
             new ColdSweatModule(),
             new PmWeatherModule(),
             new ProjectAtmosphereModule(),
