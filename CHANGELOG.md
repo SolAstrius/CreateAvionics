@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Ship peripheral names survive taking the ship apart.** Sable puts every
+  assembly into a fresh plot, and controllers kept names by block position, so
+  disassembling and reassembling a ship numbered its parts afresh in block
+  order: two parts of a type could trade names, and a part added in between
+  shifted the rest. Controllers now save names, joint numbers and the bow
+  relative to themselves, measured from their facing, so names come back
+  whether the ship lands in a new plot or is put down turned. A controller on
+  the ground keeps its names until the ship is assembled again. Saves from
+  earlier versions load as before and switch over on the next save.
+
 ## [0.8.0] - 2026-12-20
 
 ### Added

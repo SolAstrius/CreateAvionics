@@ -62,6 +62,15 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
     private Map<Long, Integer> jointNumbers = new HashMap<>();
     /** The vehicle's sub-levels as of the last scan: the ship first, then those its joints carry. */
     private volatile List<ShipScan.Body> bodies = List.of();
+    /** What saved positions are measured from, as of the last scan; see {@link Frames}. */
+    private @Nullable Frames frames;
+    /**
+     * Saved entries on sub-levels joints carry, placed by the first scan that finds the sub-level
+     * and saved again as they were until then.
+     */
+    private final List<CompoundTag> pendingNames = new ArrayList<>();
+    private final List<CompoundTag> pendingOldNames = new ArrayList<>();
+    private final List<CompoundTag> pendingJoints = new ArrayList<>();
     /** The parts as of the last scan, for computers to read off the server thread. */
     private volatile ShipParts parts = ShipParts.EMPTY;
 
@@ -199,8 +208,10 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
         this.bridge.connectNeighbours();
         if (now == null) {
             this.bodies = List.of();
+            this.frames = Frames.own(this.getBlockPos(), this.facing());
             this.bridge.linkPeers(List.of());
-            this.bridge.standDown(Map.of(), null);
+            // Publish nothing, but keep the names: they come back when the ship is assembled again
+            this.bridge.withdraw();
             return;
         }
         ShipControllers.join(now, this);
@@ -214,6 +225,11 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
             this.naming = leader.naming;
             this.jointNumbers = new HashMap<>(leader.jointNumbers);
             this.bodies = leader.bodies;
+            this.frames = leader.frames == null ? null : leader.frames.from(this.getBlockPos(), this.facing());
+            // The leader's names are the ship's; this one's saved leftovers would only clash
+            this.pendingNames.clear();
+            this.pendingOldNames.clear();
+            this.pendingJoints.clear();
             this.bridge.linkPeers(ShipControllers.linkable(now, leader.bridge().prefix()));
             this.bridge.standDown(leader.bridge().names(), leader.bridge().namedFor());
             return;
@@ -241,12 +257,20 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
             }
         }
         // The sub-levels its joints carry are part of this vehicle: scanned and published with it
+        final List<ShipScan.Link> links = ShipScan.carried(subLevel);
+        final List<Frames.Carried> carried = new ArrayList<>();
+        for (final ShipScan.Link link : links) {
+            carried.add(new Frames.Carried(link.carried().getUniqueId(), link.on().getUniqueId(), link.word(), link.joint(),
+                    link.carried().getPlot().getCenterBlock(), link.carried().getPlot().getBoundingBox()));
+        }
+        this.frames = Frames.of(this.getBlockPos(), this.facing(), now, carried);
+        this.placePending();
         final List<ShipScan.Body> bodies = new ArrayList<>();
         bodies.add(new ShipScan.Body(now, prefix, subLevel.getPlot().getBoundingBox(), null, null, null));
         final List<ShipScan.Found> all = new ArrayList<>(this.found);
         final Map<UUID, String> prefixes = new HashMap<>();
         prefixes.put(now, prefix);
-        for (final ShipScan.Link link : this.numberJoints(ShipScan.carried(subLevel))) {
+        for (final ShipScan.Link link : this.numberJoints(links)) {
             final int n = this.jointNumbers.get(link.joint().asLong());
             final String jointPrefix = prefix + "_" + link.word() + "_" + n;
             prefixes.put(link.carried().getUniqueId(), jointPrefix);
@@ -297,6 +321,50 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
         }
         final String unnamed = CreateLang.translateDirect("train.unnamed").getString();
         return name.equals(unnamed) || name.equals("Unnamed Train") || name.equals("create.train.unnamed") ? null : name;
+    }
+
+    /** Place the saved entries whose sub-levels this scan found; the rest wait. */
+    private void placePending() {
+        if (this.frames == null || this.pendingNames.isEmpty() && this.pendingOldNames.isEmpty() && this.pendingJoints.isEmpty()) {
+            return;
+        }
+        final int before = this.pendingNames.size() + this.pendingOldNames.size() + this.pendingJoints.size();
+        final Map<BlockPos, String> names = place(this.frames, this.pendingNames);
+        final Map<BlockPos, String> old = place(this.frames, this.pendingOldNames);
+        this.bridge.adopt(names, old);
+        for (final Map.Entry<BlockPos, Integer> e : placeNumbers(this.frames, this.pendingJoints).entrySet()) {
+            this.jointNumbers.putIfAbsent(e.getKey().asLong(), e.getValue());
+        }
+        if (this.pendingNames.size() + this.pendingOldNames.size() + this.pendingJoints.size() != before) {
+            this.setChanged();
+        }
+    }
+
+    /** The names among {@code pending} the frames can place; those are taken out of it. */
+    private static Map<BlockPos, String> place(final Frames frames, final List<CompoundTag> pending) {
+        final Map<BlockPos, String> out = new HashMap<>();
+        pending.removeIf(entry -> {
+            final BlockPos pos = frames.read(entry);
+            if (pos == null) {
+                return false;
+            }
+            out.put(pos, entry.getString("Name"));
+            return true;
+        });
+        return out;
+    }
+
+    private static Map<BlockPos, Integer> placeNumbers(final Frames frames, final List<CompoundTag> pending) {
+        final Map<BlockPos, Integer> out = new HashMap<>();
+        pending.removeIf(entry -> {
+            final BlockPos pos = frames.read(entry);
+            if (pos == null) {
+                return false;
+            }
+            out.put(pos, entry.getInt("Number"));
+            return true;
+        });
+        return out;
     }
 
     /**
@@ -430,12 +498,17 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(final CompoundTag tag, final HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        this.writeNames(tag);
+        // Positions and directions relative to this controller, which turns with the ship: the
+        // ship is reassembled into a fresh plot, possibly turned, and this is saved and loaded across it
+        final Frames frames = this.frames().from(this.getBlockPos(), this.facing());
+        this.writeNames(tag, frames);
         if (this.bridge.namedFor() != null) {
             tag.putString("NamedFor", this.bridge.namedFor().getSerializedName());
+            tag.putInt("NamedForTurns", Frames.turns(this.facing(), this.bridge.namedFor()));
         }
         if (this.bow != null) {
             tag.putString("Bow", this.bow.getSerializedName());
+            tag.putInt("BowTurns", Frames.turns(this.facing(), this.bow));
             tag.putLong("BowSetAt", this.bowSetAt);
         }
         if (this.railcar) {
@@ -446,60 +519,80 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
                 tag.putString("SuffixFor", this.naming.suffixFor());
             }
         }
-        if (!this.jointNumbers.isEmpty()) {
+        if (!this.jointNumbers.isEmpty() || !this.pendingJoints.isEmpty()) {
             final ListTag joints = new ListTag();
             this.jointNumbers.forEach((pos, n) -> {
                 final CompoundTag entry = new CompoundTag();
-                entry.putLong("Pos", pos);
+                frames.write(entry, BlockPos.of(pos));
                 entry.putInt("Number", n);
                 joints.add(entry);
             });
+            this.pendingJoints.forEach(entry -> joints.add(entry.copy()));
             tag.put("JointNumbers", joints);
         }
     }
 
-    private void writeNames(final CompoundTag tag) {
-        tag.put("PeripheralNames", namesTag(this.bridge.names()));
-        if (!this.bridge.oldNames().isEmpty()) {
-            tag.put("OldPeripheralNames", namesTag(this.bridge.oldNames()));
+    /** What saved positions are measured from: the last scan's frames, or only this controller's own. */
+    private Frames frames() {
+        return this.frames != null ? this.frames : Frames.own(this.getBlockPos(), this.facing());
+    }
+
+    private void writeNames(final CompoundTag tag, final Frames frames) {
+        tag.put("PeripheralNames", namesTag(this.bridge.names(), this.pendingNames, frames));
+        if (!this.bridge.oldNames().isEmpty() || !this.pendingOldNames.isEmpty()) {
+            tag.put("OldPeripheralNames", namesTag(this.bridge.oldNames(), this.pendingOldNames, frames));
         }
     }
 
-    private static ListTag namesTag(final Map<BlockPos, String> byPos) {
+    private static ListTag namesTag(final Map<BlockPos, String> byPos, final List<CompoundTag> pending, final Frames frames) {
         final ListTag names = new ListTag();
         byPos.forEach((pos, name) -> {
             final CompoundTag entry = new CompoundTag();
-            entry.putLong("Pos", pos.asLong());
+            frames.write(entry, pos);
             entry.putString("Name", name);
             names.add(entry);
         });
+        pending.forEach(entry -> names.add(entry.copy()));
         return names;
     }
 
-    private static Map<BlockPos, String> readNames(final CompoundTag tag, final String key) {
-        final Map<BlockPos, String> names = new HashMap<>();
+    /** A saved list's entries, copied. */
+    private static List<CompoundTag> entries(final CompoundTag tag, final String key) {
+        final List<CompoundTag> out = new ArrayList<>();
         for (final Tag t : tag.getList(key, Tag.TAG_COMPOUND)) {
-            final CompoundTag entry = (CompoundTag) t;
-            names.put(BlockPos.of(entry.getLong("Pos")), entry.getString("Name"));
+            out.add(((CompoundTag) t).copy());
         }
-        return names;
+        return out;
+    }
+
+    /** A saved direction: turned from this controller's facing, or as saved before turns were. */
+    private @Nullable Direction direction(final CompoundTag tag, final String key) {
+        if (tag.contains(key + "Turns")) {
+            return Frames.turn(this.facing(), tag.getInt(key + "Turns"));
+        }
+        return tag.contains(key) ? Direction.byName(tag.getString(key)) : null;
     }
 
     @Override
     protected void loadAdditional(final CompoundTag tag, final HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        this.bridge.loadNames(readNames(tag, "PeripheralNames"),
-                tag.contains("NamedFor") ? Direction.byName(tag.getString("NamedFor")) : null);
-        this.bridge.loadOldNames(readNames(tag, "OldPeripheralNames"));
-        this.bow = tag.contains("Bow") ? Direction.byName(tag.getString("Bow")) : null;
+        // Only this controller's own frame is known until the first scan; see saveAdditional
+        final Frames own = Frames.own(this.getBlockPos(), this.facing());
+        this.frames = null;
+        this.pendingNames.clear();
+        this.pendingNames.addAll(entries(tag, "PeripheralNames"));
+        this.pendingOldNames.clear();
+        this.pendingOldNames.addAll(entries(tag, "OldPeripheralNames"));
+        this.pendingJoints.clear();
+        this.pendingJoints.addAll(entries(tag, "JointNumbers"));
+        this.bridge.loadNames(place(own, this.pendingNames), this.direction(tag, "NamedFor"));
+        this.bridge.loadOldNames(place(own, this.pendingOldNames));
+        this.bow = this.direction(tag, "Bow");
         this.bowSetAt = tag.contains("BowSetAt") ? tag.getLong("BowSetAt") : Long.MIN_VALUE;
         this.railcar = tag.getBoolean("RailCar");
         this.naming = new CarNaming.State(tag.getInt("CarNumber"), tag.getInt("NameSuffix"), tag.getString("SuffixFor"));
         this.jointNumbers = new HashMap<>();
-        for (final Tag t : tag.getList("JointNumbers", Tag.TAG_COMPOUND)) {
-            final CompoundTag entry = (CompoundTag) t;
-            this.jointNumbers.put(entry.getLong("Pos"), entry.getInt("Number"));
-        }
+        placeNumbers(own, this.pendingJoints).forEach((pos, n) -> this.jointNumbers.put(pos.asLong(), n));
     }
 
     /**

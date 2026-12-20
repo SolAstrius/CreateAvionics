@@ -218,6 +218,11 @@ public class ShipBridge extends WiredModemElement {
         this.update(Map.of());
     }
 
+    /** Withdraw everything this controller published and keep its names, off any ship. */
+    public void withdraw() {
+        this.update(Map.of());
+    }
+
     /** Names this controller assigned (as leader) or mirrors (standing by), by block position. */
     public Map<BlockPos, String> names() {
         return this.names;
@@ -480,6 +485,28 @@ public class ShipBridge extends WiredModemElement {
             this.owner.setChanged();
         }
         this.refreshAliases();
+    }
+
+    /**
+     * Take saved names that could only be placed once the sub-levels joints carry were scanned.
+     * A position or name the ship already uses keeps what it has.
+     */
+    public void adopt(final Map<BlockPos, String> saved, final Map<BlockPos, String> savedOld) {
+        final Set<String> used = new HashSet<>(this.names.values());
+        boolean changed = false;
+        for (final Map.Entry<BlockPos, String> e : saved.entrySet()) {
+            if (!this.names.containsKey(e.getKey()) && used.add(e.getValue())) {
+                this.names.put(e.getKey(), e.getValue());
+                changed = true;
+            }
+        }
+        for (final Map.Entry<BlockPos, String> e : savedOld.entrySet()) {
+            changed |= this.oldNames.putIfAbsent(e.getKey(), e.getValue()) == null;
+        }
+        if (changed) {
+            this.owner.setChanged();
+            this.refreshAliases();
+        }
     }
 
     /** Old names by position, for saving. */
