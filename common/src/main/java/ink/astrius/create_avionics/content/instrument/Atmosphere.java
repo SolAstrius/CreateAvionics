@@ -3,6 +3,8 @@ package ink.astrius.create_avionics.content.instrument;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.companion.math.JOMLConversion;
+import dev.ryanhcode.sable.physics.config.dimension_physics.BezierResourceFunction;
+import dev.ryanhcode.sable.physics.config.dimension_physics.DimensionPhysics;
 import dev.ryanhcode.sable.physics.config.dimension_physics.DimensionPhysicsData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -35,6 +37,8 @@ public final class Atmosphere {
     /** Pressure drop under rain and thunder, on top of Sable's altitude curve. */
     private static final double RAIN_HPA = -8;
     private static final double THUNDER_HPA = -22;
+    /** How far Sable's pressure may stray from its own curve before it counts as shaped by another mod. */
+    private static final double SHAPED_TOLERANCE = 1.0e-6;
     /** How far up the rain gauge looks for a roof at least, in blocks. */
     private static final double SKY_RAY_MIN = 384;
 
@@ -85,13 +89,24 @@ public final class Atmosphere {
     }
 
     /**
-     * Static pressure in hectopascals: Sable's altitude curve, shifted by the weather. A source's
-     * offset when one answers (the reading then names that source), otherwise a drop that follows
-     * the dimension's rain and thunder, under a roof or in a dry biome too.
+     * Static pressure in hectopascals: the pressure Sable's physics uses at this point, shifted by
+     * the weather unless something else already shifts it.
+     * <p>
+     * Other mods change Sable's pressure itself (FlyHigher lowers it in rain and thunder, a climate
+     * simulation can replace it outright), and lift, propellers and floating blocks all feel that
+     * value. When Sable's answer differs from its own altitude curve, the barometer shows it as is,
+     * so it reads what the ship actually flies in and never counts the weather twice. Otherwise it
+     * adds a source's offset when one answers (the reading then names that source), or a drop that
+     * follows the dimension's rain and thunder, under a roof or in a dry biome too.
      */
     public static Reading pressure(final Level level, final BlockPos world) {
-        final double fraction = DimensionPhysicsData.getAirPressure(level, JOMLConversion.atCenterOf(world));
+        final Vector3d centre = JOMLConversion.atCenterOf(world);
+        final double fraction = DimensionPhysicsData.getAirPressure(level, centre);
         final double hpa = fraction * SEA_LEVEL_HPA;
+        final double ownCurve = sablesOwnCurve(level, centre.y);
+        if (Math.abs(fraction - ownCurve) > SHAPED_TOLERANCE * Math.max(1, Math.abs(ownCurve))) {
+            return new Reading(hpa, "sable");
+        }
         final Optional<Reading> offset = AtmosphereSources.first(s -> s.pressureOffset(level, world));
         if (offset.isPresent()) {
             return new Reading(hpa + offset.get().value(), offset.get().source());
@@ -102,6 +117,18 @@ public final class Atmosphere {
         final double rain = level.getRainLevel(1.0f);
         final double thunder = level.getThunderLevel(1.0f);
         return new Reading(hpa + rain * RAIN_HPA + thunder * (THUNDER_HPA - RAIN_HPA), "sable");
+    }
+
+    /**
+     * Sable's pressure from its dimension data alone, the way {@link DimensionPhysicsData#getAirPressure}
+     * computes it before any other mod has a say: base pressure times the altitude curve.
+     */
+    private static double sablesOwnCurve(final Level level, final double y) {
+        final DimensionPhysics physics = DimensionPhysicsData.of(level);
+        final DimensionPhysics fallback = DimensionPhysicsData.getDefault(level);
+        final double base = physics.basePressure().orElseGet(fallback.basePressure()::orElseThrow);
+        final BezierResourceFunction curve = physics.pressureFunction().orElseGet(fallback.pressureFunction()::orElseThrow);
+        return base * curve.evaluateFunction(y);
     }
 
     /**
