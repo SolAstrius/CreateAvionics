@@ -96,7 +96,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Create Simurail train, controllers on coupled cars join one network, so a
   computer anywhere on the train sees every car's parts; uncoupled cars drop off
   within two seconds and come back with the same names. A rail car's names start
-  with `train_` and its nameplate name (`train_dining_car_…`) or `train_wagon_<n>_…`, kept once given; a
+  with `train_` and its nameplate name (`train_dining_car_…`) or `train_wagon_<n>_…`, kept once given;
+  cars without a number are numbered front to back from the lowest free one, so a
+  new train comes out `train_wagon_1` at the front, and a car coupled on later
+  takes the next free number wherever it goes; where two cars want one number
+  or name, the one nearer the front keeps it; a
   car that shares its name with another car of the train gets a suffix
   (`train_boxcar_2_…`) and keeps it while its name stays, however the train is
   rearranged, and "Unnamed Train", the name Create gives every train without one,

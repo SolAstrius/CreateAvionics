@@ -333,34 +333,15 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
      * This vehicle's handle prefix, and its record as a car of a train. A vehicle that has ever
      * had a coupler (Create Simurail's or a Create: Loconautics knuckle), or that Loconautics
      * runs as a train car, is a rail car: it goes by its nameplate name if it has one
-     * ({@code "Dining Car"} is {@code train_dining_car}), else by {@code train_wagon_<n>}, the lowest number
-     * free in its consist, kept from then on. Anything else is {@code ship}. Where two cars of a
-     * consist would share a prefix, the one with the lower id keeps it.
+     * ({@code "Dining Car"} is {@code train_dining_car}), else by {@code train_wagon_<n>}, numbered front to
+     * back in its consist and kept from then on. Anything else is {@code ship}. Where two cars of a
+     * consist would share a prefix, the one nearer the front keeps it.
      */
     private String carPrefix(final Level level, final SubLevel subLevel, final UUID ship) {
         final List<Couplers.Coupler> couplers = ShipScan.couplers(subLevel);
         if ((!couplers.isEmpty() || Compat.isRailCar(ship)) && !this.railcar) {
             this.railcar = true;
             this.setChanged();
-        }
-        final String name = realName(subLevel.getName());
-        String prefix = ShipBridge.SHIP_PREFIX;
-        if (this.railcar) {
-            // The prefixes the other cars of the consist go by, and which car holds each
-            final Map<String, UUID> taken = new HashMap<>();
-            for (final UUID other : ShipControllers.consist(ship)) {
-                final ShipControllers.Car car = other.equals(ship) ? null : ShipControllers.carOf(other);
-                if (car != null) {
-                    taken.put(car.prefix(), other);
-                }
-            }
-            final CarNaming.Result result = CarNaming.prefix(ship, name, this.naming, taken,
-                    this.othersSettling(level, ship), this.bridge.prefix());
-            prefix = result.prefix();
-            if (!result.state().equals(this.naming)) {
-                this.naming = result.state();
-                this.setChanged();
-            }
         }
         final List<ShipControllers.End> ends = new ArrayList<>();
         final Set<UUID> held = new HashSet<>();
@@ -383,7 +364,34 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
                 }
             }
         }
-        ShipControllers.car(new ShipControllers.Car(ship, prefix, name, List.copyOf(ends)));
+        final String name = realName(subLevel.getName());
+        // Recorded first with the prefix it had, so the train can be ordered with this car in it
+        final ShipControllers.Car before = ShipControllers.carOf(ship);
+        ShipControllers.car(new ShipControllers.Car(ship, before != null ? before.prefix() : this.bridge.prefix(), name,
+                this.naming.number(), List.copyOf(ends)));
+        String prefix = ShipBridge.SHIP_PREFIX;
+        if (this.railcar) {
+            // The other cars of the train front to back, and which car holds each prefix
+            final List<CarNaming.Seat> train = new ArrayList<>();
+            final Map<String, UUID> taken = new HashMap<>();
+            for (final ShipControllers.Car car : ShipControllers.train(ship)) {
+                if (!car.ship().equals(ship)) {
+                    taken.put(car.prefix(), car.ship());
+                    if (!car.prefix().startsWith(CarNaming.TRAIN + "_")) {
+                        continue;
+                    }
+                }
+                train.add(new CarNaming.Seat(car.ship(), car.number(), car.name()));
+            }
+            final CarNaming.Result result = CarNaming.prefix(ship, name, this.naming, train, taken,
+                    this.othersSettling(level, ship), this.bridge.prefix());
+            prefix = result.prefix();
+            if (!result.state().equals(this.naming)) {
+                this.naming = result.state();
+                this.setChanged();
+            }
+        }
+        ShipControllers.car(new ShipControllers.Car(ship, prefix, name, this.naming.number(), List.copyOf(ends)));
         return prefix;
     }
 

@@ -5,6 +5,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
@@ -31,10 +32,11 @@ public final class ShipControllers {
 
     /**
      * A ship as one car of a train: its handle prefix ({@code ship}, a nameplate name, or
-     * {@code train_wagon_<n>}), its nameplate name, and its couplers, each with the end of the car it sits
-     * on ({@code fore} or {@code aft} of the car's own bow) and the car it is coupled to.
+     * {@code train_wagon_<n>}), its nameplate name, the wagon number it keeps (0 for none), and its
+     * couplers, each with the end of the car it sits on ({@code fore} or {@code aft} of the car's own
+     * bow) and the car it is coupled to.
      */
-    public record Car(UUID ship, String prefix, @Nullable String name, List<End> ends) {
+    public record Car(UUID ship, String prefix, @Nullable String name, int number, List<End> ends) {
     }
 
     /**
@@ -155,6 +157,35 @@ public final class ShipControllers {
         if (self == null) {
             return List.of();
         }
+        return withUnplaced(ship, line(self));
+    }
+
+    /**
+     * The cars of this ship's consist front to back, the same list whichever car asks: the order
+     * {@link #ordered} gives, turned round where most cars face the other way (see
+     * {@link CarNaming#backwards}). Rail cars are numbered in this order.
+     */
+    public static synchronized List<Car> train(final UUID ship) {
+        final Car self = CARS.get(ship);
+        if (self == null) {
+            return List.of();
+        }
+        final List<Placed> line = line(self);
+        final List<UUID> ids = new ArrayList<>();
+        final List<Boolean> reversed = new ArrayList<>();
+        for (final Placed p : line) {
+            ids.add(p.car().ship());
+            reversed.add(p.reversed());
+        }
+        final List<Placed> out = new ArrayList<>(line);
+        if (CarNaming.backwards(ids, reversed)) {
+            Collections.reverse(out);
+        }
+        return withUnplaced(ship, out).stream().map(Placed::car).toList();
+    }
+
+    /** The cars in a line through this one, front (its fore direction) to back. */
+    private static List<Placed> line(final Car self) {
         final List<Placed> ahead = walk(self, "fore", false);
         final List<Placed> behind = walk(self, "aft", true);
         final List<Placed> out = new ArrayList<>();
@@ -163,6 +194,12 @@ public final class ShipControllers {
         }
         out.add(new Placed(self, false));
         out.addAll(behind);
+        return out;
+    }
+
+    /** The line, then the cars of the consist it doesn't place, in id order. */
+    private static List<Placed> withUnplaced(final UUID ship, final List<Placed> line) {
+        final List<Placed> out = new ArrayList<>(line);
         final Set<UUID> placed = new HashSet<>();
         out.forEach(p -> placed.add(p.car().ship()));
         consist(ship).stream().filter(id -> !placed.contains(id)).sorted()
