@@ -4,7 +4,7 @@ ComputerCraft peripherals for [Create: Simulated][simulated] and
 [Create: Aeronautics][aeronautics]. Drop-in: requires unmodified Simulated
 1.3.1+, no fork or patch needed.
 
-**[📖 Docs][docs]** · **[Modrinth][modrinth]** · **[Releases][releases]** · **[Discord][discord]** · **[Telegram (RU)][telegram]**
+**[📖 Docs][docs]** · **[Modrinth][modrinth]** · **[Releases][releases]** · **[Discord][discord]** · **[Telegram (RU)][telegram]** · **[MC百科 (中文)][mcmod]**
 
 ## What's in the box
 
@@ -65,6 +65,8 @@ are read by reflection when installed; none of them is needed to build or run.
 
 MIT, see LICENSE.md and NOTICE.md.
 
+By Sol Astrius Phoenix (SolAstrius; 君星阳 on [MC百科][mcmod-author]).
+
 [simulated]: https://github.com/Creators-of-Aeronautics/Simulated-Project
 [aeronautics]: https://modrinth.com/mod/create-aeronautics
 [docs]: https://solastrius.github.io/CreateAvionics/
@@ -73,5 +75,7 @@ MIT, see LICENSE.md and NOTICE.md.
 [mainthread-guide]: https://solastrius.github.io/CreateAvionics/guide/mainthread.html
 [discord]: https://discord.gg/yZxktK59ux
 [telegram]: https://t.me/+c3qBAZD2bUw2YjQy
+[mcmod]: https://www.mcmod.cn/class/28810.html
+[mcmod-author]: https://center.mcmod.cn/1588283/
 [bridge-guide]: https://solastrius.github.io/CreateAvionics/guide/ship_bridge.html
 [instruments-guide]: https://solastrius.github.io/CreateAvionics/guide/instruments.html
