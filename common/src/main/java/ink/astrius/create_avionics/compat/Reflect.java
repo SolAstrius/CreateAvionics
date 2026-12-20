@@ -4,6 +4,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -159,6 +160,52 @@ public final class Reflect {
     public static boolean isInstance(final String owner, final @Nullable Object object) {
         final Class<?> type = type(owner);
         return type != null && type.isInstance(object);
+    }
+
+    /**
+     * A class a module reaches by name, the members it uses on it (methods or fields, any
+     * visibility, on the class or a superclass), and what depends on them, for the log.
+     */
+    public record Need(String className, List<String> members, String forWhat) {
+        public static Need of(final String forWhat, final String className, final String... members) {
+            return new Need(className, List.of(members), forWhat);
+        }
+    }
+
+    /** What of a need is missing: the class, or the members it lacks; empty if all is there. */
+    public static List<String> missing(final Need need) {
+        final Class<?> type = type(need.className());
+        if (type == null) {
+            return List.of(need.className());
+        }
+        final List<String> out = new java.util.ArrayList<>();
+        for (final String member : need.members()) {
+            if (!hasMember(type, member)) {
+                out.add(type.getSimpleName() + "." + member);
+            }
+        }
+        return out;
+    }
+
+    private static boolean hasMember(final Class<?> type, final String name) {
+        for (Class<?> c = type; c != null; c = c.getSuperclass()) {
+            for (final Method m : c.getDeclaredMethods()) {
+                if (m.getName().equals(name)) {
+                    return true;
+                }
+            }
+            for (final Field f : c.getDeclaredFields()) {
+                if (f.getName().equals(name)) {
+                    return true;
+                }
+            }
+        }
+        for (final Method m : type.getMethods()) {
+            if (m.getName().equals(name)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static @Nullable Class<?> type(final String name) {

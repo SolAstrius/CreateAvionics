@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`create_avionics:named_by_facing`.** Blocks in this tag are named by the
+  side they face (`ship_docking_connector_up_0`), as docking connectors and rail
+  car couplers are; packs can add their own.
 - **Weather sources can be turned off.** The server config
   (`create_avionics-server.toml`) has `instruments.disabledSources`: the ids of
   climate and season mods the instruments shouldn't ask (`thermoo`,
@@ -109,6 +112,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Other mods are checked at startup.** Avionics reads several mods by
+  reflection, such as Simurail, Loconautics, Propulsion and Gadgets & Gizmos,
+  so they aren't needed to build. At startup it checks every class and member
+  it needs from each installed one and logs once what a version lacks, instead
+  of that feature failing silently later.
 - **Other mods' methods join Avionics' peripherals.** Methods other mods add to
   a block as CC generic sources now appear on every peripheral Avionics gives a
   block of another mod (Simulated, Aeronautics, Offroad, Simurail, Loconautics),

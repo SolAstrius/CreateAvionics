@@ -7,22 +7,35 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Method;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The couplers at the ends of rail cars: Create Simurail's automatic couplers and Create:
- * Loconautics' knuckles, read by reflection so neither mod is a build dependency. A coupler sits
- * at one end of a car and faces out of it; when it is coupled it knows the other car (its
- * sub-level) and the partner coupler's position there.
+ * The couplers at the ends of rail cars, as the compat modules register their kinds (Create
+ * Simurail's automatic couplers, Create: Loconautics' knuckles), read by reflection so no train mod
+ * is a build dependency. A coupler sits at one end of a car and faces out of it; when it is coupled
+ * it knows the other car (its sub-level) and the partner coupler's position there.
  */
-final class Couplers {
+public final class Couplers {
 
-    /** Simurail's couplers, plain and copycat, implement this. */
-    private static final String SIMURAIL_COUPLER = "com.crystaelix.simurail.content.automatic_coupler.AutomaticCoupler";
-    /** Loconautics' knuckle coupler. */
-    private static final String LOCONAUTICS_KNUCKLE = "com.lycoris.loconautics.content.knuckle.KnuckleBlockEntity";
+    /**
+     * One kind of coupler: the class or interface its block entities are (matched by name), and the
+     * no-argument methods that give the partner car's id and the partner coupler's position, and,
+     * where the coupler keeps its partner while it lets go, whether it holds it.
+     */
+    public record Kind(String className, String partnerShip, String partnerPos, @Nullable String connected) {
+    }
+
+    private static final List<Kind> KINDS = new CopyOnWriteArrayList<>();
+
+    /** Add a kind of coupler; a compat module calls this for its mod's. */
+    public static void register(final Kind kind) {
+        KINDS.add(kind);
+        ACCESS.clear();
+    }
 
     /** Per block entity class: its coupler methods, or {@link #NONE} if it isn't a coupler. */
     private static final Map<Class<?>, Access> ACCESS = new ConcurrentHashMap<>();
@@ -67,11 +80,11 @@ final class Couplers {
     }
 
     private static Access access(final Class<?> type) {
-        if (isA(type, SIMURAIL_COUPLER)) {
-            return new Access(method(type, "getCouplerPartnerSubLevelID"), method(type, "getCouplerPartner"), null);
-        }
-        if (isA(type, LOCONAUTICS_KNUCKLE)) {
-            return new Access(method(type, "getPartnerSubLevelId"), method(type, "getPartnerLocalPos"), method(type, "isConnected"));
+        for (final Kind kind : KINDS) {
+            if (isA(type, kind.className())) {
+                return new Access(method(type, kind.partnerShip()), method(type, kind.partnerPos()),
+                        kind.connected() == null ? null : method(type, kind.connected()));
+            }
         }
         return NONE;
     }

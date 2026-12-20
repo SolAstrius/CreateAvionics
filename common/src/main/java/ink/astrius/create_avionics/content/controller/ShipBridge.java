@@ -87,6 +87,8 @@ public class ShipBridge extends WiredModemElement {
     public static final TagKey<Block> BRIDGED_HUBS = tag("bridged_hubs");
     /** Named by where on the ship they sit (propellers, engines, burners), e.g. {@code ship_propeller_bearing_aft_port_0}. */
     public static final TagKey<Block> NAMED_BY_POSITION = tag("named_by_position");
+    /** Named by the side they face (docking connectors, rail car couplers), e.g. {@code ship_docking_connector_up_0}. */
+    public static final TagKey<Block> NAMED_BY_FACING = tag("named_by_facing");
 
     private static TagKey<Block> tag(final String name) {
         return TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(CreateAvionics.MOD_ID, name));
@@ -303,13 +305,13 @@ public class ShipBridge extends WiredModemElement {
             return base + "_" + side(radar.facing(), forward);
         }
         final BlockState state = found.blockEntity().getBlockState();
-        if ("docking_connector".equals(peripheral.getType()) && state.hasProperty(BlockStateProperties.FACING)) {
-            return base + "_" + side(state.getValue(BlockStateProperties.FACING), forward);
-        }
-        // A rail car's couplers (Simurail's and Loconautics' knuckles), by the end of the car they are on
-        if (("automatic_coupler".equals(peripheral.getType()) || "knuckle".equals(peripheral.getType()))
-                && state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
-            return base + "_" + side(state.getValue(BlockStateProperties.HORIZONTAL_FACING), forward);
+        // Docking connectors, rail car couplers and knuckles: by the side they face
+        if (state.is(NAMED_BY_FACING)) {
+            final Direction facing = state.hasProperty(BlockStateProperties.FACING) ? state.getValue(BlockStateProperties.FACING)
+                    : state.hasProperty(BlockStateProperties.HORIZONTAL_FACING) ? state.getValue(BlockStateProperties.HORIZONTAL_FACING) : null;
+            if (facing != null) {
+                return base + "_" + side(facing, forward);
+            }
         }
         final BoundingBox3ic bounds = this.boundsOf(found);
         if (state.is(NAMED_BY_POSITION) && bounds != null) {

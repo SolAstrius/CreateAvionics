@@ -1,6 +1,6 @@
 package ink.astrius.create_avionics.neoforge;
 
-import ink.astrius.create_avionics.content.instrument.AtmosphereSources;
+import ink.astrius.create_avionics.compat.Compat;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import ink.astrius.create_avionics.content.goggles.GoggleNames;
 import ink.astrius.create_avionics.content.goggles.PeripheralNamesLookup;
@@ -25,11 +25,6 @@ import ink.astrius.create_avionics.api.create.LinearActuatorExt;
 import ink.astrius.create_avionics.api.create.MechanicalBearingExt;
 import ink.astrius.create_avionics.compat.cc.ComposingPeripheral;
 import ink.astrius.create_avionics.compat.cc.PeripheralComposition;
-import ink.astrius.create_avionics.compat.cc.PeripheralExtensions;
-import ink.astrius.create_avionics.compat.gng.GadgetsPeripherals;
-import ink.astrius.create_avionics.compat.loconautics.KnucklePeripheral;
-import ink.astrius.create_avionics.compat.simurail.CouplerPeripheral;
-import ink.astrius.create_avionics.compat.simurail.PhysicsRollerPeripheral;
 import ink.astrius.create_avionics.content.controller.Controllers;
 import ink.astrius.create_avionics.content.controller.ShipBridge;
 import ink.astrius.create_avionics.content.controller.ShipScan;
@@ -86,13 +81,8 @@ public class CreateAvionicsNeoForge {
         container.registerConfig(ModConfig.Type.SERVER, AvionicsServerConfig.SPEC);
         bus.addListener(ModConfigEvent.Loading.class, AvionicsServerConfig::apply);
         bus.addListener(ModConfigEvent.Reloading.class, AvionicsServerConfig::apply);
-        // Weather and season sources, one per installed mod; referenced only when it is loaded
-        if (ModList.get().isLoaded("thermoo")) {
-            AtmosphereSources.register(new ink.astrius.create_avionics.compat.thermoo.ThermooSource());
-        }
-        if (ModList.get().isLoaded("sereneseasons")) {
-            AtmosphereSources.register(new ink.astrius.create_avionics.compat.sereneseasons.SereneSeasonsSource());
-        }
+        // What Avionics knows about each installed mod it works with
+        Compat.start(ModList.get()::isLoaded);
         InstrumentSources.downfall = biome -> biome.getModifiedClimateSettings().downfall();
         Instruments.registers().forEach(register -> register.register(bus));
         Controllers.registers().forEach(register -> register.register(bus));
@@ -180,27 +170,13 @@ public class CreateAvionicsNeoForge {
                 Instruments.BLOCK_ENTITY.get(),
                 (be, context) -> be.peripheral()
         );
-        // Create Simurail's couplers and physics roller have no peripheral of their own; looked up by id, so
-        // Simurail isn't a build dependency
-        for (final String id : List.of("simurail:coupler", "simurail:copycat_coupler")) {
-            modBlockEntity(id).ifPresent(type -> {
-                event.registerBlockEntity(PeripheralCapability.get(), type, (be, side) -> CouplerPeripheral.of(be));
+        // Peripherals the compat modules give other mods' blocks, looked up by id, so those mods aren't
+        // build dependencies; other mods' methods are composed onto them
+        for (final Compat.Peripheral peripheral : Compat.peripherals()) {
+            modBlockEntity(peripheral.blockEntityId()).ifPresent(type -> {
+                event.registerBlockEntity(PeripheralCapability.get(), type, (be, side) -> peripheral.factory().apply(be));
                 PeripheralComposition.register(type);
             });
-        }
-        modBlockEntity("simurail:physics_roller").ifPresent(type -> {
-            event.registerBlockEntity(PeripheralCapability.get(), type, (be, side) -> PhysicsRollerPeripheral.of(be));
-            PeripheralComposition.register(type);
-        });
-        // Nor has Create: Loconautics' knuckle coupler
-        modBlockEntity("loconautics:knuckle").ifPresent(type -> {
-            event.registerBlockEntity(PeripheralCapability.get(), type, (be, side) -> KnucklePeripheral.of(be));
-            PeripheralComposition.register(type);
-        });
-        // Gadgets & Gizmos registers whole peripherals on Simulated, Aeronautics and Offroad blocks that
-        // Avionics serves; ours come first and win, so theirs are composed onto ours instead
-        if (ModList.get().isLoaded("createthrusters")) {
-            PeripheralExtensions.register(GadgetsPeripherals::of);
         }
 
         // Smoke test: compose KineticSource SCADA onto Create's pre-peripheraled

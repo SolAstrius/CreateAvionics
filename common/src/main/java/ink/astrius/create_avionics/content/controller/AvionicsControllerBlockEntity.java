@@ -1,5 +1,6 @@
 package ink.astrius.create_avionics.content.controller;
 
+import ink.astrius.create_avionics.compat.Compat;
 import com.simibubi.create.foundation.utility.CreateLang;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
@@ -338,7 +339,7 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
      */
     private String carPrefix(final Level level, final SubLevel subLevel, final UUID ship) {
         final List<Couplers.Coupler> couplers = ShipScan.couplers(subLevel);
-        if ((!couplers.isEmpty() || LoconauticsTrains.isCar(ship)) && !this.railcar) {
+        if ((!couplers.isEmpty() || Compat.isRailCar(ship)) && !this.railcar) {
             this.railcar = true;
             this.setChanged();
         }
@@ -372,7 +373,7 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
         if (this.railcar && level instanceof final ServerLevel server) {
             // Cars Loconautics couples by what is no block at either end: screw links, steel
             // cables, ropes. Only rail cars count, so a ship docked or stuck to a car stays apart
-            for (final UUID other : LoconauticsTrains.coupled(server, ship)) {
+            for (final UUID other : Compat.coupled(server, ship)) {
                 if (held.contains(other) || !isRailCar(other)) {
                     continue;
                 }
@@ -388,7 +389,7 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
 
     /** Whether a vehicle is a rail car: Loconautics runs it as one, or its controller calls it one. */
     private static boolean isRailCar(final UUID ship) {
-        if (LoconauticsTrains.isCar(ship)) {
+        if (Compat.isRailCar(ship)) {
             return true;
         }
         final ShipControllers.Car car = ShipControllers.carOf(ship);

@@ -1,0 +1,20 @@
+{
+  "values": [
+    {
+      "id": "simulated:docking_connector",
+      "required": false
+    },
+    {
+      "id": "simurail:coupler",
+      "required": false
+    },
+    {
+      "id": "simurail:copycat_coupler",
+      "required": false
+    },
+    {
+      "id": "loconautics:knuckle",
+      "required": false
+    }
+  ]
+}
