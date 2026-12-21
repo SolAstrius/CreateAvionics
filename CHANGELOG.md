@@ -33,6 +33,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   worked out how fast a wheel turns.
 - **`wheel_mount.getBrake` reads the redstone brake** when no script has
   overridden it, as documented; it gave the last override instead.
+- **`Create_ElevatorPulley.stop()` halts the cabin where it is.** It sent a
+  parked cabin up a block, and one whose contact isn't in its top block further
+  off, as `getCurrentY` gave the end of the cable. `getCurrentY` now gives the
+  height of the cabin's contact: parked at a floor, that floor's `y`.
 - **The server forgets who used goggles when they log out.** It kept a small
   record of every such player until it restarted.
 

@@ -49,11 +49,11 @@ public class RopePulleyPeripheral extends FreeActuatorPeripheral<PulleyBlockEnti
     }
 
     /**
-     * Get the world Y coordinate of the rope's lowest point — i.e. the
-     * platform's current Y level. Same value a Threshold Switch attached to
-     * this pulley would read.
+     * Get the Y coordinate of the end of the rope: the pulley's own Y when
+     * retracted. The platform hangs one block below it. Same value a
+     * Threshold Switch attached to this pulley would read.
      *
-     * @return The platform's world Y.
+     * @return The Y of the end of the rope.
      */
     @LuaFunction
     public final int getCurrentY() {

@@ -66,13 +66,19 @@ public class ElevatorPulleyPeripheral extends LinearActuatorPeripheral<ElevatorP
     }
 
     /**
-     * Get the cabin's current world Y coordinate.
+     * Get the cabin's current Y level, to the nearest block: the height of its redstone contact, so
+     * parked at a floor it is that floor's {@code y}, whatever the cabin's shape. Unassembled, the
+     * height of the end of the cable.
      *
-     * @return The platform's world Y.
+     * @return The cabin's Y.
      */
     @LuaFunction
     public final int getCurrentY() {
-        return this.blockEntity.getCurrentValue();
+        final ElevatorContraption ec = this.contraption();
+        // maxContactY is where the contact is with the cable all the way in
+        return ec == null
+                ? this.blockEntity.getCurrentValue()
+                : ec.maxContactY - Math.round(this.blockEntity.getInterpolatedOffset(0.5f));
     }
 
     /**
@@ -214,7 +220,7 @@ public class ElevatorPulleyPeripheral extends LinearActuatorPeripheral<ElevatorP
      */
     @LuaFunction(mainThread = true)
     public final void stop() throws LuaException {
-        this.setTargetY(this.blockEntity.getCurrentValue());
+        this.setTargetY(this.getCurrentY());
     }
 
     /**
