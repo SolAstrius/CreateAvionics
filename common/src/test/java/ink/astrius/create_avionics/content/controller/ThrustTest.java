@@ -47,6 +47,16 @@ class ThrustTest {
     }
 
     @Test
+    void propellerPushesAwayFromWhereItBlows() {
+        for (final Direction direction : Direction.values()) {
+            final Thrust.Geometry g = Thrust.propeller(direction, true, false);
+            assertEquals(direction, g.faces());
+            assertEquals(1, g.nozzles().size());
+            assertEquals(direction.getOpposite(), g.nozzles().get(0).push());
+        }
+    }
+
+    @Test
     void singlePushesTowardsItsFacing() {
         for (final Direction facing : Direction.values()) {
             final Thrust.Geometry g = Thrust.singleRcs(facing);

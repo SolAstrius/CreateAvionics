@@ -23,9 +23,10 @@ public final class GadgetsModule implements CompatModule {
 
     @Override
     public void register() {
-        // Every block of a thruster cluster pushes towards its facing (ThrusterBlockEntity#sable$physicsTick)
-        Thrust.register("createthrusters:thruster", (s, be) -> Thrust.along(s, false, false));
-        Thrust.register("createthrusters:celebration_thruster", (s, be) -> Thrust.along(s, false, false));
+        // Every block of a thruster cluster exhausts towards its facing and pushes the ship the other way: it is
+        // a Sable propeller, applying getScaledThrust (ThrusterBlockEntity#sable$physicsTick)
+        Thrust.register("createthrusters:thruster", (s, be) -> Thrust.propeller(s, false, false));
+        Thrust.register("createthrusters:celebration_thruster", (s, be) -> Thrust.propeller(s, false, false));
         // ...and its RCS thrusters along the face they stand on, one way per named nozzle
         Thrust.register("createthrusters:rcs_thruster", (s, be) -> Thrust.gngRcs(s));
         Thrust.register("createthrusters:creative_rcs_thruster", (s, be) -> Thrust.gngRcs(s));

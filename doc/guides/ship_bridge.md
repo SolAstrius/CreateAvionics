@@ -198,8 +198,10 @@ Sides are `fore`, `aft`, `port`, `starboard`, `up` and `down`, relative to
 
 Thrust is known for Aeronautics' propellers and propeller bearings, Create
 Propulsion's thrusters, vector thrusters and RCS thrusters, and Gadgets & Gizmos'
-thrusters and RCS thrusters. Thrusters and propellers push along their facing,
-nozzle `0`. Of a multi-block Propulsion thruster only its controller block pushes;
+thrusters and RCS thrusters. Propulsion's thrusters push the ship towards the
+side they face. Propellers and Gadgets & Gizmos' thrusters push it away from the
+side they face, where they blow; a propeller does while its `getThrust` is positive,
+and pushes the other way while it is negative. All of these have one nozzle, `0`. Of a multi-block Propulsion thruster only its controller block pushes;
 every block of a Gadgets & Gizmos cluster pushes. A four-nozzle RCS pushes along
 the face it stands on, one way per nozzle, and its nozzles are keyed the way its
 own peripheral takes them: Propulsion's by the numbers `setNozzlePower` takes,

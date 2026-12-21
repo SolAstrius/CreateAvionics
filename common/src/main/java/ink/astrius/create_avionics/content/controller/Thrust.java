@@ -63,8 +63,8 @@ public final class Thrust {
     }
 
     /**
-     * A part that pushes along its own facing, the way Create Propulsion's thrusters and
-     * Aeronautics' propellers do; null if the block has no facing.
+     * A part that pushes the ship along its own facing, the way Create Propulsion's thrusters do;
+     * null if the block has no facing.
      */
     public static @Nullable Geometry along(final BlockState state, final boolean reversible, final boolean vectored) {
         if (!state.hasProperty(BlockStateProperties.FACING)) {
@@ -72,6 +72,25 @@ public final class Thrust {
         }
         final Direction facing = state.getValue(BlockStateProperties.FACING);
         return new Geometry(facing, List.of(new Nozzle(0, facing, reversible, vectored)));
+    }
+
+    /**
+     * A Sable propeller that points along its {@code facing}: Aeronautics' propellers and Gadgets
+     * &amp; Gizmos' thruster; null if the block has no facing.
+     */
+    public static @Nullable Geometry propeller(final BlockState state, final boolean reversible, final boolean vectored) {
+        return state.hasProperty(BlockStateProperties.FACING)
+                ? propeller(state.getValue(BlockStateProperties.FACING), reversible, vectored)
+                : null;
+    }
+
+    /**
+     * A Sable propeller whose block direction is {@code direction}. While its thrust is positive it
+     * blows air that way and pushes the ship the other way: Sable applies
+     * {@code BlockEntityPropeller#getScaledThrust}, which is minus the thrust, along the direction.
+     */
+    public static Geometry propeller(final Direction direction, final boolean reversible, final boolean vectored) {
+        return new Geometry(direction, List.of(new Nozzle(0, direction.getOpposite(), reversible, vectored)));
     }
 
     /**

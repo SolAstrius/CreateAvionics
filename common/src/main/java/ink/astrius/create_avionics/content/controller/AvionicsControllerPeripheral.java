@@ -283,8 +283,9 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
      * {@code starboard} and {@code up}, negative for aft, port and down. Parts that point
      * somewhere have {@code faces}. Parts that push have {@code thrust}, a list of their nozzles
      * with the number the part's own peripheral uses for each ({@code nozzle}, 0 for a part with
-     * one line of thrust), the side it pushes the ship to ({@code push}), {@code reversible} if it
-     * can push the other way too (a propeller spun backwards) and {@code vectored} if it tilts in
+     * one line of thrust), the side it pushes the ship to ({@code push}; for a propeller, while its
+     * {@code getThrust} is positive), {@code reversible} if it
+     * can push the other way too (a propeller, while its thrust is negative) and {@code vectored} if it tilts in
      * flight (a vector thruster, a gyroscopic propeller); known for Aeronautics' propellers and
      * Create Propulsion's thrusters and RCS thrusters, and only the controller block of a
      * multi-block thruster pushes. Parts driven by something have {@code driver}: the name of the
