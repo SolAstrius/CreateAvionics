@@ -45,7 +45,7 @@ if (project.name == "common") {
         compileOnly "net.neoforged:neoforge:$neoforge_version"
         compileOnly group: 'org.spongepowered', name: 'mixin', version: '0.8.5'
         compileOnly group: 'io.github.llamalad7', name: 'mixinextras-common', version: '0.4.1'
-        annotationProcessor group: 'io.github.llamalad7', name: 'mixinextras-common', version: '0.3.5'
+        annotationProcessor group: 'io.github.llamalad7', name: 'mixinextras-common', version: '0.4.1'
 
         compileOnly("dev.simulated_team.simulated:simulated-common-${minecraft_version}:${simulated_version}")
         compileOnly("dev.eriksonn.aeronautics:aeronautics-common-${minecraft_version}:${aeronautics_version}")

@@ -9,6 +9,8 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
+import java.util.Locale;
+
 @Mixin(value = SwivelBearingBlockEntity.class, remap = false)
 public abstract class SwivelBearingBlockEntityMixin extends BlockEntity implements SwivelBearingExt {
 
@@ -20,7 +22,7 @@ public abstract class SwivelBearingBlockEntityMixin extends BlockEntity implemen
 
     @Override
     public String createAvionics$getLockingMode() {
-        return this.lockedDefaultOption.get().name().toLowerCase();
+        return this.lockedDefaultOption.get().name().toLowerCase(Locale.ROOT);
     }
 
     @Override

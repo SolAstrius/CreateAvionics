@@ -1,7 +1,7 @@
 package ink.astrius.create_avionics.api.aero;
 
 import org.joml.Vector3dc;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Override-mode accessors for the gyroscopic propeller bearing. Lets scripts

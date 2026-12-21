@@ -119,7 +119,8 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
      *
      * @return A list of cars, each with {@code prefix} (what its parts' names start with:
      * {@code ship}, its nameplate name, or {@code train_wagon_<n>}), {@code name} if it has a nameplate,
-     * {@code number} (its place from the head, {@code 1} at the front), {@code id}, {@code reversed} if it faces the other way, and {@code joints} if joints on it
+     * {@code number} (its place from the head, {@code 1} at the front), {@code id}, {@code reversed} if it faces
+     * the other way, and {@code joints} if joints on it
      * carry sub-levels of their own (a hinge's arm, a bearing's head): each with {@code prefix}
      * (its parts' names start with it, {@code <car>_hinge_1}), {@code joint} (the joint's block,
      * {@code hinge}), {@code carriedBy} (the prefix of the sub-level the joint is on),

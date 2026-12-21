@@ -22,7 +22,10 @@ public enum Instrument implements StringRepresentable {
     BAROMETER("barometer", "hPa", 950, 1050, box(3, 0, 8, 13, 13, 13)),
     /** Precipitation rate in millimetres per hour. No partial: the water is painted. */
     RAIN_GAUGE("rain_gauge", "mm/h", 0, 10, box(3, 0, 3, 13, 13, 13)),
-    /** Progress through the year, 0..1 (the lunar cycle without seasons). The hand turns clockwise from the start of spring, or from the full moon on the moon dial. */
+    /**
+     * Progress through the year, 0..1 (the lunar cycle without seasons). The hand turns clockwise from
+     * the start of spring, or from the full moon on the moon dial.
+     */
     ALMANAC("almanac", "year", 0, 1, box(2, 0, 7, 14, 16, 15));
 
     public static final Codec<Instrument> CODEC = StringRepresentable.fromEnum(Instrument::values);

@@ -17,7 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -52,7 +52,8 @@ public final class ComposingPeripheral implements IDynamicPeripheral {
     private final Set<String> additionalTypes;
     private final Object target;
 
-    private ComposingPeripheral(final IPeripheral primary, final List<IPeripheral> extras, final List<Entry> entries, final Set<String> additionalTypes, final Object target) {
+    private ComposingPeripheral(final IPeripheral primary, final List<IPeripheral> extras, final List<Entry> entries,
+                                final Set<String> additionalTypes, final Object target) {
         this.primary = primary;
         this.extras = extras;
         this.entries = entries;
@@ -145,7 +146,8 @@ public final class ComposingPeripheral implements IDynamicPeripheral {
     }
 
     @Override
-    public MethodResult callMethod(final IComputerAccess computer, final ILuaContext context, final int method, final IArguments arguments) throws LuaException {
+    public MethodResult callMethod(final IComputerAccess computer, final ILuaContext context, final int method,
+                                   final IArguments arguments) throws LuaException {
         final Entry e = this.entries.get(method);
         return e.method.apply(e.target, context, computer, arguments);
     }

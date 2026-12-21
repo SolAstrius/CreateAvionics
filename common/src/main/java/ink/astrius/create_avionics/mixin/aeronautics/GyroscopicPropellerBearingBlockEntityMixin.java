@@ -10,7 +10,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.DoubleTag;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -69,10 +69,12 @@ public abstract class GyroscopicPropellerBearingBlockEntityMixin implements Gyro
             method = "updateTilt",
             at = @At(
                     value = "INVOKE",
-                    target = "Ldev/eriksonn/aeronautics/content/blocks/propeller/bearing/gyroscopic_propeller_bearing/GyroscopicPropellerBearingBlockEntity;setTilt(Lorg/joml/Vector3d;Lorg/joml/Vector3d;D)V"
+                    target = "Ldev/eriksonn/aeronautics/content/blocks/propeller/bearing/gyroscopic_propeller_bearing/"
+                            + "GyroscopicPropellerBearingBlockEntity;setTilt(Lorg/joml/Vector3d;Lorg/joml/Vector3d;D)V"
             )
     )
-    private void createAvionics$redirectSetTilt(final GyroscopicPropellerBearingBlockEntity self, final Vector3d tilt, final Vector3d target, final double maxStep,
+    private void createAvionics$redirectSetTilt(final GyroscopicPropellerBearingBlockEntity self, final Vector3d tilt,
+                                               final Vector3d target, final double maxStep,
                                                final Vector3d tiltArg, final @Nullable SubLevel subLevel, final double stepScale) {
         final Vector3d manual = this.createAvionics$manualTarget;
         if (manual == null) {
@@ -87,7 +89,8 @@ public abstract class GyroscopicPropellerBearingBlockEntityMixin implements Gyro
     }
 
     @Inject(method = "write", at = @At("TAIL"))
-    private void createAvionics$writeManualTarget(final CompoundTag compound, final HolderLookup.Provider registries, final boolean clientPacket, final CallbackInfo ci) {
+    private void createAvionics$writeManualTarget(final CompoundTag compound, final HolderLookup.Provider registries,
+                                                  final boolean clientPacket, final CallbackInfo ci) {
         final Vector3d t = this.createAvionics$manualTarget;
         if (t == null) {
             return;
@@ -100,7 +103,8 @@ public abstract class GyroscopicPropellerBearingBlockEntityMixin implements Gyro
     }
 
     @Inject(method = "read", at = @At("TAIL"))
-    private void createAvionics$readManualTarget(final CompoundTag compound, final HolderLookup.Provider registries, final boolean clientPacket, final CallbackInfo ci) {
+    private void createAvionics$readManualTarget(final CompoundTag compound, final HolderLookup.Provider registries,
+                                                 final boolean clientPacket, final CallbackInfo ci) {
         if (!compound.contains(createAvionics$NBT_KEY, 9)) {
             this.createAvionics$manualTarget = null;
             return;

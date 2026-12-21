@@ -209,7 +209,8 @@ public abstract class WheelMountBlockEntityMixin implements WheelMountExt {
     }
 
     @Inject(method = "write", at = @At("TAIL"))
-    private void createAvionics$writeOverrides(final CompoundTag tag, final HolderLookup.Provider registries, final boolean clientPacket, final CallbackInfo ci) {
+    private void createAvionics$writeOverrides(final CompoundTag tag, final HolderLookup.Provider registries,
+                                               final boolean clientPacket, final CallbackInfo ci) {
         if (this.createAvionics$steeringOverridden) {
             tag.putInt("CreateAvionicsSteeringOverride", this.createAvionics$steeringOverride);
         }
@@ -219,7 +220,8 @@ public abstract class WheelMountBlockEntityMixin implements WheelMountExt {
     }
 
     @Inject(method = "read", at = @At("TAIL"))
-    private void createAvionics$readOverrides(final CompoundTag tag, final HolderLookup.Provider registries, final boolean clientPacket, final CallbackInfo ci) {
+    private void createAvionics$readOverrides(final CompoundTag tag, final HolderLookup.Provider registries,
+                                              final boolean clientPacket, final CallbackInfo ci) {
         if (tag.contains("CreateAvionicsSteeringOverride", 3)) {
             this.createAvionics$steeringOverride = Mth.clamp(tag.getInt("CreateAvionicsSteeringOverride"), -15, 15);
             this.createAvionics$steeringOverridden = true;

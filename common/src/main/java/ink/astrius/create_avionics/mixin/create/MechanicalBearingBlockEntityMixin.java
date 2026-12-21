@@ -1,15 +1,14 @@
 package ink.astrius.create_avionics.mixin.create;
 
 import com.simibubi.create.compat.computercraft.AbstractComputerBehaviour;
-import com.simibubi.create.compat.computercraft.ComputerCraftProxy;
 import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
 import com.simibubi.create.content.contraptions.ControlledContraptionEntity;
 import com.simibubi.create.content.contraptions.IControlContraption.RotationMode;
 import com.simibubi.create.content.contraptions.bearing.MechanicalBearingBlockEntity;
-import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollOptionBehaviour;
 import ink.astrius.create_avionics.api.create.MechanicalBearingExt;
+import ink.astrius.create_avionics.compat.create.ComputerHooks;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.gen.Accessor;
@@ -58,7 +57,6 @@ public abstract class MechanicalBearingBlockEntityMixin implements MechanicalBea
 
     @Inject(method = "addBehaviours", at = @At("TAIL"))
     private void createAvionics$addComputerBehaviour(final List<BlockEntityBehaviour> behaviours, final CallbackInfo ci) {
-        this.createAvionics$computerBehaviour = ComputerCraftProxy.behaviour((SmartBlockEntity) (Object) this);
-        behaviours.add(this.createAvionics$computerBehaviour);
+        this.createAvionics$computerBehaviour = ComputerHooks.attach(this, behaviours);
     }
 }

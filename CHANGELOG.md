@@ -33,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   worked out how fast a wheel turns.
 - **`wheel_mount.getBrake` reads the redstone brake** when no script has
   overridden it, as documented; it gave the last override instead.
+- **The server forgets who used goggles when they log out.** It kept a small
+  record of every such player until it restarted.
 
 ### Documentation
 

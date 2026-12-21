@@ -19,7 +19,6 @@ import org.joml.Vector3d;
 import org.joml.Vector3dc;
 
 import java.util.Optional;
-import java.util.OptionalDouble;
 
 /**
  * What the instruments measure. Every reading is taken at the block's world position, projected out

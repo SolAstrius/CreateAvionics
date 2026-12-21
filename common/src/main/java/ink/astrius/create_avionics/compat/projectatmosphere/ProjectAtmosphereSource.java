@@ -79,7 +79,8 @@ final class ProjectAtmosphereSource implements AtmosphereSource {
 
     /** Its sea-level pressure, which is zero where it has no forecast. */
     private OptionalDouble pressure(final Level level, final BlockPos world) {
-        if (!(level instanceof final ServerLevel server) || !(Reflect.callStatic(SAMPLING, "getPressureHpa", server, world) instanceof final Float p) || p <= 0) {
+        if (!(level instanceof final ServerLevel server)
+                || !(Reflect.callStatic(SAMPLING, "getPressureHpa", server, world) instanceof final Float p) || p <= 0) {
             return OptionalDouble.empty();
         }
         return OptionalDouble.of(p);

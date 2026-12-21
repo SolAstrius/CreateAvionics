@@ -1,20 +1,11 @@
 package ink.astrius.create_avionics.compat.create.peripherals;
 
 import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
-import com.simibubi.create.content.contraptions.AssemblyException;
-import com.simibubi.create.content.contraptions.IControlContraption.MovementMode;
 import com.simibubi.create.content.contraptions.pulley.PulleyBlockEntity;
-import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollOptionBehaviour;
 import com.simibubi.create.infrastructure.config.AllConfigs;
-import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
-import ink.astrius.create_avionics.api.create.LinearActuatorExt;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.List;
-import java.util.Locale;
 
 /**
  * A rope pulley. Vertical contraption movement: the platform descends as the
@@ -31,7 +22,7 @@ import java.util.Locale;
  *
  * @cc.module Create_RopePulley
  */
-public class RopePulleyPeripheral extends KineticPeripheral<PulleyBlockEntity> implements ContraptionSurface {
+public class RopePulleyPeripheral extends FreeActuatorPeripheral<PulleyBlockEntity> {
 
     public RopePulleyPeripheral(final PulleyBlockEntity blockEntity) {
         super(blockEntity);
@@ -43,52 +34,7 @@ public class RopePulleyPeripheral extends KineticPeripheral<PulleyBlockEntity> i
         return "Create_RopePulley";
     }
 
-    // --- Assembly ---
-
-    /**
-     * Check whether the pulley has assembled a contraption (is running).
-     *
-     * @return True if running.
-     */
-    @LuaFunction
-    public final boolean isAssembled() {
-        return this.blockEntity.running;
-    }
-
-    /**
-     * Assemble the pulley's contraption. Equivalent to a player right-clicking
-     * the pulley with an empty hand. No-op if already assembled.
-     */
-    @LuaFunction(mainThread = true)
-    public final void assemble() {
-        if (!this.blockEntity.running) {
-            this.blockEntity.assembleNextTick = true;
-        }
-    }
-
-    /**
-     * Disassemble the pulley's contraption. Restores rope blocks and the
-     * magnet block beneath the rope chain.
-     */
-    @LuaFunction(mainThread = true)
-    public final void disassemble() {
-        if (this.blockEntity.running) {
-            this.blockEntity.disassemble();
-        }
-    }
-
     // --- State ---
-
-    /**
-     * Get the rope's current extension distance, in blocks. 0 = retracted
-     * (platform at the pulley's level); positive = extended downward.
-     *
-     * @return The current offset in blocks.
-     */
-    @LuaFunction
-    public final double getOffset() {
-        return this.blockEntity.getInterpolatedOffset(1.0f);
-    }
 
     /**
      * Get the maximum extension this pulley can reach, in blocks. Bounded by
@@ -99,34 +45,7 @@ public class RopePulleyPeripheral extends KineticPeripheral<PulleyBlockEntity> i
      */
     @LuaFunction
     public final int getMaxLength() {
-        if (this.blockEntity.getLevel() == null) return 0;
-        final int worldY = this.blockEntity.getBlockPos().getY();
-        final int minY = this.blockEntity.getLevel().getMinBuildHeight();
-        return Math.max(0, Math.min(AllConfigs.server().kinetics.maxRopeLength.get(), (worldY - 1) - minY));
-    }
-
-    /**
-     * Get the pulley's current movement speed (blocks per tick). Positive
-     * means extending (descending), negative means retracting (ascending),
-     * 0 when stopped.
-     *
-     * @return The movement speed.
-     */
-    @LuaFunction
-    public final double getMovementSpeed() {
-        return this.blockEntity.getMovementSpeed();
-    }
-
-    /**
-     * Get the pulley's current motion vector, always vertical in
-     * the ship's own axes if it is on a ship (the world's if not).
-     *
-     * @return A three-element list {x, y, z} in blocks/tick.
-     */
-    @LuaFunction
-    public final List<Double> getMotionVector() {
-        final Vec3 v = this.blockEntity.getMotionVector();
-        return List.of(v.x(), v.y(), v.z());
+        return maxLength(this.blockEntity);
     }
 
     /**
@@ -139,45 +58,6 @@ public class RopePulleyPeripheral extends KineticPeripheral<PulleyBlockEntity> i
     @LuaFunction
     public final int getCurrentY() {
         return this.blockEntity.getCurrentValue();
-    }
-
-    // --- Movement mode (scriptable scroll-option) ---
-
-    /**
-     * Get the pulley's movement mode — what happens to the platform's blocks
-     * when motion stops.
-     * <p>
-     * One of:
-     * <ul>
-     *   <li>{@code move_place} — place blocks back on stop</li>
-     *   <li>{@code move_place_returned} — place blocks back only when stopped
-     *       at the starting offset</li>
-     *   <li>{@code move_never_place} — never place blocks back (platform
-     *       stays as an entity)</li>
-     * </ul>
-     *
-     * @return The mode string.
-     */
-    @LuaFunction
-    public final String getMovementMode() {
-        return this.movementMode().get().name().toLowerCase(Locale.ROOT);
-    }
-
-    /**
-     * Set the pulley's movement mode. Matches the in-game scroll option.
-     *
-     * @param mode {@code move_place}, {@code move_place_returned}, or
-     *             {@code move_never_place}.
-     */
-    @LuaFunction(mainThread = true)
-    public final void setMovementMode(final String mode) throws LuaException {
-        final MovementMode parsed;
-        try {
-            parsed = MovementMode.valueOf(mode.toUpperCase(Locale.ROOT));
-        } catch (final IllegalArgumentException e) {
-            throw new LuaException("expected one of 'move_place', 'move_place_returned', 'move_never_place'");
-        }
-        this.movementMode().setValue(parsed.ordinal());
     }
 
     // --- Mirroring ---
@@ -211,19 +91,6 @@ public class RopePulleyPeripheral extends KineticPeripheral<PulleyBlockEntity> i
     // --- Errors ---
 
     /**
-     * Get the last assembly error message, or nil if the last attempt
-     * succeeded or no attempt has been made.
-     *
-     * @return The error message, or nil.
-     */
-    @LuaFunction
-    public final String getLastAssemblyError() {
-        final AssemblyException e = this.blockEntity.getLastAssemblyException();
-        if (e == null || e.component == null) return null;
-        return e.component.getString();
-    }
-
-    /**
      * The assembled contraption, or nil while retracted/extended and idle —
      * see {@link ContraptionSurface}. For a mirror child this is the same
      * entity {@link #getMirrorParentId} points at, via
@@ -234,8 +101,10 @@ public class RopePulleyPeripheral extends KineticPeripheral<PulleyBlockEntity> i
         return this.blockEntity.getAttachedContraption();
     }
 
-    private ScrollOptionBehaviour<MovementMode> movementMode() {
-        return ((LinearActuatorExt) this.blockEntity).createAvionics$movementMode();
+    /** How far any pulley, elevator or not, can lower its rope: the config's limit or the world's bottom. */
+    static int maxLength(final PulleyBlockEntity pulley) {
+        if (pulley.getLevel() == null) return 0;
+        final int below = pulley.getBlockPos().getY() - 1 - pulley.getLevel().getMinBuildHeight();
+        return Math.max(0, Math.min(AllConfigs.server().kinetics.maxRopeLength.get(), below));
     }
-
 }

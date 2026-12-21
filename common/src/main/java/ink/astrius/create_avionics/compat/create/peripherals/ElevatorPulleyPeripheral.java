@@ -1,14 +1,10 @@
 package ink.astrius.create_avionics.compat.create.peripherals;
 
-import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
-import com.simibubi.create.content.contraptions.AssemblyException;
 import com.simibubi.create.content.contraptions.elevator.ElevatorColumn;
-import com.simibubi.create.content.contraptions.elevator.ElevatorColumn.ColumnCoords;
 import com.simibubi.create.content.contraptions.elevator.ElevatorContactBlock;
 import com.simibubi.create.content.contraptions.elevator.ElevatorContactBlockEntity;
 import com.simibubi.create.content.contraptions.elevator.ElevatorContraption;
 import com.simibubi.create.content.contraptions.elevator.ElevatorPulleyBlockEntity;
-import com.simibubi.create.infrastructure.config.AllConfigs;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import net.createmod.catnip.data.Couple;
@@ -18,6 +14,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -44,7 +41,7 @@ import java.util.Map;
  *
  * @cc.module Create_ElevatorPulley
  */
-public class ElevatorPulleyPeripheral extends KineticPeripheral<ElevatorPulleyBlockEntity> implements ContraptionSurface {
+public class ElevatorPulleyPeripheral extends LinearActuatorPeripheral<ElevatorPulleyBlockEntity> {
 
     public ElevatorPulleyPeripheral(final ElevatorPulleyBlockEntity blockEntity) {
         super(blockEntity);
@@ -56,51 +53,7 @@ public class ElevatorPulleyPeripheral extends KineticPeripheral<ElevatorPulleyBl
         return "Create_ElevatorPulley";
     }
 
-    // --- Assembly ---
-
-    /**
-     * Check whether the pulley has assembled a cabin.
-     *
-     * @return True if running.
-     */
-    @LuaFunction
-    public final boolean isAssembled() {
-        return this.blockEntity.running;
-    }
-
-    /**
-     * Assemble the pulley's cabin. Equivalent to a player right-clicking the
-     * pulley with an empty hand while it's stopped. No-op if already assembled.
-     */
-    @LuaFunction(mainThread = true)
-    public final void assemble() {
-        if (!this.blockEntity.running) {
-            this.blockEntity.assembleNextTick = true;
-        }
-    }
-
-    /**
-     * Disassemble the pulley's cabin.
-     */
-    @LuaFunction(mainThread = true)
-    public final void disassemble() {
-        if (this.blockEntity.running) {
-            this.blockEntity.disassemble();
-        }
-    }
-
     // --- Cabin motion ---
-
-    /**
-     * Get the cable's current extension distance, in blocks. 0 = cabin at the
-     * pulley's level; positive = extended downward.
-     *
-     * @return The current offset in blocks.
-     */
-    @LuaFunction
-    public final double getOffset() {
-        return this.blockEntity.getInterpolatedOffset(1.0f);
-    }
 
     /**
      * Get the maximum extension this pulley can reach, in blocks.
@@ -109,10 +62,7 @@ public class ElevatorPulleyPeripheral extends KineticPeripheral<ElevatorPulleyBl
      */
     @LuaFunction
     public final int getMaxLength() {
-        if (this.blockEntity.getLevel() == null) return 0;
-        final int worldY = this.blockEntity.getBlockPos().getY();
-        final int minY = this.blockEntity.getLevel().getMinBuildHeight();
-        return Math.max(0, Math.min(AllConfigs.server().kinetics.maxRopeLength.get(), (worldY - 1) - minY));
+        return RopePulleyPeripheral.maxLength(this.blockEntity);
     }
 
     /**
@@ -123,17 +73,6 @@ public class ElevatorPulleyPeripheral extends KineticPeripheral<ElevatorPulleyBl
     @LuaFunction
     public final int getCurrentY() {
         return this.blockEntity.getCurrentValue();
-    }
-
-    /**
-     * Get the cabin's current movement speed in blocks per tick. Signed:
-     * positive descending, negative ascending, 0 stopped.
-     *
-     * @return The movement speed.
-     */
-    @LuaFunction
-    public final double getMovementSpeed() {
-        return this.blockEntity.getMovementSpeed();
     }
 
     /**
@@ -188,11 +127,7 @@ public class ElevatorPulleyPeripheral extends KineticPeripheral<ElevatorPulleyBl
      */
     @LuaFunction(mainThread = true)
     public final List<Map<String, Object>> getFloors() {
-        final ElevatorContraption ec = this.contraption();
-        if (ec == null) return null;
-        final Level level = this.blockEntity.getLevel();
-        if (level == null) return null;
-        final ElevatorColumn column = ElevatorColumn.get(level, ec.getGlobalColumn());
+        final ElevatorColumn column = this.column();
         if (column == null) return null;
 
         final List<IntAttached<Couple<String>>> raw = column.compileNamesList();
@@ -249,12 +184,9 @@ public class ElevatorPulleyPeripheral extends KineticPeripheral<ElevatorPulleyBl
      */
     @LuaFunction(mainThread = true)
     public final List<Map<String, Object>> getColumnContacts() {
-        final ElevatorContraption ec = this.contraption();
-        if (ec == null) return null;
-        final Level level = this.blockEntity.getLevel();
-        if (level == null) return null;
-        final ElevatorColumn column = ElevatorColumn.get(level, ec.getGlobalColumn());
+        final ElevatorColumn column = this.column();
         if (column == null) return null;
+        final Level level = this.blockEntity.getLevel();
 
         final List<Map<String, Object>> out = new ArrayList<>();
         for (final BlockPos pos : column.getContacts()) {
@@ -303,14 +235,8 @@ public class ElevatorPulleyPeripheral extends KineticPeripheral<ElevatorPulleyBl
      */
     @LuaFunction(mainThread = true)
     public final void setTargetY(final int y) throws LuaException {
+        final ElevatorColumn column = this.requireColumn();
         final ElevatorContraption ec = this.contraption();
-        if (ec == null) throw new LuaException("elevator pulley is not assembled");
-        final Level level = this.blockEntity.getLevel();
-        if (level == null) throw new LuaException("level not loaded");
-
-        final ColumnCoords coords = ec.getGlobalColumn();
-        final ElevatorColumn column = ElevatorColumn.get(level, coords);
-        if (column == null) throw new LuaException("column not found");
 
         if (ec.isTargetUnreachable(y)) throw new LuaException("Y=" + y + " is out of cable reach");
         column.target(y);
@@ -326,14 +252,9 @@ public class ElevatorPulleyPeripheral extends KineticPeripheral<ElevatorPulleyBl
      */
     @LuaFunction(mainThread = true)
     public final void setTargetFloor(final int y) throws LuaException {
+        final ElevatorColumn column = this.requireColumn();
         final ElevatorContraption ec = this.contraption();
-        if (ec == null) throw new LuaException("elevator pulley is not assembled");
         final Level level = this.blockEntity.getLevel();
-        if (level == null) throw new LuaException("level not loaded");
-
-        final ColumnCoords coords = ec.getGlobalColumn();
-        final ElevatorColumn column = ElevatorColumn.get(level, coords);
-        if (column == null) throw new LuaException("column not found");
 
         final boolean exists = column.getContacts().stream().anyMatch(p -> p.getY() == y);
         if (!exists) throw new LuaException("no floor contact at Y=" + y);
@@ -347,32 +268,27 @@ public class ElevatorPulleyPeripheral extends KineticPeripheral<ElevatorPulleyBl
         ecb.callToContactAndUpdate(column, contactState, level, contactPos, false);
     }
 
-    // --- Errors ---
-
-    /**
-     * Get the last assembly error message, or nil if the last attempt
-     * succeeded or no attempt has been made.
-     *
-     * @return The error message, or nil.
-     */
-    @LuaFunction
-    public final String getLastAssemblyError() {
-        final AssemblyException e = this.blockEntity.getLastAssemblyException();
-        if (e == null || e.component == null) return null;
-        return e.component.getString();
-    }
-
     // --- Helpers ---
-
-    /** The assembled cabin, or nil while parked — see {@link ContraptionSurface}. */
-    @Override
-    public AbstractContraptionEntity contraptionEntity() {
-        return this.blockEntity.movedContraption;
-    }
 
     private ElevatorContraption contraption() {
         if (this.blockEntity.movedContraption == null) return null;
         if (!(this.blockEntity.movedContraption.getContraption() instanceof final ElevatorContraption ec)) return null;
         return ec;
+    }
+
+    /** The column this cabin runs in, or null when unassembled or unavailable. Server thread only. */
+    private @Nullable ElevatorColumn column() {
+        final ElevatorContraption ec = this.contraption();
+        final Level level = this.blockEntity.getLevel();
+        return ec == null || level == null ? null : ElevatorColumn.get(level, ec.getGlobalColumn());
+    }
+
+    /** {@link #column}, or an error saying what is missing. */
+    private ElevatorColumn requireColumn() throws LuaException {
+        if (this.contraption() == null) throw new LuaException("elevator pulley is not assembled");
+        if (this.blockEntity.getLevel() == null) throw new LuaException("level not loaded");
+        final ElevatorColumn column = this.column();
+        if (column == null) throw new LuaException("column not found");
+        return column;
     }
 }

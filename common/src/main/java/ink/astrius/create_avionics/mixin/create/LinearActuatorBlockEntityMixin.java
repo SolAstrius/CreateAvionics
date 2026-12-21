@@ -1,16 +1,15 @@
 package ink.astrius.create_avionics.mixin.create;
 
 import com.simibubi.create.compat.computercraft.AbstractComputerBehaviour;
-import com.simibubi.create.compat.computercraft.ComputerCraftProxy;
 import com.simibubi.create.content.contraptions.IControlContraption.MovementMode;
 import com.simibubi.create.content.contraptions.piston.LinearActuatorBlockEntity;
 import com.simibubi.create.content.contraptions.elevator.ElevatorPulleyBlockEntity;
 import com.simibubi.create.content.contraptions.piston.MechanicalPistonBlockEntity;
 import com.simibubi.create.content.contraptions.pulley.PulleyBlockEntity;
-import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollOptionBehaviour;
 import ink.astrius.create_avionics.api.create.LinearActuatorExt;
+import ink.astrius.create_avionics.compat.create.ComputerHooks;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.gen.Accessor;
@@ -53,8 +52,7 @@ public abstract class LinearActuatorBlockEntityMixin implements LinearActuatorEx
     @Inject(method = "addBehaviours", at = @At("TAIL"))
     private void createAvionics$addComputerBehaviour(final List<BlockEntityBehaviour> behaviours, final CallbackInfo ci) {
         if (this.createAvionics$shouldAttachPeripheral()) {
-            this.createAvionics$computerBehaviour = ComputerCraftProxy.behaviour((SmartBlockEntity) (Object) this);
-            behaviours.add(this.createAvionics$computerBehaviour);
+            this.createAvionics$computerBehaviour = ComputerHooks.attach(this, behaviours);
         }
     }
 
@@ -62,7 +60,6 @@ public abstract class LinearActuatorBlockEntityMixin implements LinearActuatorEx
     private boolean createAvionics$shouldAttachPeripheral() {
         if ((Object) this instanceof MechanicalPistonBlockEntity) return true;
         // Rope pulleys, excluding the target-driven elevator subclass.
-        if ((Object) this instanceof PulleyBlockEntity && !((Object) this instanceof ElevatorPulleyBlockEntity)) return true;
-        return false;
+        return (Object) this instanceof PulleyBlockEntity && !((Object) this instanceof ElevatorPulleyBlockEntity);
     }
 }

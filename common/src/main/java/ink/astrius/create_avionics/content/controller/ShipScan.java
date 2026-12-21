@@ -65,19 +65,25 @@ public final class ShipScan {
         return Sable.HELPER.getContaining(blockEntity);
     }
 
+    /** Every block entity in the ship's loaded chunks, in no particular order. */
+    static List<BlockEntity> blockEntities(final SubLevel ship) {
+        final List<BlockEntity> all = new ArrayList<>();
+        for (final PlotChunkHolder holder : ship.getPlot().getLoadedChunks()) {
+            final LevelChunk chunk = holder.getChunk();
+            if (chunk != null) {
+                all.addAll(chunk.getBlockEntities().values());
+            }
+        }
+        return all;
+    }
+
     /** Every Create Simurail coupler on the ship, by position. */
     static List<Couplers.Coupler> couplers(final SubLevel ship) {
         final List<Couplers.Coupler> found = new ArrayList<>();
-        for (final PlotChunkHolder holder : ship.getPlot().getLoadedChunks()) {
-            final LevelChunk chunk = holder.getChunk();
-            if (chunk == null) {
-                continue;
-            }
-            for (final BlockEntity be : chunk.getBlockEntities().values()) {
-                final Couplers.Coupler coupler = Couplers.read(be);
-                if (coupler != null) {
-                    found.add(coupler);
-                }
+        for (final BlockEntity be : blockEntities(ship)) {
+            final Couplers.Coupler coupler = Couplers.read(be);
+            if (coupler != null) {
+                found.add(coupler);
             }
         }
         found.sort((a, b) -> Long.compare(a.pos().asLong(), b.pos().asLong()));
@@ -104,15 +110,9 @@ public final class ShipScan {
                 continue;
             }
             final List<BlockEntity> joints = new ArrayList<>();
-            for (final PlotChunkHolder holder : on.getPlot().getLoadedChunks()) {
-                final LevelChunk chunk = holder.getChunk();
-                if (chunk == null) {
-                    continue;
-                }
-                for (final BlockEntity be : chunk.getBlockEntities().values()) {
-                    if (be instanceof BlockEntitySubLevelActor && be.getBlockState().is(ShipBridge.JOINTS)) {
-                        joints.add(be);
-                    }
+            for (final BlockEntity be : blockEntities(on)) {
+                if (be instanceof BlockEntitySubLevelActor && be.getBlockState().is(ShipBridge.JOINTS)) {
+                    joints.add(be);
                 }
             }
             joints.sort((a, b) -> Long.compare(a.getBlockPos().asLong(), b.getBlockPos().asLong()));
@@ -144,16 +144,10 @@ public final class ShipScan {
     /** Every peripheral on the ship, in a stable order (by position). */
     public static List<Found> scan(final Level level, final SubLevel ship) {
         final List<Found> found = new ArrayList<>();
-        for (final PlotChunkHolder holder : ship.getPlot().getLoadedChunks()) {
-            final LevelChunk chunk = holder.getChunk();
-            if (chunk == null) {
-                continue;
-            }
-            for (final BlockEntity be : chunk.getBlockEntities().values()) {
-                final IPeripheral peripheral = lookup.apply(level, be.getBlockPos());
-                if (peripheral != null) {
-                    found.add(new Found(be.getBlockPos().immutable(), be, peripheral, ship.getUniqueId()));
-                }
+        for (final BlockEntity be : blockEntities(ship)) {
+            final IPeripheral peripheral = lookup.apply(level, be.getBlockPos());
+            if (peripheral != null) {
+                found.add(new Found(be.getBlockPos().immutable(), be, peripheral, ship.getUniqueId()));
             }
         }
         found.sort((a, b) -> Long.compare(a.pos().asLong(), b.pos().asLong()));

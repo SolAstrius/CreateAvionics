@@ -4,7 +4,6 @@ import dan200.computercraft.api.peripheral.IComputerAccess;
 import dev.simulated_team.simulated.content.blocks.redstone.linked_typewriter.LinkedTypewriterBlockEntity;
 import ink.astrius.create_avionics.api.simulated.LinkedTypewriterExt;
 
-import java.util.List;
 
 /**
  * A typewriter that forwards keypresses to attached computers and exposes

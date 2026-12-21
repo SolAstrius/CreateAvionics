@@ -1,11 +1,10 @@
 package ink.astrius.create_avionics.mixin.create;
 
 import com.simibubi.create.compat.computercraft.AbstractComputerBehaviour;
-import com.simibubi.create.compat.computercraft.ComputerCraftProxy;
 import com.simibubi.create.content.contraptions.elevator.ElevatorPulleyBlockEntity;
-import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import ink.astrius.create_avionics.api.create.ElevatorPulleyExt;
+import ink.astrius.create_avionics.compat.create.ComputerHooks;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -32,7 +31,6 @@ public abstract class ElevatorPulleyBlockEntityMixin implements ElevatorPulleyEx
 
     @Inject(method = "addBehaviours", at = @At("TAIL"))
     private void createAvionics$addComputerBehaviour(final List<BlockEntityBehaviour> behaviours, final CallbackInfo ci) {
-        this.createAvionics$computerBehaviour = ComputerCraftProxy.behaviour((SmartBlockEntity) (Object) this);
-        behaviours.add(this.createAvionics$computerBehaviour);
+        this.createAvionics$computerBehaviour = ComputerHooks.attach(this, behaviours);
     }
 }

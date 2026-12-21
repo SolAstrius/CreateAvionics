@@ -1,12 +1,12 @@
 package ink.astrius.create_avionics.mixin.create;
 
 import com.simibubi.create.compat.computercraft.AbstractComputerBehaviour;
-import com.simibubi.create.compat.computercraft.ComputerCraftProxy;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.content.kinetics.gantry.GantryShaftBlockEntity;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import ink.astrius.create_avionics.api.create.GantryShaftExt;
+import ink.astrius.create_avionics.compat.create.ComputerHooks;
 import ink.astrius.create_avionics.compat.create.peripherals.GantryShaftPeripheral;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
@@ -38,8 +38,7 @@ public abstract class KineticBlockEntityComputerHookMixin implements GantryShaft
     @Inject(method = "addBehaviours", at = @At("TAIL"))
     private void createAvionics$addComputerBehaviour(final List<BlockEntityBehaviour> behaviours, final CallbackInfo ci) {
         if (this.createAvionics$shouldAttachPeripheral()) {
-            this.createAvionics$computerBehaviour = ComputerCraftProxy.behaviour((SmartBlockEntity) (Object) this);
-            behaviours.add(this.createAvionics$computerBehaviour);
+            this.createAvionics$computerBehaviour = ComputerHooks.attach(this, behaviours);
         }
     }
 

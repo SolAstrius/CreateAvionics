@@ -49,11 +49,12 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
 import java.util.Optional;
 
 @Mod(CreateAvionics.MOD_ID)
@@ -93,6 +94,7 @@ public class CreateAvionicsNeoForge {
         bus.addListener(CreateAvionicsNeoForge::registerCapabilities);
         bus.addListener(CreateAvionicsNeoForge::registerPayloads);
         GoggleNames.sender = PacketDistributor::sendToServer;
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, event -> GOGGLE_ASKED.remove(event.getEntity().getUUID()));
     }
 
     /**

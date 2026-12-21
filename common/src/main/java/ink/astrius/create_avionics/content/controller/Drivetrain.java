@@ -4,7 +4,6 @@ import com.simibubi.create.content.kinetics.base.IRotate;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.SubLevel;
-import dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder;
 import ink.astrius.create_avionics.compat.Reflect;
 import ink.astrius.create_avionics.compat.create.peripherals.KineticReadback;
 import net.minecraft.core.BlockPos;
@@ -13,7 +12,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.LevelChunk;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -50,15 +48,9 @@ final class Drivetrain {
                 continue;
             }
             final List<KineticBlockEntity> found = new ArrayList<>();
-            for (final PlotChunkHolder holder : on.getPlot().getLoadedChunks()) {
-                final LevelChunk chunk = holder.getChunk();
-                if (chunk == null) {
-                    continue;
-                }
-                for (final BlockEntity be : chunk.getBlockEntities().values()) {
-                    if (be instanceof final KineticBlockEntity kinetic && !kinetic.isRemoved()) {
-                        found.add(kinetic);
-                    }
+            for (final BlockEntity be : ShipScan.blockEntities(on)) {
+                if (be instanceof final KineticBlockEntity kinetic && !kinetic.isRemoved()) {
+                    found.add(kinetic);
                 }
             }
             found.sort((a, b) -> Long.compare(a.getBlockPos().asLong(), b.getBlockPos().asLong()));
