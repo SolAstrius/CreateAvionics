@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-22
+
+### Added
+
+- **Ecliptic Seasons on the instruments.** The almanac follows its seasons and
+  has `getSolarTerm()` for the year's 24 solar terms (`"grain_rain"`); where its
+  weather is regional, the rain gauge, hygrometer and barometer read the region
+  they stand in.
+- **Item tooltips** in Create's style: hold Shift on an instrument, the radar or
+  the avionics controller for what it does.
+- **Simplified Chinese translation**, and tooltips in English, Chinese and
+  Russian.
+
+### Changed
+
+Some values that were wrong are now right, so check scripts that made up for them:
+
+- `parts{}`: `thrust[].push` is reversed for propellers and Gadgets & Gizmos'
+  thrusters.
+- `gyroscopic_propeller_bearing.setManualTarget` takes a world direction, not
+  one in the ship's axes.
+- `Create_ElevatorPulley.getCurrentY` is the cabin's contact, not the end of the
+  cable.
+
 ### Fixed
 
 - **Ship peripheral names survive taking the ship apart.** Sable puts every
@@ -26,6 +50,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ways, but Gadgets & Gizmos' thrusters now match the opposite side.
 - **Smart propellers have `thrust` in `parts`.** They were left out, having no
   facing.
+- **The barometer and bad weather.** Rain and thunder lower it under a roof and
+  in dry biomes too, and no longer twice when another mod (FlyHigher, a climate
+  simulation) already changes the air pressure.
+- **A ship's own roof shelters its rain gauge**, whatever way up the ship is.
 - **`gyroscopic_propeller_bearing.setManualTarget` takes a world direction**, as
   documented. It was used in the ship's own axes, so the target turned with the
   ship.
@@ -757,7 +785,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [the ship bridge]: https://solastrius.github.io/CreateAvionics/guide/ship_bridge.html
 [the instruments]: https://solastrius.github.io/CreateAvionics/guide/instruments.html
 
-[Unreleased]: https://github.com/SolAstrius/CreateAvionics/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/SolAstrius/CreateAvionics/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/SolAstrius/CreateAvionics/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/SolAstrius/CreateAvionics/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/SolAstrius/CreateAvionics/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/SolAstrius/CreateAvionics/compare/v0.5.2...v0.6.0
