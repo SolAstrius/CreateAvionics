@@ -60,6 +60,9 @@ public class PropellerPeripheral<T extends BasePropellerBlockEntity> extends Sim
      * Direction-independent thrust (config-driven × current speed). Sign
      * tracks the kinetic input. This is the raw, unscaled thrust; the in-game
      * goggle tooltip shows {@code thrust × airflow-scaling × air-pressure}.
+     * <p>
+     * Positive blows air towards {@link #getAxis} and pushes the ship the opposite way; negative
+     * the reverse.
      *
      * @return The thrust in pixel-Newtons (pN), Sable's force unit.
      */

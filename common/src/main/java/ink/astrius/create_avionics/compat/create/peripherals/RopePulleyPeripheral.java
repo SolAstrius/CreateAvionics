@@ -118,7 +118,8 @@ public class RopePulleyPeripheral extends KineticPeripheral<PulleyBlockEntity> i
     }
 
     /**
-     * Get the pulley's current motion vector in world frame (always vertical).
+     * Get the pulley's current motion vector, always vertical in
+     * the ship's own axes if it is on a ship (the world's if not).
      *
      * @return A three-element list {x, y, z} in blocks/tick.
      */

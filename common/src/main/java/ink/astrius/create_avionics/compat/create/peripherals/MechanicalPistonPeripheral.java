@@ -23,9 +23,12 @@ import java.util.Locale;
  * scroll option — plus read-only state visible through goggles or block
  * state.
  *
- * <p>Like the bearing, the piston is driven by kinetic input: positive
- * rotation extends, negative retracts, zero stops. There's no setpoint
- * either in vanilla or here. To program timed extensions, drive the piston
+ * <p>Like the bearing, the piston is driven by kinetic input: its sign says
+ * whether the piston extends or retracts, and zero stops it. Which sign
+ * extends depends on the way the piston faces: positive {@code getSpeed()}
+ * extends one facing west, south or down, negative one facing east, north or
+ * up. {@link #getMovementSpeed} is positive when extending whichever way it
+ * faces. There's no setpoint either in vanilla or here. To program timed extensions, drive the piston
  * via a {@code Create_SequencedGearshift} upstream and use its
  * {@code move()} / {@code setInstructions()}.</p>
  *
@@ -105,7 +108,8 @@ public class MechanicalPistonPeripheral extends KineticPeripheral<MechanicalPist
     }
 
     /**
-     * Get the piston's current motion vector in world frame.
+     * Get the piston's current motion vector, in the ship's own axes if it is on
+     * a ship (the world's if not).
      * Magnitude equals {@link #getMovementSpeed}; direction is the piston's
      * facing axis (positive direction when extending).
      *

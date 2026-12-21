@@ -18,6 +18,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   whether the ship lands in a new plot or is put down turned. A controller on
   the ground keeps its names until the ship is assembled again. Saves from
   earlier versions load as before and switch over on the next save.
+- **`parts` had propellers and Gadgets & Gizmos' thruster pushing the wrong
+  way.** `thrust[].push` gave the side they blow towards; it is now the side
+  they push the ship to, for a propeller while its `getThrust` is positive.
+  Scripts that swapped the sides themselves need to stop.
+  `parts{push = …}` finds the same propellers as before, since they push both
+  ways, but Gadgets & Gizmos' thrusters now match the opposite side.
+- **Smart propellers have `thrust` in `parts`.** They were left out, having no
+  facing.
+- **`gyroscopic_propeller_bearing.setManualTarget` takes a world direction**, as
+  documented. It was used in the ship's own axes, so the target turned with the
+  ship.
+- **`wheel_mount.getAngularVelocity` works.** It was always 0, as only the client
+  worked out how fast a wheel turns.
+- **`wheel_mount.getBrake` reads the redstone brake** when no script has
+  overridden it, as documented; it gave the last override instead.
+
+### Documentation
+
+- `gimbal_sensor.getAngularRates`: the roll rate has the opposite sign to the
+  change of `getAngles`' roll, not the same one; damp roll with `-wz`.
+- `navigation_table.getHeading`: 90 is east, the reverse of player yaw.
+- `propeller_bearing.getThrustVector` is the way the air goes, not the ship.
+- `Create_MechanicalPiston`: which rotation extends it depends on the way it
+  faces; motion vectors are in the ship's own axes.
 
 ## [0.8.0] - 2026-12-20
 

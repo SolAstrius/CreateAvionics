@@ -17,7 +17,7 @@ public enum Channel implements StringRepresentable {
     PITCH("deg"),
     /** Bank from the gimbal sensor, degrees, relative to the controller's facing. */
     ROLL("deg"),
-    /** Where the nose points, from the navigation table, degrees (0 = south, like player yaw). */
+    /** Where the nose points, from the navigation table, degrees (0 = south, 90 = east; player yaw negated). */
     HEADING("deg"),
     /** Speed along the controller's facing, from a velocity sensor on that axis, m/s. */
     AIRSPEED_FORWARD("m/s"),

@@ -55,7 +55,9 @@ public class PropellerBearingPeripheral<T extends PropellerBearingBlockEntity> e
     }
 
     /**
-     * Get the bearing's thrust direction vector.
+     * Get the axis the bearing's thrust acts along, in the ship's own axes: the way the propeller
+     * blows air while {@link #getThrust} is positive. The ship is pushed the opposite way, and
+     * along this vector while the thrust is negative.
      *
      * @return A three-element list {x, y, z}.
      */
@@ -136,6 +138,9 @@ public class PropellerBearingPeripheral<T extends PropellerBearingBlockEntity> e
      * Computed as {@code totalSailPower^1.5 × directionIndependentSpeed × configThrust}.
      * This is the raw thrust; the goggle tooltip shows it scaled by airflow
      * scaling and air pressure.
+     * <p>
+     * Positive blows air along {@link #getThrustVector} and pushes the ship the opposite way;
+     * negative the reverse.
      *
      * @return The thrust in pixel-Newtons (pN), Sable's force unit.
      */

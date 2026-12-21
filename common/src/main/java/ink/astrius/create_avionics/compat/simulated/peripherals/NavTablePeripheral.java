@@ -341,7 +341,8 @@ public class NavTablePeripheral extends dev.simulated_team.simulated.compat.comp
     /**
      * Get the host sub-level's heading in degrees.
      * Heading: ship's +Z axis rotated into world frame, yaw measured as atan2(x, z).
-     * 0° = facing world +Z (Minecraft south), matches player-yaw convention.
+     * 0° = facing world +Z (Minecraft south), 90° = east, ±180° = north, -90° = west. Player yaw
+     * has the same zero but turns the other way (east is -90°): negate this to compare them.
      *
      * @return The heading in degrees.
      */

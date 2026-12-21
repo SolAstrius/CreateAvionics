@@ -36,7 +36,8 @@ public class GimbalSensorPeripheral extends dev.simulated_team.simulated.compat.
      * Both are derived from where world-down points in the body frame:
      * <ul>
      *   <li>{@code xAngle} — rotation about body-X (pitch). 0° = body-Y aligned with world-up.</li>
-     *   <li>{@code zAngle} — rotation about body-Z (roll). 0° = body-Y aligned with world-up.</li>
+     *   <li>{@code zAngle} — rotation about body-Z (roll), positive with the body +X side down,
+     *       which is a negative right-hand rotation. 0° = body-Y aligned with world-up.</li>
      * </ul>
      * Yaw is not measurable from gravity alone and is not reported here; use
      * {@code navigation_table.getHeading()} for yaw.
@@ -72,10 +73,14 @@ public class GimbalSensorPeripheral extends dev.simulated_team.simulated.compat.
     /**
      * Get the contraption's angular velocity in body frame.
      * Components are rotation rates about each body axis:
-     * {@code wx} = pitch rate (about body-X, matches the sign of {@link #getAngles}'s
-     * pitch derivative); {@code wy} = yaw rate (about body-Y); {@code wz} =
-     * roll rate (about body-Z, matches the sign of {@link #getAngles}'s roll
-     * derivative). From Sable's rigid-body engine.
+     * {@code wx} = pitch rate (about body-X), {@code wy} = yaw rate (about body-Y),
+     * {@code wz} = roll rate (about body-Z), each positive by the right-hand rule. From
+     * Sable's rigid-body engine.
+     * <p>
+     * <b>Signs against {@link #getAngles}:</b> {@code wx} has the sign of the pitch angle's
+     * change, but {@code wz} has the opposite sign to the roll angle's: while
+     * {@code wz} is positive the roll angle falls. To damp roll, use {@code -wz} as the
+     * rate of the roll angle.
      *
      * @return A three-element list {wx, wy, wz} in degrees/sec.
      */
