@@ -2,6 +2,7 @@ package ink.astrius.create_avionics.mixin.aeronautics;
 
 import com.simibubi.create.foundation.blockEntity.SyncedBlockEntity;
 import dev.eriksonn.aeronautics.content.blocks.propeller.bearing.gyroscopic_propeller_bearing.GyroscopicPropellerBearingBlockEntity;
+import dev.ryanhcode.sable.sublevel.SubLevel;
 import ink.astrius.create_avionics.api.aero.GyroscopicPropellerBearingExt;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -60,6 +61,9 @@ public abstract class GyroscopicPropellerBearingBlockEntityMixin implements Gyro
      * one when manual override is set. The bearing's own setTilt still applies
      * the 12° cone clamp, the redstone power gate, and the stabilization-strength
      * lerp on top of our value.
+     *
+     * <p>setTilt works in the ship's own axes, and the manual target is a world direction, so it
+     * is turned into them the way updateTilt turns gravity.</p>
      */
     @Redirect(
             method = "updateTilt",
@@ -68,9 +72,18 @@ public abstract class GyroscopicPropellerBearingBlockEntityMixin implements Gyro
                     target = "Ldev/eriksonn/aeronautics/content/blocks/propeller/bearing/gyroscopic_propeller_bearing/GyroscopicPropellerBearingBlockEntity;setTilt(Lorg/joml/Vector3d;Lorg/joml/Vector3d;D)V"
             )
     )
-    private void createAvionics$redirectSetTilt(final GyroscopicPropellerBearingBlockEntity self, final Vector3d tilt, final Vector3d target, final double maxStep) {
+    private void createAvionics$redirectSetTilt(final GyroscopicPropellerBearingBlockEntity self, final Vector3d tilt, final Vector3d target, final double maxStep,
+                                               final Vector3d tiltArg, final @Nullable SubLevel subLevel, final double stepScale) {
         final Vector3d manual = this.createAvionics$manualTarget;
-        self.setTilt(tilt, manual != null ? new Vector3d(manual) : target, maxStep);
+        if (manual == null) {
+            self.setTilt(tilt, target, maxStep);
+            return;
+        }
+        final Vector3d local = new Vector3d(manual);
+        if (subLevel != null) {
+            subLevel.logicalPose().orientation().transformInverse(local);
+        }
+        self.setTilt(tilt, local, maxStep);
     }
 
     @Inject(method = "write", at = @At("TAIL"))

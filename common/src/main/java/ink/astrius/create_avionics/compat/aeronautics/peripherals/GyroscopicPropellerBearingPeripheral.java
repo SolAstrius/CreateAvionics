@@ -132,14 +132,15 @@ public class GyroscopicPropellerBearingPeripheral extends PropellerBearingPeriph
 
     /**
      * Install a persistent manual target direction. Each physics tick the
-     * bearing will lerp its thrust axis toward this direction instead of the
-     * gravity-derived "anti-gravity up" it would otherwise compute. The 12°
+     * bearing will lerp its thrust axis ({@link #getThrustVector}) toward this
+     * direction instead of the gravity-derived "anti-gravity up" it would
+     * otherwise compute, and keeps it there as the ship turns. The 12°
      * cone clamp, redstone power gate, and stabilization-strength gate still
      * apply on top of this value — see {@link #getStabilizationStrength()}.
      * <p>Call {@link #clearManualTarget()} to return the bearing to default
      * gravity tracking.
      *
-     * @param target World-frame unit-length direction (3 elements).
+     * @param target World-frame direction (3 elements); any length but zero.
      */
     @LuaFunction(mainThread = true)
     public final void setManualTarget(final Map<?, ?> target) throws LuaException {
@@ -156,7 +157,7 @@ public class GyroscopicPropellerBearingPeripheral extends PropellerBearingPeriph
     }
 
     /**
-     * @return The installed manual target as {x, y, z}, or {@code nil} if the
+     * @return The installed manual target as {x, y, z}, world frame, or {@code nil} if the
      *         bearing is currently gravity-tracking.
      */
     @LuaFunction
