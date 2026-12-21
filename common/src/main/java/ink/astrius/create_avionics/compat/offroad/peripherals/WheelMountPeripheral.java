@@ -145,7 +145,13 @@ public class WheelMountPeripheral extends SimKineticPeripheral<WheelMountBlockEn
         return this.ext().getExtension();
     }
 
-    /** @return Wheel's angular velocity in radians per tick. */
+    /**
+     * Get how fast the wheel is turning: with the ground while it touches it, with the axle while
+     * lifted, and in between when it slips. 0 with no tire.
+     *
+     * @return The wheel's angular velocity in radians per tick; positive rolls the vehicle towards
+     *         the north or west of its own axes, negative towards the south or east.
+     */
     @LuaFunction
     public final double getAngularVelocity() {
         return this.ext().getAngularVelocity();

@@ -50,7 +50,7 @@ public interface WheelMountExt {
     /** Live suspension extension distance (0 fully compressed, larger = wheel hangs lower). */
     double getExtension();
 
-    /** Live angular velocity of the wheel (radians per tick). */
+    /** Angular velocity of the wheel as of the last server tick (radians per tick). */
     double getAngularVelocity();
 
     /** Friction coefficient of the block currently under the wheel; 1.0 when airborne. */
