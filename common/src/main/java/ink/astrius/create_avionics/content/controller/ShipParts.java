@@ -1,8 +1,11 @@
 package ink.astrius.create_avionics.content.controller;
 
+import com.simibubi.create.content.contraptions.bearing.MechanicalBearingBlockEntity;
 import com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import dan200.computercraft.api.peripheral.IPeripheral;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.SubLevel;
 import ink.astrius.create_avionics.compat.create.peripherals.KineticReadback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -36,8 +39,11 @@ public final class ShipParts {
 
     private static final int MAX_WALK = 256;
 
+    /** The type of a wing. Wings can't be wrapped, so only a filter that asks for them gets them. */
+    private static final String WING = "wing";
+
     /** One part: what {@link #parts} filters on, and the record it hands to Lua. */
-    private record Part(String name, String car, String id, String handleType, Set<String> types, String zone,
+    private record Part(@Nullable String name, String car, String id, String handleType, Set<String> types, String zone,
                         @Nullable String faces, Set<String> push, @Nullable String driver, Map<String, Object> record) {
     }
 
@@ -79,10 +85,29 @@ public final class ShipParts {
             ShipFrame on = frame;
             String partCar = car;
             if (body != null && body.joint() != null) {
-                on = frames.computeIfAbsent(found.body(), id -> ShipFrame.of(controller.forward(), found.blockEntity(), body.bounds()));
+                on = frames.computeIfAbsent(found.body(), id -> ShipFrame.of(controller.forward(), ShipScan.shipOf(found.blockEntity()), body.bounds()));
                 partCar = body.prefix();
             }
             parts.add(part(name, partCar, found.pos(), found.blockEntity(), found.peripheral(), on, names, level));
+        }
+        final SubLevelContainer container = SubLevelContainer.getContainer(level);
+        for (final ShipScan.Body body : controller.bodies()) {
+            final SubLevel on = container == null ? null : container.getSubLevel(body.id());
+            if (on == null || on.isRemoved()) {
+                continue;
+            }
+            final ShipFrame wingFrame = body.joint() == null ? frame
+                    : frames.computeIfAbsent(body.id(), id -> ShipFrame.of(controller.forward(), on, body.bounds()));
+            final String bearing = body.jointPos() == null ? null : names.get(body.jointPos());
+            Wings.on(on).forEach(wing -> parts.add(wing(wing, body.joint() == null ? car : body.prefix(), bearing, wingFrame)));
+        }
+        for (final ShipScan.Found found : controller.found()) {
+            if (found.blockEntity() instanceof final MechanicalBearingBlockEntity bearing && !bearing.isRemoved()) {
+                final ShipScan.Body body = bodies.get(found.body());
+                final boolean carried = body != null && body.joint() != null;
+                final ShipFrame wingFrame = carried ? frames.getOrDefault(found.body(), frame) : frame;
+                Wings.on(bearing).forEach(wing -> parts.add(wing(wing, carried ? body.prefix() : car, names.get(found.pos()), wingFrame)));
+            }
         }
         final List<Map<String, Object>> joints = new ArrayList<>();
         for (final ShipScan.Body body : controller.bodies()) {
@@ -149,6 +174,28 @@ public final class ShipParts {
         types.add(type);
         return new Part(name, car, id, ShipBridge.handleType(type), Set.copyOf(types), zone, faces, Set.copyOf(push), driver,
                 Collections.unmodifiableMap(record));
+    }
+
+    /** A wing's record. It is no peripheral, so it has no name; {@code bearing} is what turns it, if anything does. */
+    private static Part wing(final Wings.Wing wing, final String car, final @Nullable String bearing, final ShipFrame frame) {
+        final String id = KineticReadback.idOf(wing.pos());
+        final String zone = frame.zone(BlockPos.containing(wing.x(), wing.y(), wing.z()));
+        final String faces = frame.side(wing.faces());
+        final Map<String, Object> record = new LinkedHashMap<>();
+        record.put("car", car);
+        record.put("type", WING);
+        record.put("block", wing.block());
+        record.put("id", id);
+        record.put("zone", zone);
+        record.put("offset", Collections.unmodifiableMap(frame.offset(wing.x(), wing.y(), wing.z())));
+        record.put("faces", faces);
+        record.put("area", wing.area());
+        record.put("lift", wing.lift());
+        record.put("drag", wing.drag());
+        if (bearing != null) {
+            record.put("bearing", bearing);
+        }
+        return new Part(null, car, id, WING, Set.of(WING), zone, faces, Set.of(), null, Collections.unmodifiableMap(record));
     }
 
     /**
@@ -240,6 +287,9 @@ public final class ShipParts {
         final Set<String> words = f.zone() == null ? Set.of() : Set.of(f.zone().split("_"));
         final List<Map<String, Object>> out = new ArrayList<>();
         for (final Part p : this.parts) {
+            if (WING.equals(p.handleType()) && !WING.equals(f.type()) && f.id() == null) {
+                continue;
+            }
             if (!this.onCar(car, p.car())
                     || f.name() != null && !f.name().equals(p.name())
                     || f.id() != null && !f.id().equals(p.id())

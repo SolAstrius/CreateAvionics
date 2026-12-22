@@ -8,6 +8,7 @@
     "simulated.AltitudeSensorBlockEntityMixin",
     "simulated.AnalogTransmissionBlockEntityMixin",
     "simulated.ComputerCraftPeripheralsMixin",
+    "simulated.DirectionalGearshiftBlockMixin",
     "simulated.GimbalSensorBlockEntityMixin",
     "simulated.LinkedTypewriterBlockEntityMixin",
     "simulated.NavigationTargetMixin",
@@ -28,11 +29,13 @@
     "create.ComputerBehaviourMixin",
     "create.ElevatorContactBlockEntityMixin",
     "create.ElevatorPulleyBlockEntityMixin",
+    "create.GearshiftBlockMixin",
     "create.KineticBlockEntityComputerHookMixin",
     "create.LinearActuatorBlockEntityMixin",
     "create.MechanicalBearingBlockEntityMixin",
     "create.SequencedGearshiftBlockEntityMixin",
     "create.SequencedInstructionAccessor",
+    "create.SplitShaftBlockEntityMixin",
     "propulsion.RedstoneTransmissionBlockEntityMixin"
   ],
   "client": [

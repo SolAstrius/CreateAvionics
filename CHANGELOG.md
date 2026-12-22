@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Scripts can set clutches and gearshifts.** `clutch.setEngaged(bool)`,
+  `gearshift.setReversed(bool)` and `directional_gearshift.setMode("forward" |
+  "reverse" | "stop")`. The block then ignores redstone until `releaseSignal()`,
+  as the analog transmission does, also after a reload; `isExternallyControlled()`
+  tells. Create's own clutch and gearshift only: other mods' variants keep
+  following redstone. With a torsion spring and a bearing after it, a
+  directional gearshift moves a flap or a rudder.
+- **Wings in `parts`.** `parts{type = "wing"}` lists the ship's sails, those that
+  touch and face the same way as one wing: where it is, the side it lifts
+  towards, its `area`, its `lift` and `drag` per m/s of air, and for a flap or
+  rudder the `bearing` that turns it. Wings can't be wrapped, so `parts()`
+  leaves them out unless asked.
+
 ## [0.8.1] - 2026-12-22
 
 ### Added

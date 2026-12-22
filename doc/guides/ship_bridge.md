@@ -190,6 +190,26 @@ with `reversible` for a propeller (it pushes the other way when spun backwards) 
 the name of the first listed part up the drivetrain, or the drivetrain id of the
 source at its end if that isn't listed.
 
+`parts{ type = "wing" }` lists what the air acts on: Create's sails, which lift,
+and Simulated's symmetric sails, which only resist. Sails that touch and face the
+same way are one wing. A wing can't be wrapped, so it has no `name`, and `parts()`
+without that filter leaves wings out. Besides `car`, `id`, `block`, `zone` and
+`offset` (its middle), it has `area` in blocks; `faces`, the side it lifts towards;
+`lift`, in pN per m/s of air along it at sea level; `drag`, the same for its motion
+through its own face; and `bearing`, the name of the bearing that turns it, on a flap
+or rudder. A flap's place and facing are those at the bearing's starting angle.
+
+A flap is usually turned by a directional gearshift with a torsion spring behind it,
+which a script can set:
+
+```lua
+local rudder = peripheral.wrap("ship_directional_gearshift_0")
+rudder.setMode("forward")   -- over to one side, as far as the spring lets it
+sleep(1)
+rudder.setMode("stop")      -- the spring brings it back
+rudder.releaseSignal()      -- back to redstone
+```
+
 `drivetrain` keys, all optional: `id` (one or a list), `car`, and `block`, a block id
 such as `"create:shaft"`.
 

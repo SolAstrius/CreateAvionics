@@ -292,6 +292,15 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
      * multi-block thruster pushes. Parts driven by something have {@code driver}: the name of the
      * first listed part up the drivetrain, through shafts and gearboxes the bridge doesn't list,
      * or the drivetrain id of the source at its end if that isn't listed.
+     * <p>
+     * {@code type = "wing"} lists what air acts on instead: Create's sails and Simulated's symmetric
+     * sails, those that touch and face the same way as one wing. A wing is no peripheral, so it has no
+     * {@code name}, and the list leaves wings out unless asked for them or for one's {@code id}. It has
+     * {@code offset} (its middle) and {@code zone}; {@code area} in blocks; {@code faces}, the side it
+     * lifts towards; {@code lift}, the force in pN it lifts with per m/s of air along it, 0 for a
+     * symmetric sail; {@code drag}, the force against its motion through its own face per m/s, both at
+     * sea level pressure; and, on a flap or rudder, {@code bearing}: the name of what turns it. A flap's
+     * place and facing are those at the bearing's starting angle.
      *
      * @param filter A table with any of {@code name}, {@code id}, {@code car}, {@code type},
      *               {@code zone}, {@code faces}, {@code push}, {@code driver} and {@code near}.

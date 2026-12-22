@@ -1,13 +1,19 @@
 package ink.astrius.create_avionics.compat.simulated.peripherals;
 
+import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dev.simulated_team.simulated.content.blocks.directional_gearshift.DirectionalGearshiftBlock;
 import dev.simulated_team.simulated.content.blocks.directional_gearshift.DirectionalGearshiftBlockEntity;
+import ink.astrius.create_avionics.compat.create.RedstoneHold;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * A redstone-controlled gearshift with separate left and right power inputs that
- * select between forward, reverse, and stop on the non-source faces.
+ * A gearshift with separate left and right power inputs that select between
+ * forward, reverse, and stop on the non-source faces. It follows redstone until a
+ * script calls {@code setMode}, then holds that until {@code releaseSignal}.
  *
  * @cc.module directional_gearshift
  */
@@ -74,4 +80,55 @@ public class DirectionalGearshiftPeripheral extends SimKineticPeripheral<Directi
         return "stop";
     }
 
+
+    /**
+     * Set the gearshift's mode, and hold it there against redstone until {@link #releaseSignal}.
+     * <p>
+     * With a torsion spring and a bearing after it this moves a flap or a rudder: one way, the other
+     * way, or let the spring bring it back.
+     * <p>
+     * Every change stops and restarts all that turns after it, which Create counts: what changes
+     * more than about twice a second for long breaks.
+     *
+     * @param mode {@code "forward"}, {@code "reverse"} or {@code "stop"}, as {@link #getMode} gives them.
+     * @throws LuaException If the mode is none of those.
+     */
+    @LuaFunction(mainThread = true)
+    public final void setMode(final String mode) throws LuaException {
+        final boolean left;
+        final boolean right;
+        switch (mode) {
+            case "forward" -> { left = true; right = false; }
+            case "reverse" -> { left = false; right = true; }
+            case "stop" -> { left = false; right = false; }
+            default -> throw new LuaException("expected 'forward', 'reverse' or 'stop'");
+        }
+        RedstoneHold.hold(this.blockEntity);
+        final Level level = this.blockEntity.getLevel();
+        final BlockState state = this.blockEntity.getBlockState();
+        final BlockState next = state.setValue(DirectionalGearshiftBlock.LEFT_POWERED, left)
+                .setValue(DirectionalGearshiftBlock.RIGHT_POWERED, right);
+        if (level != null && next != state && state.getBlock() instanceof final DirectionalGearshiftBlock block) {
+            block.detachKinetics(level, this.blockEntity.getBlockPos(), true);
+            level.setBlock(this.blockEntity.getBlockPos(), next, Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /**
+     * Go back to following redstone, starting with what it says now.
+     */
+    @LuaFunction(mainThread = true)
+    public final void releaseSignal() {
+        RedstoneHold.release(this.blockEntity);
+    }
+
+    /**
+     * Check whether a script holds the gearshift, so that it ignores redstone.
+     *
+     * @return True from a script's {@link #setMode} until {@link #releaseSignal}.
+     */
+    @LuaFunction(mainThread = true)
+    public final boolean isExternallyControlled() {
+        return RedstoneHold.held(this.blockEntity);
+    }
 }

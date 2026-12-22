@@ -37,8 +37,7 @@ record ShipFrame(Direction forward, BoundingBox3ic bounds, @Nullable Vector3dc c
      * The frame of a sub-level a joint carries: the car's bow (the joint at rest keeps the car's
      * orientation), that sub-level's own extent and centre of mass.
      */
-    static ShipFrame of(final Direction forward, final net.minecraft.world.level.block.entity.BlockEntity on, final BoundingBox3ic bounds) {
-        final SubLevel ship = ShipScan.shipOf(on);
+    static ShipFrame of(final Direction forward, final @Nullable SubLevel ship, final BoundingBox3ic bounds) {
         Vector3dc com = null;
         if (ship instanceof final ServerSubLevel server && !server.isRemoved()) {
             final MassData mass = server.getMassTracker();
@@ -64,6 +63,11 @@ record ShipFrame(Direction forward, BoundingBox3ic bounds, @Nullable Vector3dc c
      * hull's centre if the ship has no mass data yet.
      */
     Map<String, Object> offset(final BlockPos pos) {
+        return this.offset(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+    }
+
+    /** {@link #offset(BlockPos)} for any point in the ship's block grid. */
+    Map<String, Object> offset(final double x, final double y, final double z) {
         final double cx;
         final double cy;
         final double cz;
@@ -76,9 +80,9 @@ record ShipFrame(Direction forward, BoundingBox3ic bounds, @Nullable Vector3dc c
             cy = (this.bounds.minY() + this.bounds.maxY() + 1) / 2.0;
             cz = (this.bounds.minZ() + this.bounds.maxZ() + 1) / 2.0;
         }
-        final double dx = pos.getX() + 0.5 - cx;
-        final double dy = pos.getY() + 0.5 - cy;
-        final double dz = pos.getZ() + 0.5 - cz;
+        final double dx = x - cx;
+        final double dy = y - cy;
+        final double dz = z - cz;
         final Direction starboard = this.forward.getClockWise();
         final Map<String, Object> out = new LinkedHashMap<>();
         out.put("fore", dx * this.forward.getStepX() + dz * this.forward.getStepZ());

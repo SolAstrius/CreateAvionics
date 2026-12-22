@@ -26,6 +26,8 @@ import dev.simulated_team.simulated.compat.computercraft.peripherals.OpticalSens
 // Avionics peripherals. AltitudeSensor, GimbalSensor, LinkedTypewriter,
 // NavTable and VelocitySensor subclass their upstream namesakes; the rest are
 // ours outright.
+import ink.astrius.create_avionics.compat.create.peripherals.ClutchSource;
+import ink.astrius.create_avionics.compat.create.peripherals.GearshiftSource;
 import ink.astrius.create_avionics.compat.simulated.peripherals.AltitudeSensorPeripheral;
 import ink.astrius.create_avionics.compat.simulated.peripherals.AnalogTransmissionPeripheral;
 import ink.astrius.create_avionics.compat.simulated.peripherals.DirectionalGearshiftPeripheral;
@@ -58,6 +60,8 @@ public class SimulatedCCIntegration implements CCIntegration {
         final SimPeripheralService service = ServiceUtil.load(SimPeripheralService.class);
 
         ComputerCraftAPI.registerGenericSource(new KineticSource());
+        ComputerCraftAPI.registerGenericSource(new ClutchSource());
+        ComputerCraftAPI.registerGenericSource(new GearshiftSource());
 
         add(service, SimBlockEntityTypes.ALTITUDE_SENSOR, AltitudeSensorPeripheral::new);
         add(service, SimBlockEntityTypes.GIMBAL_SENSOR, GimbalSensorPeripheral::new);
