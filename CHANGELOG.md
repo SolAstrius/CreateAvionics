@@ -816,7 +816,8 @@ Some values that were wrong are now right, so check scripts that made up for the
 [the ship bridge]: https://solastrius.github.io/CreateAvionics/guide/ship_bridge.html
 [the instruments]: https://solastrius.github.io/CreateAvionics/guide/instruments.html
 
-[Unreleased]: https://github.com/SolAstrius/CreateAvionics/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/SolAstrius/CreateAvionics/compare/v0.8.2...HEAD
+[0.8.2]: https://github.com/SolAstrius/CreateAvionics/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/SolAstrius/CreateAvionics/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/SolAstrius/CreateAvionics/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/SolAstrius/CreateAvionics/compare/v0.6.0...v0.7.0
