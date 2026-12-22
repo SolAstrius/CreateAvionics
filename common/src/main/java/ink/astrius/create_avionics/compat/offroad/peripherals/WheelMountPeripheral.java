@@ -5,10 +5,13 @@ import dev.ryanhcode.offroad.content.blocks.wheel_mount.WheelMountBlockEntity;
 import dev.ryanhcode.offroad.content.components.TireLike;
 import dev.ryanhcode.offroad.index.OffroadDataComponents;
 import ink.astrius.create_avionics.api.offroad.WheelMountExt;
+import ink.astrius.create_avionics.compat.Reflect;
 import ink.astrius.create_avionics.compat.TickFrame;
 import ink.astrius.create_avionics.compat.simulated.peripherals.SimKineticPeripheral;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
+
+import java.util.List;
 
 /**
  * One wheel of a vehicle. On top of the kinetic SCADA surface, exposes
@@ -23,6 +26,10 @@ import net.minecraft.world.item.ItemStack;
  * @cc.module wheel_mount
  */
 public class WheelMountPeripheral extends SimKineticPeripheral<WheelMountBlockEntity> {
+
+    /** What Gadgets &amp; Gizmos gives a wheel mount to be steered by. */
+    private static final String GNG_WHEEL = "com.rieno.gadgetsandgizmos.lib.control.WheelMountControl";
+    private static final String GNG_RECEIVER = "com.rieno.gadgetsandgizmos.lib.control.IDirectControlReceiver";
 
     public WheelMountPeripheral(final WheelMountBlockEntity blockEntity) {
         super(blockEntity);
@@ -115,6 +122,24 @@ public class WheelMountPeripheral extends SimKineticPeripheral<WheelMountBlockEn
     @LuaFunction
     public final boolean isBrakeOverridden() {
         return this.ext().isBrakeOverridden();
+    }
+
+    /**
+     * Release both steering and brake; the wheel resumes reading redstone. With Gadgets &amp; Gizmos,
+     * whose {@code setLeft}, {@code setRight} and {@code setControls} work on this wheel too, theirs as well.
+     */
+    @LuaFunction(mainThread = true)
+    public final void clearControls() {
+        this.ext().clearSteeringOverride();
+        this.ext().clearBrakeOverride();
+        if (Reflect.isInstance(GNG_WHEEL, this.blockEntity)) {
+            Reflect.call(this.blockEntity, "ct$setDirectInputs", 0f, 0f, 0f);
+        }
+        if (Reflect.isInstance(GNG_RECEIVER, this.blockEntity)) {
+            for (final String control : List.of("yaw_left", "yaw_right", "throttle_down")) {
+                Reflect.call(this.blockEntity, "applyDirectControllerSignal", control, 0f);
+            }
+        }
     }
 
     // --- Tire / state ---

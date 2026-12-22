@@ -6,6 +6,8 @@ import ink.astrius.create_avionics.content.controller.ShipControllers;
 import ink.astrius.create_avionics.content.controller.ShipScan;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -88,7 +90,7 @@ public class RadarBlockEntity extends BlockEntity {
         final Vec3 normal = Vec3.atLowerCornerOf(facing.getNormal());
         // Start just outside the radar's face so it doesn't see itself
         final Vec3 start = Vec3.atCenterOf(this.worldPosition).add(normal.scale(0.51));
-        final Vec3 end = start.add(normal.scale(RANGE));
+        final Vec3 end = start.add(normal.scale(this.loadedRange(level, start, normal)));
         final BlockHitResult hit = level.clip(new ClipContext(start, end, ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, CollisionContext.empty()));
         if (hit.getType() == HitResult.Type.MISS) {
@@ -119,6 +121,26 @@ public class RadarBlockEntity extends BlockEntity {
             }
         }
         this.contact = new Contact(kind, distance, id, name, closing, level.getGameTime());
+    }
+
+    /**
+     * How far the beam runs before it leaves the loaded world, up to {@link #RANGE}. A clip past that
+     * would load the chunks, or generate them, while the server waits.
+     */
+    private double loadedRange(final Level level, final Vec3 start, final Vec3 normal) {
+        final Vec3 from = Sable.HELPER.projectOutOfSubLevel(level, start);
+        final Vec3 way = Sable.HELPER.projectOutOfSubLevel(level, start.add(normal)).subtract(from);
+        long last = ChunkPos.INVALID_CHUNK_POS;
+        for (int i = 0; i <= RANGE; i++) {
+            final int x = SectionPos.blockToSectionCoord(from.x + way.x * i);
+            final int z = SectionPos.blockToSectionCoord(from.z + way.z * i);
+            final long chunk = ChunkPos.asLong(x, z);
+            if (chunk != last && !level.hasChunk(x, z)) {
+                return Math.max(0, i - 1);
+            }
+            last = chunk;
+        }
+        return RANGE;
     }
 
     /** Comparator strength: 15 right in front of the radar, falling to 1 at full range; 0 for nothing. */

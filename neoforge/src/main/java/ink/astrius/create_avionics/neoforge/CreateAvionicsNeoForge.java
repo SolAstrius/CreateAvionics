@@ -17,6 +17,7 @@ import dan200.computercraft.api.network.wired.WiredElementCapability;
 import dan200.computercraft.api.peripheral.IPeripheral;
 import dan200.computercraft.api.peripheral.PeripheralCapability;
 import dan200.computercraft.impl.Peripherals;
+import dev.ryanhcode.sable.Sable;
 import ink.astrius.create_avionics.CreateAvionics;
 import ink.astrius.create_avionics.api.create.ElevatorContactExt;
 import ink.astrius.create_avionics.api.create.ElevatorPulleyExt;
@@ -45,6 +46,7 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -136,6 +138,9 @@ public class CreateAvionicsNeoForge {
     /** When each player last asked for goggle names, so a client can't flood the server. */
     private static final Map<UUID, Long> GOGGLE_ASKED = new ConcurrentHashMap<>();
 
+    /** How far off a player may ask about a block, in blocks: further than anyone reaches. */
+    private static final double GOGGLE_REACH = 32;
+
     /**
      * Goggles ask the server for the names of the block they look at; it answers from CC's modems,
      * computers and the ship bridge. Optional, so a client or server without Avionics still connects.
@@ -150,6 +155,10 @@ public class CreateAvionicsNeoForge {
                     final long now = System.currentTimeMillis();
                     final Long last = GOGGLE_ASKED.put(player.getUUID(), now);
                     if (last != null && now - last < 100) {
+                        return;
+                    }
+                    // Only of what they could be looking at, wherever a ship has it
+                    if (Sable.HELPER.distanceSquaredWithSubLevels(player.serverLevel(), player.getEyePosition(), Vec3.atCenterOf(query.pos())) > GOGGLE_REACH * GOGGLE_REACH) {
                         return;
                     }
                     context.reply(new GoggleNames.Names(query.pos(), PeripheralNamesLookup.at(player.serverLevel(), query.pos())));

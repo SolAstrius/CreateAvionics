@@ -70,7 +70,7 @@ public final class ShipStates {
         final ShipState state = new ShipState(id, gameTime, new Pose3d(ship.logicalPose()),
                 linear, angular, linearAcceleration, angularAcceleration,
                 mass == null ? 0.0 : mass.getMass(),
-                mass == null ? null : new Vector3d(mass.getCenterOfMass()),
+                mass == null || mass.getCenterOfMass() == null ? null : new Vector3d(mass.getCenterOfMass()),
                 mass == null ? null : new Matrix3d(mass.getInertiaTensor()));
         STATES.put(id, state);
         sweep(gameTime);

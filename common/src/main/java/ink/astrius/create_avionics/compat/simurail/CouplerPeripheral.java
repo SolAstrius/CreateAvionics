@@ -93,7 +93,8 @@ public final class CouplerPeripheral implements IPeripheral {
     public final boolean setHeld(final boolean held) {
         final Level level = this.coupler.getLevel();
         final BlockState state = this.coupler.getBlockState();
-        if (level == null || !state.hasProperty(BlockStateProperties.POWERED) || !state.hasProperty(BlockStateProperties.TRIGGERED)) {
+        // The bridge may hand out a coupler for a moment after it was broken: setting its state would put it back
+        if (level == null || this.coupler.isRemoved() || !state.hasProperty(BlockStateProperties.POWERED) || !state.hasProperty(BlockStateProperties.TRIGGERED)) {
             return false;
         }
         final boolean open = state.getValue(BlockStateProperties.POWERED);

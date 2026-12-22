@@ -24,9 +24,12 @@ import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * A Create Simurail physics roller: Create's mechanical roller for a rail car. While powered by
@@ -157,12 +160,14 @@ public final class PhysicsRollerPeripheral implements IPeripheral {
                 || !(Reflect.call(this.roller, "getMaterialSources") instanceof final List<?> sources)) {
             return 0;
         }
+        // One inventory may touch several rollers, or one roller on several sides, and is listed each time
+        final Set<ItemStack> counted = Collections.newSetFromMap(new IdentityHashMap<>());
         int count = 0;
         for (final Object source : sources) {
             if (source instanceof final IItemHandler handler) {
                 for (int slot = 0; slot < handler.getSlots(); slot++) {
                     final ItemStack stack = handler.getStackInSlot(slot);
-                    if (!stack.isEmpty() && filter.test(stack)) {
+                    if (!stack.isEmpty() && filter.test(stack) && counted.add(stack)) {
                         count += stack.getCount();
                     }
                 }

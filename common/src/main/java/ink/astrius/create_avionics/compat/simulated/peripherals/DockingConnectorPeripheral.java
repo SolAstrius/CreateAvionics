@@ -1,8 +1,10 @@
 package ink.astrius.create_avionics.compat.simulated.peripherals;
 
 import dan200.computercraft.api.lua.LuaFunction;
+import dan200.computercraft.api.peripheral.IPeripheral;
 import dev.simulated_team.simulated.content.blocks.docking_connector.DockingConnectorBlockEntity;
 import ink.astrius.create_avionics.compat.TickFrame;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A docking connector.
@@ -13,6 +15,11 @@ public class DockingConnectorPeripheral extends dev.simulated_team.simulated.com
 
     public DockingConnectorPeripheral(final DockingConnectorBlockEntity blockEntity) {
         super(blockEntity);
+    }
+
+    @Override
+    public boolean equals(final @Nullable IPeripheral other) {
+        return other instanceof final DockingConnectorPeripheral o && o.blockEntity == this.blockEntity; // see SimPeripheral
     }
 
     /**

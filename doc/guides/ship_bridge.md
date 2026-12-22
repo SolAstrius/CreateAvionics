@@ -387,7 +387,7 @@ the car like Simurail's couplers (`train_express_knuckle_aft_0`).
 | `isHeld()` | whether a redstone signal keeps it open, from the block behind it or a locomotive panel. An open knuckle doesn't couple, and a coupling lets go while either knuckle is open |
 | `isReleasing()` | whether a redstone signal opened it and it still remembers the car; when the signal goes and the cars stand together, it takes that car again |
 | `getPartner()` | what it holds: `car`, `knuckle` (the other knuckle's name), `side`, `id` |
-| `getStretch()` | how far the coupling is stretched hinge to hinge, in blocks: positive when the cars pull apart. Loconautics lets go past 8 |
+| `getStretch()` | how far the coupling is stretched hinge to hinge, in blocks: positive when the cars pull apart. Loconautics lets go with the hinges 8 apart, a stretch of about 6 |
 
 To cut a train, uncouple and drive the front part away within 3 seconds, or hold the
 knuckle open with a redstone signal into the block behind it for as long as the cars

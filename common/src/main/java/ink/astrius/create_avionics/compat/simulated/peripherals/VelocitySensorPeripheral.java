@@ -1,9 +1,11 @@
 package ink.astrius.create_avionics.compat.simulated.peripherals;
 
 import dan200.computercraft.api.lua.LuaFunction;
+import dan200.computercraft.api.peripheral.IPeripheral;
 import dev.simulated_team.simulated.content.blocks.util.AbstractDirectionalAxisBlock;
 import dev.simulated_team.simulated.content.blocks.velocity_sensor.VelocitySensorBlockEntity;
 import ink.astrius.create_avionics.compat.TickFrame;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A directional velocity sensor. Reports the host contraption's linear
@@ -23,6 +25,11 @@ public class VelocitySensorPeripheral extends dev.simulated_team.simulated.compa
 
     public VelocitySensorPeripheral(final VelocitySensorBlockEntity blockEntity) {
         super(blockEntity);
+    }
+
+    @Override
+    public boolean equals(final @Nullable IPeripheral other) {
+        return other instanceof final VelocitySensorPeripheral o && o.blockEntity == this.blockEntity; // see SimPeripheral
     }
 
     /**

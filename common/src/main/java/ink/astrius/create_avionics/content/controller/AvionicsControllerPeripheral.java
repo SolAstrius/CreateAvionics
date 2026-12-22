@@ -414,7 +414,7 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
      * counts every bearing as a generator, as windmills are, so look for a {@code stressContribution}
      * above 0 too);
      * {@code speed} in RPM; {@code hasSource}; {@code overstressed}; {@code stressImpact} and
-     * {@code stressContribution}; {@code sourceId}, {@code networkId} and
+     * {@code stressContribution} (both per RPM); {@code sourceId}, {@code networkId} and
      * {@code subnetworkAnchorId} where the block has them; {@code links}, a list of the ids of the
      * blocks it is joined to, turning or not, also through a clutch that is disengaged; and
      * {@code name}, if the bridge lists the block.

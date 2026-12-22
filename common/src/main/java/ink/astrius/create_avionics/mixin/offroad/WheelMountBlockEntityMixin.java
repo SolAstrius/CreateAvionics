@@ -58,7 +58,7 @@ public abstract class WheelMountBlockEntityMixin implements WheelMountExt {
 
     @Unique
     private void createAvionics$pushSync() {
-        ((SyncedBlockEntity) (Object) this).sendData();
+        ((SyncedBlockEntity) (Object) this).notifyUpdate();
     }
 
     @Override

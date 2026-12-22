@@ -1,9 +1,11 @@
 package ink.astrius.create_avionics.compat.simulated.peripherals;
 
 import dan200.computercraft.api.lua.LuaFunction;
+import dan200.computercraft.api.peripheral.IPeripheral;
 import dev.simulated_team.simulated.content.blocks.altitude_sensor.AltitudeSensorBlockEntity;
 import ink.astrius.create_avionics.api.simulated.AltitudeSensorExt;
 import ink.astrius.create_avionics.compat.TickFrame;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Reports the sensor's world altitude, local air pressure, and vertical speed.
@@ -17,6 +19,11 @@ public class AltitudeSensorPeripheral extends dev.simulated_team.simulated.compa
 
     public AltitudeSensorPeripheral(final AltitudeSensorBlockEntity blockEntity) {
         super(blockEntity);
+    }
+
+    @Override
+    public boolean equals(final @Nullable IPeripheral other) {
+        return other instanceof final AltitudeSensorPeripheral o && o.blockEntity == this.blockEntity; // see SimPeripheral
     }
 
     /**

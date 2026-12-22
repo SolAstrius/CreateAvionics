@@ -105,11 +105,12 @@ public class KineticSource implements GenericSource {
     }
 
     /**
-     * Get the stress impact of this block on its network — how much stress
-     * it draws while running. Matches the "Stress Impact" value shown by
-     * goggles.
+     * Get the stress impact of this block per RPM. What it draws from its
+     * network, and what goggles show, is this times the absolute
+     * {@code getSpeed}, so nothing while it stands still. Zero for sources and pure
+     * conduit blocks.
      *
-     * @return The stress impact.
+     * @return The stress impact per RPM.
      */
     @LuaFunction
     public final double getStressImpact(KineticBlockEntity be) {
@@ -117,12 +118,13 @@ public class KineticSource implements GenericSource {
     }
 
     /**
-     * Get this block's contribution to its network's stress capacity. Non-zero
-     * for sources only. Parallel to {@code getStressImpact} (per-block draw)
+     * Get this block's contribution to its network's stress capacity, per RPM: it
+     * adds this times the absolute {@code getSpeed}. Non-zero for sources only, also
+     * while they stand still. Parallel to {@code getStressImpact} (per-block draw)
      * and distinct from {@code Create_Stressometer#getStressCapacity}, which
      * reports the network total.
      *
-     * @return The per-block stress contribution.
+     * @return The per-block stress contribution per RPM.
      */
     @LuaFunction
     public final double getStressContribution(KineticBlockEntity be) {

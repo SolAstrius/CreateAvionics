@@ -1,6 +1,7 @@
 package ink.astrius.create_avionics.compat.simulated.peripherals;
 
 import dan200.computercraft.api.lua.LuaFunction;
+import dev.simulated_team.simulated.content.blocks.throttle_lever.ThrottleLeverBlock;
 import dev.simulated_team.simulated.content.blocks.throttle_lever.ThrottleLeverBlockEntity;
 import net.minecraft.util.Mth;
 
@@ -40,6 +41,8 @@ public class ThrottleLeverPeripheral extends SimPeripheral<ThrottleLeverBlockEnt
      */
     @LuaFunction(mainThread = true)
     public final void setSignal(final int signal) {
-        this.blockEntity.setSignal(Mth.clamp(signal, 0, 15));
+        final int state = Mth.clamp(signal, 0, 15);
+        // Simulated takes the place of the handle here, which an inverted lever turns round
+        this.blockEntity.setSignal(this.blockEntity.getBlockState().getValue(ThrottleLeverBlock.INVERTED) ? 15 - state : state);
     }
 }

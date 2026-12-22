@@ -94,10 +94,9 @@ public class MechanicalBearingPeripheral extends KineticPeripheral<MechanicalBea
     }
 
     /**
-     * Get the bearing's angular speed (degrees per tick × 20 ≈ deg/s).
-     * Matches the value goggles show for any kinetic block.
+     * Get the bearing's angular speed.
      *
-     * @return The angular speed.
+     * @return The angular speed in degrees per tick; times 20 for degrees per second.
      */
     @LuaFunction
     public final double getAngularSpeed() {

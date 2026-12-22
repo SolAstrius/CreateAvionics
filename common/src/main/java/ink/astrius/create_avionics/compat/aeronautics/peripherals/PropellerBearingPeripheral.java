@@ -226,10 +226,11 @@ public class PropellerBearingPeripheral<T extends PropellerBearingBlockEntity> e
     }
 
     /**
-     * Assemble the bearing's contraption.
+     * Assemble the bearing's contraption. Does nothing if it already is.
      */
     @LuaFunction(mainThread = true)
     public final void assemble() {
+        if (this.isAssembled()) return; // or the one it has would be left spinning on its own
         this.blockEntity.assemble();
     }
 

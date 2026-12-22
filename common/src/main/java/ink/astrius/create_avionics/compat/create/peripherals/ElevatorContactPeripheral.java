@@ -100,21 +100,35 @@ public class ElevatorContactPeripheral extends SyncedPeripheral<ElevatorContactB
      * Set this contact's short name. Same field a player edits in the
      * right-click screen. Propagates to display links on the column.
      *
-     * @param shortName The new short name.
+     * @param shortName The new short name, at most 4 characters.
+     * @throws LuaException If it is longer.
      */
     @LuaFunction(mainThread = true)
-    public final void setShortName(final String shortName) {
+    public final void setShortName(final String shortName) throws LuaException {
+        limit("short name", shortName, MAX_SHORT);
         this.blockEntity.updateName(shortName, this.blockEntity.longName);
     }
 
     /**
      * Set this contact's long name.
      *
-     * @param longName The new long name.
+     * @param longName The new long name, at most 90 characters.
+     * @throws LuaException If it is longer.
      */
     @LuaFunction(mainThread = true)
-    public final void setLongName(final String longName) {
+    public final void setLongName(final String longName) throws LuaException {
+        limit("long name", longName, MAX_LONG);
         this.blockEntity.updateName(this.blockEntity.shortName, longName);
+    }
+
+    // What Create's own screen allows. A name too long for a packet disconnects everyone it is sent to
+    private static final int MAX_SHORT = 4;
+    private static final int MAX_LONG = 90;
+
+    private static void limit(final String what, final String name, final int most) throws LuaException {
+        if (name.length() > most) {
+            throw new LuaException(what + " is too long (" + name.length() + " characters, at most " + most + ")");
+        }
     }
 
     // --- Door control ---

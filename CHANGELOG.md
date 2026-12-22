@@ -9,23 +9,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Readings hold still for a tick.** A script that reads once a tick sometimes got
-  the same value twice and then two ticks' worth of change, depending on how busy the
-  server was. Speeds, angles, thrust, ship attitude, balloons and other measurements
-  now show the start of the tick all through it, taken before computers wake, so they
-  are up to a tick old but always evenly so. Reads still don't wait. Settings read
-  back at once, as before.
-- `sequenced_gearshift.getInstructions` and `name_plate.setName` wait for the next tick.
+- **Consistent per-tick sensor readings:** Measurements such as speeds, angles, thrust, ship attitude, and balloons are now snapshotted once at the start of each tick before computers execute, preventing duplicate reads or double-tick jumps under server load. Reads remain non-blocking, and setting reads still reflect changes immediately.
+- **Tick-aligned peripheral calls:** `sequenced_gearshift.getInstructions` and `name_plate.setName` now wait for the next tick.
+- **Inverted `throttle_lever.setSignal` fix:** `setSignal` now matches `getState` on inverted levers instead of inverting the value. Scripts with manual workarounds should be updated.
+- **More accurate target distance:** `navigation_table.getDistanceToTarget` updates every tick (previously every 11th) and returns `-1` when no target is set.
+- **Script name length limits:** Script-assigned names are now limited to 64 characters for name plates, and to Create's own 4 / 90 characters for elevator contact short and long names.
 
 ### Fixed
 
-- **Reading an elevator no longer changes how it moves.** Each `getMovementSpeed`,
-  `getOffset` or `getCurrentY` on an elevator pulley took the cabin a step further
-  in its acceleration, and could swallow its arrival.
-- **`name_plate.setName` on a row of plates** failed with a Java exception and left the
-  row at one plate's width.
-- `linked_typewriter.getPressedKeyCodes`, `rope_winch.getLength` and balloon readings
-  could fail or come out half-updated while they changed.
+- **Non-mutating elevator queries:** Calling `getMovementSpeed`, `getOffset`, or `getCurrentY` on an elevator pulley no longer advances cabin acceleration or swallows arrival events.
+- **Multi-plate `name_plate.setName`:** Fixed a Java exception when updating a row of name plates that left the display at a single plate's width.
+- **`navigation_table.getClosureRate` spikes:** Stopped bogus multi-thousand-block/s jumps when inserting items and stale values after removal.
+- **Slow dials and comparators:** Fixed visual freezing on slowly moving dials and adjacent comparators (most notably the almanac).
+- **Radar chunk safety:** Radar beams outside loaded areas no longer load or generate chunks.
+- **Chunk persistence for scripted controls:** Analog transmission overrides—as well as scripted instructions, steering, brakes, and tilt—now mark chunks dirty for saving even without other ground changes.
+- **Idempotent propeller assembly:** Calling `propeller_bearing.assemble` on an already assembled bearing is now a no-op.
+- **Gadgets & Gizmos controller stability:** Fixed twice-per-second detach/reattach thrashing and intermittent call failures on linked Simulated blocks.
+- **Broken blocks stay broken:** Script updates no longer resurrect a Simurail coupler, clutch, or gearshift that was just broken.
+- **`wheel_mount.clearControls`:** Now reliably clears steering and brakes regardless of how they were applied.
+- **Deduplicated roller counts:** `physics_roller.getMaterialCount` no longer double-counts inventories shared across multiple rollers.
+- **Goggle query bounds:** Restricted goggle block-name lookups to blocks near the player.
+- **Docs clarifications:** Noted that stress impact/contribution are per RPM and mechanical bearing angular speed is in degrees per tick.
+- **Torn/failing reads:** Fixed race conditions and failures in `linked_typewriter.getPressedKeyCodes`, `rope_winch.getLength`, and balloon readings during active updates.
 
 ## [0.8.2] - 2026-12-22
 

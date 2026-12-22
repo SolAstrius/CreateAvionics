@@ -142,7 +142,7 @@ public final class KnucklePeripheral implements IPeripheral {
     /**
      * Get how far the coupling is stretched from its rest length, hinge to hinge: positive when
      * the cars pull apart (the car ahead is hauling this one), negative when they press together.
-     * Loconautics lets go of a coupling stretched past 8 blocks.
+     * Loconautics lets go when the hinges are more than 8 blocks apart, which is a stretch of about 6.
      *
      * @return The stretch in blocks, or nil if the knuckle isn't coupled.
      */

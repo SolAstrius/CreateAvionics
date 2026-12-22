@@ -60,6 +60,9 @@ public final class RedstoneHold {
 
     /** Hold a clutch or gearshift, powered or not, changing over as its own redstone update does. */
     public static void power(final BlockEntity be, final boolean powered) {
+        if (be.isRemoved()) {
+            return; // broken a moment ago: setting its state would put it back
+        }
         hold(be);
         final Level level = be.getLevel();
         final BlockPos pos = be.getBlockPos();

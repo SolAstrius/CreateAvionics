@@ -103,6 +103,9 @@ public class DirectionalGearshiftPeripheral extends SimKineticPeripheral<Directi
             case "stop" -> { left = false; right = false; }
             default -> throw new LuaException("expected 'forward', 'reverse' or 'stop'");
         }
+        if (this.blockEntity.isRemoved()) {
+            return; // broken a moment ago: setting its state would put it back
+        }
         RedstoneHold.hold(this.blockEntity);
         final Level level = this.blockEntity.getLevel();
         final BlockState state = this.blockEntity.getBlockState();

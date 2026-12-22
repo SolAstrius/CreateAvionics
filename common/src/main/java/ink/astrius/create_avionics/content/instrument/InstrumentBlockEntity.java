@@ -99,6 +99,10 @@ public class InstrumentBlockEntity extends BlockEntity {
         return this.instrument.unit();
     }
 
+    /** Dial position clients were last sent, and the signal comparators were: slow changes add up against these. */
+    private double sentDial = -1;
+    private int toldSignal = -1;
+
     /** Dial position 0..1 of the latest sample. */
     public double normalized() {
         return this.instrument.normalize(this.value);
@@ -113,15 +117,19 @@ public class InstrumentBlockEntity extends BlockEntity {
         if ((level.getGameTime() + pos.hashCode()) % SAMPLE_INTERVAL != 0) {
             return;
         }
-        final double before = be.normalized();
         final String sourceBefore = be.source;
         be.sample(level);
+        final int signal = be.comparatorSignal();
+        if (signal != be.toldSignal) {
+            be.toldSignal = signal;
+            level.updateNeighbourForOutputSignal(pos, state.getBlock());
+        }
         // Only resync when the dial would visibly move, or something a client displays changed
-        if (Math.abs(be.normalized() - before) > 0.002 || !be.source.equals(sourceBefore)
+        if (Math.abs(be.normalized() - be.sentDial) > 0.002 || !be.source.equals(sourceBefore)
                 || be.instrument == Instrument.RAIN_GAUGE) {
+            be.sentDial = be.normalized();
             be.setChanged();
             level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
-            level.updateNeighbourForOutputSignal(pos, state.getBlock());
         }
     }
 

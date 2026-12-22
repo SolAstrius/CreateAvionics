@@ -108,9 +108,9 @@ public class AnalogTransmissionPeripheral extends SimKineticPeripheral<AnalogTra
     // --- Stress ---
 
     /**
-     * Get the output-side stress impact (post-ratio kinetic accounting).
+     * Get the stress impact of the output side per RPM of its speed ({@link #getOutputSpeed}).
      *
-     * @return The output stress impact.
+     * @return The output stress impact per RPM.
      */
     @LuaFunction
     public final double getOutputStressImpact() {

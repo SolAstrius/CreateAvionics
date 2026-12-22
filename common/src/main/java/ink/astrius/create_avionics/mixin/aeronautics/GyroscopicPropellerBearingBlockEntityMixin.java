@@ -29,7 +29,7 @@ public abstract class GyroscopicPropellerBearingBlockEntityMixin implements Gyro
 
     @Unique
     private void createAvionics$pushSync() {
-        ((SyncedBlockEntity) (Object) this).sendData();
+        ((SyncedBlockEntity) (Object) this).notifyUpdate();
     }
 
     @Override

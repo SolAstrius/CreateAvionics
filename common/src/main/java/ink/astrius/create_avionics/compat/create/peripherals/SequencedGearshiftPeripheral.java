@@ -119,7 +119,7 @@ public class SequencedGearshiftPeripheral extends com.simibubi.create.compat.com
      *   <li>{@code type} (required): {@code turn_angle}, {@code turn_distance},
      *       {@code delay}, {@code await}, or {@code end}</li>
      *   <li>{@code value} (required for {@code turn_angle} / {@code turn_distance}
-     *       / {@code delay}): clamped to the type's range
+     *       / {@code delay}): must be in the type's range
      *       ({@code turn_angle}: 1..360°, {@code turn_distance}: 1..128 blocks,
      *       {@code delay}: 1..600 ticks)</li>
      *   <li>{@code speed_modifier} (optional, rotational only): -2..+2,
@@ -162,7 +162,7 @@ public class SequencedGearshiftPeripheral extends com.simibubi.create.compat.com
         final Vector<Instruction> v = this.blockEntity.getInstructions();
         v.clear();
         v.addAll(parsed);
-        this.blockEntity.sendData();
+        this.blockEntity.notifyUpdate();
     }
 
     /**

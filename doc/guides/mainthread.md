@@ -104,10 +104,9 @@ tick:
 |------------------------|-----------------------------------------|
 | `analog_transmission`  | `setSignal`, `releaseSignal`            |
 | `gas_provider`         | `setTargetAmount`                       |
-| `gyroscopic_propeller_bearing` | `setTilt`, `setStrictTilt`      |
+| `gyroscopic_propeller_bearing` | `setManualTarget`, `clearManualTarget` |
 | `laser_pointer`        | `setColor`, `setRainbow`                |
 | `name_plate`           | `setName`                               |
-| `optical_sensor`       | `setRange`                              |
 | `propeller_bearing`    | `setThrustHandedness`, `assemble`, `disassemble` |
 | `throttle_lever`       | `setSignal`                             |
 | `torsion_spring`       | `setLimit`                              |

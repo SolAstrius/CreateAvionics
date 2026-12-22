@@ -50,6 +50,49 @@ public abstract class NavTableBlockEntityMixin implements NavTableExt {
     @Unique
     private volatile Vec3 createAvionics$targetWorld;
 
+    /** Distances to the target over the last ticks, newest at {@code samples - 1}; the closing speed is across them. */
+    @Unique
+    private final double[] createAvionics$distances = new double[12];
+
+    @Unique
+    private int createAvionics$samples = 0;
+
+    @Unique
+    private volatile double createAvionics$distance = -1;
+
+    @Unique
+    private volatile double createAvionics$closureRate = 0;
+
+    @Override
+    public double getDistance() {
+        return this.createAvionics$distance;
+    }
+
+    @Override
+    public double getClosureRate() {
+        return this.createAvionics$closureRate;
+    }
+
+    @Unique
+    private void createAvionics$forgetDistances() {
+        this.createAvionics$samples = 0;
+        this.createAvionics$distance = -1;
+        this.createAvionics$closureRate = 0;
+    }
+
+    @Unique
+    private void createAvionics$sampleDistance(final double distance) {
+        final double[] past = this.createAvionics$distances;
+        if (this.createAvionics$samples == past.length) {
+            System.arraycopy(past, 1, past, 0, past.length - 1);
+            this.createAvionics$samples--;
+        }
+        past[this.createAvionics$samples++] = distance;
+        final int ticks = this.createAvionics$samples - 1;
+        this.createAvionics$distance = distance;
+        this.createAvionics$closureRate = ticks == 0 ? 0 : (past[0] - distance) * 20.0 / ticks;
+    }
+
     @Override
     public @Nullable UUID getShip() {
         return this.createAvionics$ship;
@@ -88,12 +131,21 @@ public abstract class NavTableBlockEntityMixin implements NavTableExt {
             this.createAvionics$lastHeld = held.copy();
             this.createAvionics$hasLastAngle = false;
             this.createAvionics$bearingRate = 0;
+            this.createAvionics$forgetDistances();
         }
 
         if (self.currentTarget == null) {
             this.createAvionics$hasLastAngle = false;
             this.createAvionics$bearingRate = 0;
+            this.createAvionics$forgetDistances();
             return;
+        }
+
+        final Vec3 target = this.createAvionics$targetWorld;
+        if (target == null) {
+            this.createAvionics$forgetDistances();
+        } else {
+            this.createAvionics$sampleDistance(self.getProjectedSelfPos().distanceTo(target));
         }
 
         final float angle = self.getRelativeAngle();

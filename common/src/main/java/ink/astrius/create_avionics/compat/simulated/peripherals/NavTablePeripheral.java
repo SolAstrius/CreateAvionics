@@ -1,6 +1,7 @@
 package ink.astrius.create_avionics.compat.simulated.peripherals;
 
 import dan200.computercraft.api.lua.LuaFunction;
+import dan200.computercraft.api.peripheral.IPeripheral;
 import dev.simulated_team.simulated.content.blocks.nav_table.NavTableBlockEntity;
 import dev.simulated_team.simulated.content.blocks.nav_table.navigation_target.NavigationTarget;
 import dev.simulated_team.simulated.index.SimRegistries;
@@ -14,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Quaterniond;
 import org.joml.Quaterniondc;
 import org.joml.Vector3d;
@@ -32,6 +34,11 @@ public class NavTablePeripheral extends dev.simulated_team.simulated.compat.comp
 
     public NavTablePeripheral(final NavTableBlockEntity blockEntity) {
         super(blockEntity);
+    }
+
+    @Override
+    public boolean equals(final @Nullable IPeripheral other) {
+        return other instanceof final NavTablePeripheral o && o.blockEntity == this.blockEntity; // see SimPeripheral
     }
 
     /**
@@ -288,24 +295,24 @@ public class NavTablePeripheral extends dev.simulated_team.simulated.compat.comp
      * Computed in world frame between the table's projected world position
      * and the target's world position.
      *
-     * @return The distance in blocks (= meters in Minecraft units).
+     * @return The distance in blocks (= meters in Minecraft units), or -1 with no target.
      */
     @LuaFunction
     public final double getDistanceToTarget() {
-        return TickFrame.read(this.blockEntity, "getDistanceToTarget", () -> this.blockEntity.distanceToTarget());
+        return TickFrame.read(this.blockEntity, "getDistanceToTarget", () -> ((NavTableExt) this.blockEntity).getDistance());
     }
 
     /**
      * Get the rate at which the table is closing on the target.
-     * Nav table samples distance every 11 ticks (0.55s); closure rate reflects
-     * that cadence — short-window jitter is dominated by the sampling
-     * granularity.
+     * Averaged over the last 11 ticks (0.55s), or as many as the table has had
+     * this target for. Zero with no target, and for the first tick after the held
+     * item changes.
      *
      * @return The closure rate in blocks/sec (positive = approaching).
      */
     @LuaFunction
     public final double getClosureRate() {
-        return TickFrame.read(this.blockEntity, "getClosureRate", () -> (this.blockEntity.lastDistanceToTarget() - this.blockEntity.distanceToTarget()) / (11.0 / 20.0));
+        return TickFrame.read(this.blockEntity, "getClosureRate", () -> ((NavTableExt) this.blockEntity).getClosureRate());
     }
 
     /**

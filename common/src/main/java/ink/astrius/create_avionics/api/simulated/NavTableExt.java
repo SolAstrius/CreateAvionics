@@ -25,4 +25,13 @@ public interface NavTableExt {
      * and for the first tick after the target changes.
      */
     double getBearingRate();
+
+    /** The distance to the target in blocks, as of the table's last server tick; -1 with no target. */
+    double getDistance();
+
+    /**
+     * How fast the table closes on the target, in blocks per second, over the last eleven ticks or as
+     * many as it has had this target for; 0 with none.
+     */
+    double getClosureRate();
 }

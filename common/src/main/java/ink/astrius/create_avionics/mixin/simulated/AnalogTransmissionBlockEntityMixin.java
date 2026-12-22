@@ -51,7 +51,10 @@ public abstract class AnalogTransmissionBlockEntityMixin extends KineticBlockEnt
 
     @Override
     public void setExternallyControlled(final boolean externallyControlled) {
-        this.createAvionics$externallyControlled = externallyControlled;
+        if (this.createAvionics$externallyControlled != externallyControlled) {
+            this.createAvionics$externallyControlled = externallyControlled;
+            this.setChanged();
+        }
     }
 
     @Override

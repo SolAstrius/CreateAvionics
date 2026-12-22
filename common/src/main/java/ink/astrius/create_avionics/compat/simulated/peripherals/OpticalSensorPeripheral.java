@@ -1,8 +1,10 @@
 package ink.astrius.create_avionics.compat.simulated.peripherals;
 
 import dan200.computercraft.api.lua.LuaFunction;
+import dan200.computercraft.api.peripheral.IPeripheral;
 import dev.simulated_team.simulated.content.blocks.lasers.optical_sensor.OpticalSensorBlockEntity;
 import ink.astrius.create_avionics.compat.TickFrame;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * An optical sensor: what its beam meets, and how far off. The three readings of one tick belong together.
@@ -13,6 +15,11 @@ public class OpticalSensorPeripheral extends dev.simulated_team.simulated.compat
 
     public OpticalSensorPeripheral(final OpticalSensorBlockEntity blockEntity) {
         super(blockEntity);
+    }
+
+    @Override
+    public boolean equals(final @Nullable IPeripheral other) {
+        return other instanceof final OpticalSensorPeripheral o && o.blockEntity == this.blockEntity; // see SimPeripheral
     }
 
     /**

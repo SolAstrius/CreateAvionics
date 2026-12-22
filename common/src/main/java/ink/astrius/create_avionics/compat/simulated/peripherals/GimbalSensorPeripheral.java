@@ -1,9 +1,11 @@
 package ink.astrius.create_avionics.compat.simulated.peripherals;
 
 import dan200.computercraft.api.lua.LuaFunction;
+import dan200.computercraft.api.peripheral.IPeripheral;
 import dev.simulated_team.simulated.content.blocks.gimbal_sensor.GimbalSensorBlockEntity;
 import ink.astrius.create_avionics.api.simulated.GimbalSensorExt;
 import ink.astrius.create_avionics.compat.TickFrame;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3dc;
 
 import java.util.List;
@@ -30,6 +32,11 @@ public class GimbalSensorPeripheral extends dev.simulated_team.simulated.compat.
 
     public GimbalSensorPeripheral(final GimbalSensorBlockEntity blockEntity) {
         super(blockEntity);
+    }
+
+    @Override
+    public boolean equals(final @Nullable IPeripheral other) {
+        return other instanceof final GimbalSensorPeripheral o && o.blockEntity == this.blockEntity; // see SimPeripheral
     }
 
     /**

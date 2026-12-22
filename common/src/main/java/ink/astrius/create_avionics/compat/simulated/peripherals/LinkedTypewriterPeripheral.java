@@ -1,8 +1,10 @@
 package ink.astrius.create_avionics.compat.simulated.peripherals;
 
 import dan200.computercraft.api.peripheral.IComputerAccess;
+import dan200.computercraft.api.peripheral.IPeripheral;
 import dev.simulated_team.simulated.content.blocks.redstone.linked_typewriter.LinkedTypewriterBlockEntity;
 import ink.astrius.create_avionics.api.simulated.LinkedTypewriterExt;
+import org.jetbrains.annotations.Nullable;
 
 
 /**
@@ -22,6 +24,11 @@ public class LinkedTypewriterPeripheral extends dev.simulated_team.simulated.com
 
     public LinkedTypewriterPeripheral(final LinkedTypewriterBlockEntity blockEntity) {
         super(blockEntity);
+    }
+
+    @Override
+    public boolean equals(final @Nullable IPeripheral other) {
+        return other instanceof final LinkedTypewriterPeripheral o && o.blockEntity == this.blockEntity; // see SimPeripheral
     }
 
     @Override

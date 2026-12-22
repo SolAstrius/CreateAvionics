@@ -1,8 +1,10 @@
 package ink.astrius.create_avionics.compat.simulated.peripherals;
 
 import dan200.computercraft.api.lua.LuaFunction;
+import dan200.computercraft.api.peripheral.IPeripheral;
 import dev.simulated_team.simulated.content.blocks.redstone.modulating_receiver.ModulatingLinkedReceiverBlockEntity;
 import ink.astrius.create_avionics.compat.TickFrame;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A modulating redstone link receiver.
@@ -13,6 +15,11 @@ public class ModulatingLinkPeripheral extends dev.simulated_team.simulated.compa
 
     public ModulatingLinkPeripheral(final ModulatingLinkedReceiverBlockEntity blockEntity) {
         super(blockEntity);
+    }
+
+    @Override
+    public boolean equals(final @Nullable IPeripheral other) {
+        return other instanceof final ModulatingLinkPeripheral o && o.blockEntity == this.blockEntity; // see SimPeripheral
     }
 
     /**
