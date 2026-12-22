@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-22
+
 ### Changed
 
 - **Consistent per-tick sensor readings:** Measurements such as speeds, angles, thrust, ship attitude, and balloons are now snapshotted once at the start of each tick before computers execute, preventing duplicate reads or double-tick jumps under server load. Reads remain non-blocking, and setting reads still reflect changes immediately.
@@ -841,7 +843,8 @@ Some values that were wrong are now right, so check scripts that made up for the
 [the ship bridge]: https://solastrius.github.io/CreateAvionics/guide/ship_bridge.html
 [the instruments]: https://solastrius.github.io/CreateAvionics/guide/instruments.html
 
-[Unreleased]: https://github.com/SolAstrius/CreateAvionics/compare/v0.8.2...HEAD
+[Unreleased]: https://github.com/SolAstrius/CreateAvionics/compare/v0.8.3...HEAD
+[0.8.3]: https://github.com/SolAstrius/CreateAvionics/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/SolAstrius/CreateAvionics/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/SolAstrius/CreateAvionics/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/SolAstrius/CreateAvionics/compare/v0.7.0...v0.8.0
