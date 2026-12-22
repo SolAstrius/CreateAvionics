@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-22
+
 ### Added
 
 - **Scripts can set clutches and gearshifts.** `clutch.setEngaged(bool)`,
@@ -26,9 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   towards, its `area`, its `lift` and `drag` per m/s of air, and for a flap or
   rudder the `bearing` that turns it. Wings can't be wrapped, so `parts()`
   leaves them out unless asked.
-
 - **`drivetrain()` works at rest.** Each block has `links`, the ids of the blocks it
-  is joined to, turning or not, also through a disengaged clutch. `sourceId` is
+  is joined to, turning or not, also through a disengaged clutch, so a program
+  can find the engine behind a propeller before anything runs. `sourceId` is
   still only there while it turns.
 
 ### Changed
