@@ -4,6 +4,7 @@ import com.simibubi.create.content.contraptions.gantry.GantryContraptionEntity;
 import com.simibubi.create.content.kinetics.gantry.GantryShaftBlock;
 import com.simibubi.create.content.kinetics.gantry.GantryShaftBlockEntity;
 import dan200.computercraft.api.lua.LuaFunction;
+import ink.astrius.create_avionics.compat.TickFrame;
 import ink.astrius.create_avionics.compat.create.peripherals.GantryRail.Carriage;
 import ink.astrius.create_avionics.compat.create.peripherals.GantryRail.Rail;
 import net.minecraft.core.BlockPos;
@@ -127,7 +128,7 @@ public class GantryShaftPeripheral extends KineticPeripheral<GantryShaftBlockEnt
      */
     @LuaFunction
     public final double getMovementSpeed() {
-        return this.blockEntity.getPinionMovementSpeed();
+        return TickFrame.read(this.blockEntity, "getMovementSpeed", () -> this.blockEntity.getPinionMovementSpeed());
     }
 
     /**

@@ -1,5 +1,6 @@
 package ink.astrius.create_avionics.compat.create.peripherals;
 
+import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
 import com.simibubi.create.content.contraptions.elevator.ElevatorColumn;
 import com.simibubi.create.content.contraptions.elevator.ElevatorContactBlock;
 import com.simibubi.create.content.contraptions.elevator.ElevatorContactBlockEntity;
@@ -7,6 +8,8 @@ import com.simibubi.create.content.contraptions.elevator.ElevatorContraption;
 import com.simibubi.create.content.contraptions.elevator.ElevatorPulleyBlockEntity;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
+import ink.astrius.create_avionics.api.create.ElevatorPulleyExt;
+import ink.astrius.create_avionics.compat.TickFrame;
 import net.createmod.catnip.data.Couple;
 import net.createmod.catnip.data.IntAttached;
 import net.minecraft.core.BlockPos;
@@ -74,11 +77,13 @@ public class ElevatorPulleyPeripheral extends LinearActuatorPeripheral<ElevatorP
      */
     @LuaFunction
     public final int getCurrentY() {
-        final ElevatorContraption ec = this.contraption();
-        // maxContactY is where the contact is with the cable all the way in
-        return ec == null
-                ? this.blockEntity.getCurrentValue()
-                : ec.maxContactY - Math.round(this.blockEntity.getInterpolatedOffset(0.5f));
+        return TickFrame.read(this.blockEntity, "getCurrentY", () -> {
+            final ElevatorContraption ec = this.contraption();
+            // maxContactY is where the contact is with the cable all the way in
+            return ec == null
+                    ? this.blockEntity.getCurrentValue()
+                    : ec.maxContactY - Math.round(this.blockEntity.offset);
+        });
     }
 
     /**
@@ -89,8 +94,10 @@ public class ElevatorPulleyPeripheral extends LinearActuatorPeripheral<ElevatorP
      */
     @LuaFunction
     public final boolean isArrived() {
-        final ElevatorContraption ec = this.contraption();
-        return ec == null ? !this.blockEntity.running : ec.arrived;
+        return TickFrame.read(this.blockEntity, "isArrived", () -> {
+            final ElevatorContraption ec = this.contraption();
+            return ec == null ? !this.blockEntity.running : ec.arrived;
+        });
     }
 
     // --- Column / floors ---
@@ -277,9 +284,21 @@ public class ElevatorPulleyPeripheral extends LinearActuatorPeripheral<ElevatorP
     // --- Helpers ---
 
     private ElevatorContraption contraption() {
-        if (this.blockEntity.movedContraption == null) return null;
-        if (!(this.blockEntity.movedContraption.getContraption() instanceof final ElevatorContraption ec)) return null;
-        return ec;
+        final AbstractContraptionEntity moved = this.blockEntity.movedContraption;
+        return moved != null && moved.getContraption() instanceof final ElevatorContraption ec ? ec : null;
+    }
+
+    // Create's getMovementSpeed takes the elevator one step of its acceleration further each time it is
+    // asked, and getInterpolatedOffset asks it, so reading them would change how the cabin moves
+
+    @Override
+    protected double offsetNow() {
+        return Math.max(0, this.blockEntity.offset + 0.5 * this.speedNow());
+    }
+
+    @Override
+    protected double speedNow() {
+        return ((ElevatorPulleyExt) this.blockEntity).createAvionics$getSpeed();
     }
 
     /** The column this cabin runs in, or null when unassembled or unavailable. Server thread only. */

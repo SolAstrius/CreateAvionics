@@ -2,6 +2,7 @@ package ink.astrius.create_avionics.compat.aeronautics.peripherals;
 
 import dan200.computercraft.api.lua.LuaFunction;
 import dev.eriksonn.aeronautics.content.blocks.propeller.small.BasePropellerBlockEntity;
+import ink.astrius.create_avionics.compat.TickFrame;
 import ink.astrius.create_avionics.compat.simulated.peripherals.SimKineticPeripheral;
 
 import java.util.Set;
@@ -52,7 +53,7 @@ public class PropellerPeripheral<T extends BasePropellerBlockEntity> extends Sim
      */
     @LuaFunction
     public final double getRotationSpeed() {
-        return this.blockEntity.rotationSpeed;
+        return TickFrame.read(this.blockEntity, "getRotationSpeed", () -> this.blockEntity.rotationSpeed);
     }
 
     /**
@@ -68,7 +69,7 @@ public class PropellerPeripheral<T extends BasePropellerBlockEntity> extends Sim
      */
     @LuaFunction
     public final double getThrust() {
-        return this.blockEntity.getThrust();
+        return TickFrame.read(this.blockEntity, "getThrust", () -> this.blockEntity.getThrust());
     }
 
     /**
@@ -78,7 +79,7 @@ public class PropellerPeripheral<T extends BasePropellerBlockEntity> extends Sim
      */
     @LuaFunction
     public final double getAirflow() {
-        return this.blockEntity.getAirflow();
+        return TickFrame.read(this.blockEntity, "getAirflow", () -> this.blockEntity.getAirflow());
     }
 
     /**

@@ -2,6 +2,7 @@ package ink.astrius.create_avionics.compat.simulated.peripherals;
 
 import dan200.computercraft.api.lua.LuaFunction;
 import dev.simulated_team.simulated.content.blocks.torsion_spring.TorsionSpringBlockEntity;
+import ink.astrius.create_avionics.compat.TickFrame;
 
 /**
  * A torsion spring. Reports the current twist angle and angular limit, and lets
@@ -38,7 +39,7 @@ public class TorsionSpringPeripheral extends SimKineticPeripheral<TorsionSpringB
      */
     @LuaFunction
     public final double getAngle() {
-        return this.blockEntity.getAngle();
+        return TickFrame.read(this.blockEntity, "getAngle", () -> this.blockEntity.getAngle());
     }
 
     /**
@@ -48,7 +49,7 @@ public class TorsionSpringPeripheral extends SimKineticPeripheral<TorsionSpringB
      */
     @LuaFunction
     public final double getAngleRad() {
-        return Math.toRadians(this.blockEntity.getAngle());
+        return TickFrame.read(this.blockEntity, "getAngleRad", () -> Math.toRadians(this.blockEntity.getAngle()));
     }
 
     /**

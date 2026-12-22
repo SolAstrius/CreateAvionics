@@ -3,6 +3,7 @@ package ink.astrius.create_avionics.compat.simulated.peripherals;
 import dan200.computercraft.api.lua.LuaFunction;
 import dev.simulated_team.simulated.content.blocks.util.AbstractDirectionalAxisBlock;
 import dev.simulated_team.simulated.content.blocks.velocity_sensor.VelocitySensorBlockEntity;
+import ink.astrius.create_avionics.compat.TickFrame;
 
 /**
  * A directional velocity sensor. Reports the host contraption's linear
@@ -37,7 +38,7 @@ public class VelocitySensorPeripheral extends dev.simulated_team.simulated.compa
     @Override
     @LuaFunction
     public final float getVelocity() {
-        return super.getVelocity();
+        return TickFrame.read(this.blockEntity, "getVelocity", () -> super.getVelocity());
     }
 
     /**

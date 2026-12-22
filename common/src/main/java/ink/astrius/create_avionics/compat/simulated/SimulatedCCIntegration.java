@@ -18,10 +18,10 @@ import ink.astrius.create_avionics.compat.cc.PeripheralComposition;
 // the ones actually referenced — so which class a registration resolves to
 // must stay visible here, in writing.
 import dev.simulated_team.simulated.compat.computercraft.peripherals.DirectionalLinkPeripheral;
-import dev.simulated_team.simulated.compat.computercraft.peripherals.DockingConnectorPeripheral;
-import dev.simulated_team.simulated.compat.computercraft.peripherals.ModulatingLinkPeripheral;
-import dev.simulated_team.simulated.compat.computercraft.peripherals.NamePlatePeripheral;
-import dev.simulated_team.simulated.compat.computercraft.peripherals.OpticalSensorPeripheral;
+import ink.astrius.create_avionics.compat.simulated.peripherals.DockingConnectorPeripheral;
+import ink.astrius.create_avionics.compat.simulated.peripherals.ModulatingLinkPeripheral;
+import ink.astrius.create_avionics.compat.simulated.peripherals.NamePlatePeripheral;
+import ink.astrius.create_avionics.compat.simulated.peripherals.OpticalSensorPeripheral;
 
 // Avionics peripherals. AltitudeSensor, GimbalSensor, LinkedTypewriter,
 // NavTable and VelocitySensor subclass their upstream namesakes; the rest are

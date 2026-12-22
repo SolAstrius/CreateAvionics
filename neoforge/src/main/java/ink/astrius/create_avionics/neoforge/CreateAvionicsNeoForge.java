@@ -23,6 +23,7 @@ import ink.astrius.create_avionics.api.create.ElevatorPulleyExt;
 import ink.astrius.create_avionics.api.create.GantryShaftExt;
 import ink.astrius.create_avionics.api.create.LinearActuatorExt;
 import ink.astrius.create_avionics.api.create.MechanicalBearingExt;
+import ink.astrius.create_avionics.compat.TickFrame;
 import ink.astrius.create_avionics.compat.cc.ComposingPeripheral;
 import ink.astrius.create_avionics.compat.cc.PeripheralComposition;
 import ink.astrius.create_avionics.content.controller.Controllers;
@@ -32,6 +33,7 @@ import ink.astrius.create_avionics.content.instrument.Instrument;
 import ink.astrius.create_avionics.content.instrument.InstrumentSources;
 import ink.astrius.create_avionics.content.instrument.Instruments;
 import ink.astrius.create_avionics.content.radar.Radars;
+import ink.astrius.create_avionics.content.ship.ShipStates;
 import ink.astrius.create_avionics.neoforge.client.AvionicsClientConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -43,6 +45,7 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
@@ -51,6 +54,8 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.jetbrains.annotations.Nullable;
@@ -94,6 +99,12 @@ public class CreateAvionicsNeoForge {
         bus.addListener(CreateAvionicsNeoForge::registerCapabilities);
         bus.addListener(CreateAvionicsNeoForge::registerPayloads);
         GoggleNames.sender = PacketDistributor::sendToServer;
+        // Before CC's own listener, which wakes the computers
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, ServerTickEvent.Pre.class, event -> TickFrame.turn());
+        NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> {
+            TickFrame.clear();
+            ShipStates.clear();
+        });
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, event -> GOGGLE_ASKED.remove(event.getEntity().getUUID()));
     }
 

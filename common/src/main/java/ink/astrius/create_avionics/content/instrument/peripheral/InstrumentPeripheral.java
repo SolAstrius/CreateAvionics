@@ -2,6 +2,7 @@ package ink.astrius.create_avionics.content.instrument.peripheral;
 
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.IPeripheral;
+import ink.astrius.create_avionics.compat.TickFrame;
 import ink.astrius.create_avionics.content.instrument.InstrumentBlockEntity;
 import org.jetbrains.annotations.Nullable;
 
@@ -52,7 +53,7 @@ public class InstrumentPeripheral implements IPeripheral {
      */
     @LuaFunction
     public final double getValue() {
-        return this.blockEntity.value();
+        return TickFrame.read(this.blockEntity, "getValue", this.blockEntity::value);
     }
 
     /**
@@ -76,11 +77,11 @@ public class InstrumentPeripheral implements IPeripheral {
      */
     @LuaFunction
     public final Map<String, Object> read() {
-        return Map.of(
+        return TickFrame.read(this.blockEntity, "read", () -> Map.of(
                 "value", this.blockEntity.value(),
                 "unit", this.blockEntity.unit(),
                 "time", this.blockEntity.sampledAt(),
                 "source", this.blockEntity.source()
-        );
+        ));
     }
 }

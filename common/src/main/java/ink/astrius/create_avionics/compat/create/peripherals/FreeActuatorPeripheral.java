@@ -6,6 +6,7 @@ import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollOp
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import ink.astrius.create_avionics.api.create.LinearActuatorExt;
+import ink.astrius.create_avionics.compat.TickFrame;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -31,8 +32,10 @@ public abstract class FreeActuatorPeripheral<T extends LinearActuatorBlockEntity
      */
     @LuaFunction
     public final List<Double> getMotionVector() {
-        final Vec3 v = this.blockEntity.getMotionVector();
-        return List.of(v.x(), v.y(), v.z());
+        return TickFrame.read(this.blockEntity, "getMotionVector", () -> {
+            final Vec3 v = this.blockEntity.getMotionVector();
+            return List.of(v.x(), v.y(), v.z());
+        });
     }
 
     // --- Movement mode (scriptable scroll-option) ---

@@ -31,6 +31,7 @@ import com.simibubi.create.compat.computercraft.events.ComputerEvent;
 import com.simibubi.create.compat.computercraft.events.KineticsChangeEvent;
 import com.simibubi.create.content.kinetics.gauge.StressGaugeBlockEntity;
 import dan200.computercraft.api.lua.LuaFunction;
+import ink.astrius.create_avionics.compat.TickFrame;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -82,7 +83,7 @@ public class StressGaugePeripheral extends KineticPeripheral<StressGaugeBlockEnt
      */
     @LuaFunction
     public final double getStress() {
-        return this.blockEntity.getNetworkStress();
+        return TickFrame.read(this.blockEntity, "getStress", () -> this.blockEntity.getNetworkStress());
     }
 
     /**
@@ -95,7 +96,7 @@ public class StressGaugePeripheral extends KineticPeripheral<StressGaugeBlockEnt
      */
     @LuaFunction
     public final double getStressCapacity() {
-        return this.blockEntity.getNetworkCapacity();
+        return TickFrame.read(this.blockEntity, "getStressCapacity", () -> this.blockEntity.getNetworkCapacity());
     }
 
     @Override

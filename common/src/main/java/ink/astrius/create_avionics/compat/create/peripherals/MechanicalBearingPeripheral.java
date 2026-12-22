@@ -8,6 +8,7 @@ import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollOp
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import ink.astrius.create_avionics.api.create.MechanicalBearingExt;
+import ink.astrius.create_avionics.compat.TickFrame;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Locale;
@@ -79,7 +80,7 @@ public class MechanicalBearingPeripheral extends KineticPeripheral<MechanicalBea
      */
     @LuaFunction
     public final double getAngle() {
-        return this.blockEntity.getInterpolatedAngle(1.0f);
+        return TickFrame.read(this.blockEntity, "getAngle", () -> this.blockEntity.getInterpolatedAngle(1.0f));
     }
 
     /**
@@ -89,7 +90,7 @@ public class MechanicalBearingPeripheral extends KineticPeripheral<MechanicalBea
      */
     @LuaFunction
     public final double getAngleRad() {
-        return Math.toRadians(this.blockEntity.getInterpolatedAngle(1.0f));
+        return TickFrame.read(this.blockEntity, "getAngleRad", () -> Math.toRadians(this.blockEntity.getInterpolatedAngle(1.0f)));
     }
 
     /**
@@ -100,7 +101,7 @@ public class MechanicalBearingPeripheral extends KineticPeripheral<MechanicalBea
      */
     @LuaFunction
     public final double getAngularSpeed() {
-        return this.blockEntity.getAngularSpeed();
+        return TickFrame.read(this.blockEntity, "getAngularSpeed", () -> this.blockEntity.getAngularSpeed());
     }
 
     /**
@@ -113,7 +114,7 @@ public class MechanicalBearingPeripheral extends KineticPeripheral<MechanicalBea
      */
     @LuaFunction
     public final boolean isNearInitialAngle() {
-        return this.blockEntity.isNearInitialAngle();
+        return TickFrame.read(this.blockEntity, "isNearInitialAngle", () -> this.blockEntity.isNearInitialAngle());
     }
 
     // --- Rotation mode (scriptable scroll-option) ---

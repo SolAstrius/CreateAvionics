@@ -2,6 +2,7 @@ package ink.astrius.create_avionics.compat.simulated.peripherals;
 
 import dan200.computercraft.api.lua.LuaFunction;
 import dev.simulated_team.simulated.content.blocks.portable_engine.PortableEngineBlockEntity;
+import ink.astrius.create_avionics.compat.TickFrame;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /**
@@ -36,7 +37,7 @@ public class PortableEnginePeripheral extends SimKineticPeripheral<PortableEngin
      */
     @LuaFunction
     public final int getBurnTime() {
-        return this.blockEntity.getCurrentBurnTime();
+        return TickFrame.read(this.blockEntity, "getBurnTime", () -> this.blockEntity.getCurrentBurnTime());
     }
 
     /**
@@ -50,7 +51,7 @@ public class PortableEnginePeripheral extends SimKineticPeripheral<PortableEngin
      */
     @LuaFunction
     public final int getTotalBurnTime() {
-        return this.blockEntity.getTotalBurnTime();
+        return TickFrame.read(this.blockEntity, "getTotalBurnTime", () -> this.blockEntity.getTotalBurnTime());
     }
 
     /**
@@ -105,6 +106,6 @@ public class PortableEnginePeripheral extends SimKineticPeripheral<PortableEngin
      */
     @LuaFunction
     public final double getGeneratedSpeed() {
-        return this.blockEntity.getGeneratedSpeed();
+        return TickFrame.read(this.blockEntity, "getGeneratedSpeed", () -> this.blockEntity.getGeneratedSpeed());
     }
 }

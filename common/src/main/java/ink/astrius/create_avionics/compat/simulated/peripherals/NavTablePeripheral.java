@@ -6,6 +6,7 @@ import dev.simulated_team.simulated.content.blocks.nav_table.navigation_target.N
 import dev.simulated_team.simulated.index.SimRegistries;
 import ink.astrius.create_avionics.api.simulated.NavTableExt;
 import ink.astrius.create_avionics.api.simulated.NavigationTargetExt;
+import ink.astrius.create_avionics.compat.TickFrame;
 import ink.astrius.create_avionics.content.ship.ShipState;
 import ink.astrius.create_avionics.content.ship.ShipStates;
 import net.minecraft.core.component.DataComponents;
@@ -175,7 +176,7 @@ public class NavTablePeripheral extends dev.simulated_team.simulated.compat.comp
     @Override
     @LuaFunction
     public final Float getRelativeAngle() {
-        return super.getRelativeAngle();
+        return TickFrame.read(this.blockEntity, "getRelativeAngle", () -> super.getRelativeAngle());
     }
 
     /**
@@ -186,7 +187,7 @@ public class NavTablePeripheral extends dev.simulated_team.simulated.compat.comp
     @Override
     @LuaFunction
     public final double getRelativeAngleRad() {
-        return super.getRelativeAngleRad();
+        return TickFrame.read(this.blockEntity, "getRelativeAngleRad", () -> super.getRelativeAngleRad());
     }
 
     /**
@@ -200,8 +201,10 @@ public class NavTablePeripheral extends dev.simulated_team.simulated.compat.comp
      */
     @LuaFunction
     public final double getBearing() {
-        final double raw = this.blockEntity.getRelativeAngle() - 90.0;
-        return ((raw % 360.0) + 540.0) % 360.0 - 180.0;
+        return TickFrame.read(this.blockEntity, "getBearing", () -> {
+            final double raw = this.blockEntity.getRelativeAngle() - 90.0;
+            return ((raw % 360.0) + 540.0) % 360.0 - 180.0;
+        });
     }
 
     /**
@@ -211,7 +214,7 @@ public class NavTablePeripheral extends dev.simulated_team.simulated.compat.comp
      */
     @LuaFunction
     public final double getBearingRad() {
-        return Math.toRadians(this.getBearing());
+        return TickFrame.read(this.blockEntity, "getBearingRad", () -> Math.toRadians(this.getBearing()));
     }
 
     /**
@@ -267,7 +270,7 @@ public class NavTablePeripheral extends dev.simulated_team.simulated.compat.comp
      */
     @LuaFunction
     public final double getBearingRate() {
-        return ((NavTableExt) this.blockEntity).getBearingRate();
+        return TickFrame.read(this.blockEntity, "getBearingRate", () -> ((NavTableExt) this.blockEntity).getBearingRate());
     }
 
     /**
@@ -277,7 +280,7 @@ public class NavTablePeripheral extends dev.simulated_team.simulated.compat.comp
      */
     @LuaFunction
     public final double getBearingRateRad() {
-        return Math.toRadians(((NavTableExt) this.blockEntity).getBearingRate());
+        return TickFrame.read(this.blockEntity, "getBearingRateRad", () -> Math.toRadians(((NavTableExt) this.blockEntity).getBearingRate()));
     }
 
     /**
@@ -289,7 +292,7 @@ public class NavTablePeripheral extends dev.simulated_team.simulated.compat.comp
      */
     @LuaFunction
     public final double getDistanceToTarget() {
-        return this.blockEntity.distanceToTarget();
+        return TickFrame.read(this.blockEntity, "getDistanceToTarget", () -> this.blockEntity.distanceToTarget());
     }
 
     /**
@@ -302,7 +305,7 @@ public class NavTablePeripheral extends dev.simulated_team.simulated.compat.comp
      */
     @LuaFunction
     public final double getClosureRate() {
-        return (this.blockEntity.lastDistanceToTarget() - this.blockEntity.distanceToTarget()) / (11.0 / 20.0);
+        return TickFrame.read(this.blockEntity, "getClosureRate", () -> (this.blockEntity.lastDistanceToTarget() - this.blockEntity.distanceToTarget()) / (11.0 / 20.0));
     }
 
     /**
@@ -315,14 +318,16 @@ public class NavTablePeripheral extends dev.simulated_team.simulated.compat.comp
      */
     @LuaFunction
     public final double getVerticalOffsetToTarget() {
-        final NavTableExt ext = (NavTableExt) this.blockEntity;
-        final Vec3 target = ext.getTargetWorld();
-        if (target == null) {
-            return 0.0;
-        }
-        final ShipState s = ShipStates.get(ext.getShip());
-        final Vector3d self = ShipState.center(this.blockEntity.getBlockPos());
-        return target.y - (s == null ? self.y : s.toWorld(self).y);
+        return TickFrame.read(this.blockEntity, "getVerticalOffsetToTarget", () -> {
+            final NavTableExt ext = (NavTableExt) this.blockEntity;
+            final Vec3 target = ext.getTargetWorld();
+            if (target == null) {
+                return 0.0;
+            }
+            final ShipState s = ShipStates.get(ext.getShip());
+            final Vector3d self = ShipState.center(this.blockEntity.getBlockPos());
+            return target.y - (s == null ? self.y : s.toWorld(self).y);
+        });
     }
 
     /**
@@ -334,8 +339,10 @@ public class NavTablePeripheral extends dev.simulated_team.simulated.compat.comp
      */
     @LuaFunction
     public final List<Double> getOrientation() {
-        final Quaterniondc q = this.orientation();
-        return List.of(q.x(), q.y(), q.z(), q.w());
+        return TickFrame.read(this.blockEntity, "getOrientation", () -> {
+            final Quaterniondc q = this.orientation();
+            return List.of(q.x(), q.y(), q.z(), q.w());
+        });
     }
 
     /**
@@ -348,7 +355,7 @@ public class NavTablePeripheral extends dev.simulated_team.simulated.compat.comp
      */
     @LuaFunction
     public final double getHeading() {
-        return Math.toDegrees(this.computeHeadingRad());
+        return TickFrame.read(this.blockEntity, "getHeading", () -> Math.toDegrees(this.computeHeadingRad()));
     }
 
     /**
@@ -358,7 +365,7 @@ public class NavTablePeripheral extends dev.simulated_team.simulated.compat.comp
      */
     @LuaFunction
     public final double getHeadingRad() {
-        return this.computeHeadingRad();
+        return TickFrame.read(this.blockEntity, "getHeadingRad", () -> this.computeHeadingRad());
     }
 
     /** The ship's orientation from its last snapshot; identity on the ground. */

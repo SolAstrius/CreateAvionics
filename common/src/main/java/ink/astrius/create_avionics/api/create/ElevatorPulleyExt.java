@@ -11,4 +11,7 @@ import com.simibubi.create.compat.computercraft.AbstractComputerBehaviour;
 public interface ElevatorPulleyExt {
 
     AbstractComputerBehaviour createAvionics$getComputerBehaviour();
+
+    /** The speed the cabin moves at, in blocks a tick, as of its last step; asking changes nothing. */
+    float createAvionics$getSpeed();
 }

@@ -5,6 +5,7 @@ import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dev.simulated_team.simulated.content.blocks.swivel_bearing.SwivelBearingBlockEntity;
 import ink.astrius.create_avionics.api.simulated.SwivelBearingExt;
+import ink.astrius.create_avionics.compat.TickFrame;
 import ink.astrius.create_avionics.compat.create.peripherals.KineticReadback;
 import net.minecraft.core.BlockPos;
 
@@ -79,7 +80,7 @@ public class SwivelBearingPeripheral extends SimKineticPeripheral<SwivelBearingB
      */
     @LuaFunction
     public final double getTargetAngle() {
-        return this.blockEntity.getTargetAngleDegrees();
+        return TickFrame.read(this.blockEntity, "getTargetAngle", () -> this.blockEntity.getTargetAngleDegrees());
     }
 
     /**
@@ -89,7 +90,7 @@ public class SwivelBearingPeripheral extends SimKineticPeripheral<SwivelBearingB
      */
     @LuaFunction
     public final double getTargetAngleRad() {
-        return Math.toRadians(this.blockEntity.getTargetAngleDegrees());
+        return TickFrame.read(this.blockEntity, "getTargetAngleRad", () -> Math.toRadians(this.blockEntity.getTargetAngleDegrees()));
     }
 
     /**

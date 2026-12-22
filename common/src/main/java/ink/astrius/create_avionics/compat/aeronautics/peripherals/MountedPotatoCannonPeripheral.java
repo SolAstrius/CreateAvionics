@@ -5,6 +5,7 @@ import dev.eriksonn.aeronautics.content.blocks.mounted_potato_cannon.MountedPota
 import dev.eriksonn.aeronautics.content.blocks.mounted_potato_cannon.MountedPotatoCannonInventory;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.sublevel.SubLevel;
+import ink.astrius.create_avionics.compat.TickFrame;
 import ink.astrius.create_avionics.compat.simulated.peripherals.SimKineticPeripheral;
 import ink.astrius.create_avionics.compat.simulated.peripherals.SimPeripheral;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -76,7 +77,7 @@ public class MountedPotatoCannonPeripheral extends SimKineticPeripheral<MountedP
      */
     @LuaFunction
     public final double getCogwheelSpeed() {
-        return this.blockEntity.getCogwheelSpeed();
+        return TickFrame.read(this.blockEntity, "getCogwheelSpeed", () -> this.blockEntity.getCogwheelSpeed());
     }
 
     // --- Obstruction ---
@@ -88,7 +89,7 @@ public class MountedPotatoCannonPeripheral extends SimKineticPeripheral<MountedP
      */
     @LuaFunction
     public final boolean isBlocked() {
-        return this.blockEntity.isBlocked();
+        return TickFrame.read(this.blockEntity, "isBlocked", () -> this.blockEntity.isBlocked());
     }
 
     /**
@@ -98,7 +99,7 @@ public class MountedPotatoCannonPeripheral extends SimKineticPeripheral<MountedP
      */
     @LuaFunction
     public final Double getBlockedLength() {
-        return this.blockEntity.isBlocked() ? this.blockEntity.getBlockedLength() : null;
+        return TickFrame.read(this.blockEntity, "getBlockedLength", () -> this.blockEntity.isBlocked() ? this.blockEntity.getBlockedLength() : null);
     }
 
     // --- Ammo ---

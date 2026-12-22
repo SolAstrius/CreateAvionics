@@ -2,6 +2,7 @@ package ink.astrius.create_avionics.compat.create.peripherals;
 
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import dan200.computercraft.api.lua.LuaFunction;
+import ink.astrius.create_avionics.compat.TickFrame;
 
 /**
  * Shared SCADA surface for kinetic peripherals. Brings the topology / speed /
@@ -90,7 +91,7 @@ public interface KineticScadaSurface {
      */
     @LuaFunction
     default double getSpeed() {
-        return KineticReadback.speed(scadaBlockEntity());
+        return TickFrame.read(scadaBlockEntity(), "getSpeed", () -> KineticReadback.speed(scadaBlockEntity()));
     }
 
     /**
@@ -110,7 +111,7 @@ public interface KineticScadaSurface {
      */
     @LuaFunction
     default boolean isOverstressed() {
-        return KineticReadback.isOverstressed(scadaBlockEntity());
+        return TickFrame.read(scadaBlockEntity(), "isOverstressed", () -> KineticReadback.isOverstressed(scadaBlockEntity()));
     }
 
     /**
@@ -122,7 +123,7 @@ public interface KineticScadaSurface {
      */
     @LuaFunction
     default double getStressImpact() {
-        return KineticReadback.stressImpact(scadaBlockEntity());
+        return TickFrame.read(scadaBlockEntity(), "getStressImpact", () -> KineticReadback.stressImpact(scadaBlockEntity()));
     }
 
     /**
@@ -135,6 +136,6 @@ public interface KineticScadaSurface {
      */
     @LuaFunction
     default double getStressContribution() {
-        return KineticReadback.stressContribution(scadaBlockEntity());
+        return TickFrame.read(scadaBlockEntity(), "getStressContribution", () -> KineticReadback.stressContribution(scadaBlockEntity()));
     }
 }

@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Readings hold still for a tick.** A script that reads once a tick sometimes got
+  the same value twice and then two ticks' worth of change, depending on how busy the
+  server was. Speeds, angles, thrust, ship attitude, balloons and other measurements
+  now show the start of the tick all through it, taken before computers wake, so they
+  are up to a tick old but always evenly so. Reads still don't wait. Settings read
+  back at once, as before.
+- `sequenced_gearshift.getInstructions` and `name_plate.setName` wait for the next tick.
+
+### Fixed
+
+- **Reading an elevator no longer changes how it moves.** Each `getMovementSpeed`,
+  `getOffset` or `getCurrentY` on an elevator pulley took the cabin a step further
+  in its acceleration, and could swallow its arrival.
+- **`name_plate.setName` on a row of plates** failed with a Java exception and left the
+  row at one plate's width.
+- `linked_typewriter.getPressedKeyCodes`, `rope_winch.getLength` and balloon readings
+  could fail or come out half-updated while they changed.
+
 ## [0.8.2] - 2026-12-22
 
 ### Added

@@ -2,6 +2,7 @@ package ink.astrius.create_avionics.compat.simulated.peripherals;
 
 import dan200.computercraft.api.lua.LuaFunction;
 import dev.simulated_team.simulated.content.blocks.steering_wheel.SteeringWheelBlockEntity;
+import ink.astrius.create_avionics.compat.TickFrame;
 
 /**
  * A pilot steering wheel. Reports whether it is held, the current and target
@@ -27,7 +28,7 @@ public class SteeringWheelPeripheral extends SimKineticPeripheral<SteeringWheelB
      */
     @LuaFunction
     public final boolean isHeld() {
-        return this.blockEntity.held;
+        return TickFrame.read(this.blockEntity, "isHeld", () -> this.blockEntity.held);
     }
 
     /**
@@ -37,7 +38,7 @@ public class SteeringWheelPeripheral extends SimKineticPeripheral<SteeringWheelB
      */
     @LuaFunction
     public final double getAngle() {
-        return this.blockEntity.getAngle();
+        return TickFrame.read(this.blockEntity, "getAngle", () -> this.blockEntity.getAngle());
     }
 
     /**
@@ -47,7 +48,7 @@ public class SteeringWheelPeripheral extends SimKineticPeripheral<SteeringWheelB
      */
     @LuaFunction
     public final double getAngleRad() {
-        return Math.toRadians(this.blockEntity.getAngle());
+        return TickFrame.read(this.blockEntity, "getAngleRad", () -> Math.toRadians(this.blockEntity.getAngle()));
     }
 
     /**
@@ -89,7 +90,9 @@ public class SteeringWheelPeripheral extends SimKineticPeripheral<SteeringWheelB
      */
     @LuaFunction
     public final double getNormalizedAngle() {
-        final int max = this.blockEntity.angleInput.getValue();
-        return max == 0 ? 0 : this.blockEntity.getAngle() / (float) max;
+        return TickFrame.read(this.blockEntity, "getNormalizedAngle", () -> {
+            final int max = this.blockEntity.angleInput.getValue();
+            return max == 0 ? 0 : this.blockEntity.getAngle() / (float) max;
+        });
     }
 }

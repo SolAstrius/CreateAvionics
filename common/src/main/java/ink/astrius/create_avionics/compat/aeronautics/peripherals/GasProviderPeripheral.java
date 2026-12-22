@@ -9,6 +9,7 @@ import dev.eriksonn.aeronautics.content.blocks.hot_air.lifting_gas.LiftingGasHol
 import dev.eriksonn.aeronautics.content.blocks.hot_air.lifting_gas.LiftingGasType;
 import dev.eriksonn.aeronautics.content.blocks.hot_air.lifting_gas.SteamLiftingGas;
 import ink.astrius.create_avionics.api.aero.GasProviderData;
+import ink.astrius.create_avionics.compat.TickFrame;
 import ink.astrius.create_avionics.compat.simulated.peripherals.SimPeripheral;
 
 import java.util.ArrayList;
@@ -125,7 +126,7 @@ public class GasProviderPeripheral<T extends SmartBlockEntity> extends SimPeriph
      */
     @LuaFunction
     public final double getBoilerEfficiency() {
-        return this.data().getBoilerEfficiency();
+        return TickFrame.read(this.blockEntity, "getBoilerEfficiency", () -> this.data().getBoilerEfficiency());
     }
 
     /**
@@ -156,8 +157,10 @@ public class GasProviderPeripheral<T extends SmartBlockEntity> extends SimPeriph
      */
     @LuaFunction
     public final double getBalloonFilledVolume() {
-        final Balloon b = this.data().getBalloon();
-        return (b instanceof final ServerBalloon sb) ? sb.getTotalFilledVolume() : 0.0;
+        return TickFrame.read(this.blockEntity, "getBalloonFilledVolume", () -> {
+            final Balloon b = this.data().getBalloon();
+            return (b instanceof final ServerBalloon sb) ? sb.getTotalFilledVolume() : 0.0;
+        });
     }
 
     /**
@@ -167,8 +170,10 @@ public class GasProviderPeripheral<T extends SmartBlockEntity> extends SimPeriph
      */
     @LuaFunction
     public final double getBalloonTargetVolume() {
-        final Balloon b = this.data().getBalloon();
-        return (b instanceof final ServerBalloon sb) ? sb.getTotalTargetVolume() : 0.0;
+        return TickFrame.read(this.blockEntity, "getBalloonTargetVolume", () -> {
+            final Balloon b = this.data().getBalloon();
+            return (b instanceof final ServerBalloon sb) ? sb.getTotalTargetVolume() : 0.0;
+        });
     }
 
     /**
@@ -178,8 +183,10 @@ public class GasProviderPeripheral<T extends SmartBlockEntity> extends SimPeriph
      */
     @LuaFunction
     public final double getBalloonVolumeChange() {
-        final Balloon b = this.data().getBalloon();
-        return (b instanceof final ServerBalloon sb) ? sb.getTotalVolumeChange() : 0.0;
+        return TickFrame.read(this.blockEntity, "getBalloonVolumeChange", () -> {
+            final Balloon b = this.data().getBalloon();
+            return (b instanceof final ServerBalloon sb) ? sb.getTotalVolumeChange() : 0.0;
+        });
     }
 
     /**
@@ -189,8 +196,10 @@ public class GasProviderPeripheral<T extends SmartBlockEntity> extends SimPeriph
      */
     @LuaFunction
     public final double getBalloonLift() {
-        final Balloon b = this.data().getBalloon();
-        return (b instanceof final ServerBalloon sb) ? sb.getTotalLift() : 0.0;
+        return TickFrame.read(this.blockEntity, "getBalloonLift", () -> {
+            final Balloon b = this.data().getBalloon();
+            return (b instanceof final ServerBalloon sb) ? sb.getTotalLift() : 0.0;
+        });
     }
 
     /**
@@ -200,8 +209,10 @@ public class GasProviderPeripheral<T extends SmartBlockEntity> extends SimPeriph
      */
     @LuaFunction
     public final double getBalloonHeight() {
-        final Balloon b = this.data().getBalloon();
-        return b != null ? b.getHeight() : 0.0;
+        return TickFrame.read(this.blockEntity, "getBalloonHeight", () -> {
+            final Balloon b = this.data().getBalloon();
+            return b != null ? b.getHeight() : 0.0;
+        });
     }
 
     /**
@@ -211,12 +222,14 @@ public class GasProviderPeripheral<T extends SmartBlockEntity> extends SimPeriph
      */
     @LuaFunction
     public final List<Map<String, Object>> getBalloonGasMix() {
-        final Balloon b = this.data().getBalloon();
-        if (!(b instanceof final ServerBalloon sb)) return List.of();
-        final List<Map<String, Object>> out = new ArrayList<>();
-        for (final LiftingGasHolder h : sb.getLiftingGasHolders()) {
-            out.add(Map.of("type", gasTypeId(h.type()), "amount", h.data().amount));
-        }
-        return out;
+        return TickFrame.read(this.blockEntity, "getBalloonGasMix", () -> {
+            final Balloon b = this.data().getBalloon();
+            if (!(b instanceof final ServerBalloon sb)) return List.of();
+            final List<Map<String, Object>> out = new ArrayList<>();
+            for (final LiftingGasHolder h : sb.getLiftingGasHolders()) {
+                out.add(Map.of("type", gasTypeId(h.type()), "amount", h.data().amount));
+            }
+            return out;
+        });
     }
 }

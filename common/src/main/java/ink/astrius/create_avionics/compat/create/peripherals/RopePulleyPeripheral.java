@@ -4,6 +4,7 @@ import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
 import com.simibubi.create.content.contraptions.pulley.PulleyBlockEntity;
 import com.simibubi.create.infrastructure.config.AllConfigs;
 import dan200.computercraft.api.lua.LuaFunction;
+import ink.astrius.create_avionics.compat.TickFrame;
 import net.minecraft.core.BlockPos;
 import org.jetbrains.annotations.NotNull;
 
@@ -57,7 +58,7 @@ public class RopePulleyPeripheral extends FreeActuatorPeripheral<PulleyBlockEnti
      */
     @LuaFunction
     public final int getCurrentY() {
-        return this.blockEntity.getCurrentValue();
+        return TickFrame.read(this.blockEntity, "getCurrentY", () -> this.blockEntity.getCurrentValue());
     }
 
     // --- Mirroring ---

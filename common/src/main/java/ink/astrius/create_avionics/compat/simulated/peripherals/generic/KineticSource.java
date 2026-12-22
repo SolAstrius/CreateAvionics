@@ -3,6 +3,7 @@ package ink.astrius.create_avionics.compat.simulated.peripherals.generic;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import dan200.computercraft.api.lua.GenericSource;
 import dan200.computercraft.api.lua.LuaFunction;
+import ink.astrius.create_avionics.compat.TickFrame;
 import ink.astrius.create_avionics.compat.create.peripherals.KineticReadback;
 
 /**
@@ -80,7 +81,7 @@ public class KineticSource implements GenericSource {
      */
     @LuaFunction
     public final double getSpeed(KineticBlockEntity be) {
-        return KineticReadback.speed(be);
+        return TickFrame.read(be, "getSpeed", () -> KineticReadback.speed(be));
     }
 
     /**
@@ -100,7 +101,7 @@ public class KineticSource implements GenericSource {
      */
     @LuaFunction
     public final boolean isOverstressed(KineticBlockEntity be) {
-        return KineticReadback.isOverstressed(be);
+        return TickFrame.read(be, "isOverstressed", () -> KineticReadback.isOverstressed(be));
     }
 
     /**
@@ -112,7 +113,7 @@ public class KineticSource implements GenericSource {
      */
     @LuaFunction
     public final double getStressImpact(KineticBlockEntity be) {
-        return KineticReadback.stressImpact(be);
+        return TickFrame.read(be, "getStressImpact", () -> KineticReadback.stressImpact(be));
     }
 
     /**
@@ -125,6 +126,6 @@ public class KineticSource implements GenericSource {
      */
     @LuaFunction
     public final double getStressContribution(KineticBlockEntity be) {
-        return KineticReadback.stressContribution(be);
+        return TickFrame.read(be, "getStressContribution", () -> KineticReadback.stressContribution(be));
     }
 }

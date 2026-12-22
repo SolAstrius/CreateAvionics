@@ -3,6 +3,7 @@ package ink.astrius.create_avionics.compat.simulated.peripherals;
 import dan200.computercraft.api.lua.LuaFunction;
 import dev.simulated_team.simulated.content.blocks.gimbal_sensor.GimbalSensorBlockEntity;
 import ink.astrius.create_avionics.api.simulated.GimbalSensorExt;
+import ink.astrius.create_avionics.compat.TickFrame;
 import org.joml.Vector3dc;
 
 import java.util.List;
@@ -55,7 +56,7 @@ public class GimbalSensorPeripheral extends dev.simulated_team.simulated.compat.
     @Override
     @LuaFunction
     public final List<Double> getAngles() {
-        return super.getAngles();
+        return TickFrame.read(this.blockEntity, "getAngles", () -> super.getAngles());
     }
 
     /**
@@ -67,7 +68,7 @@ public class GimbalSensorPeripheral extends dev.simulated_team.simulated.compat.
     @Override
     @LuaFunction
     public final List<Double> getAnglesRad() {
-        return super.getAnglesRad();
+        return TickFrame.read(this.blockEntity, "getAnglesRad", () -> super.getAnglesRad());
     }
 
     /**
@@ -86,8 +87,10 @@ public class GimbalSensorPeripheral extends dev.simulated_team.simulated.compat.
      */
     @LuaFunction
     public final List<Double> getAngularRates() {
-        final Vector3dc w = ((GimbalSensorExt) this.blockEntity).getAngularVelocityBody();
-        return List.of(Math.toDegrees(w.x()), Math.toDegrees(w.y()), Math.toDegrees(w.z()));
+        return TickFrame.read(this.blockEntity, "getAngularRates", () -> {
+            final Vector3dc w = ((GimbalSensorExt) this.blockEntity).getAngularVelocityBody();
+            return List.of(Math.toDegrees(w.x()), Math.toDegrees(w.y()), Math.toDegrees(w.z()));
+        });
     }
 
     /**
@@ -98,8 +101,10 @@ public class GimbalSensorPeripheral extends dev.simulated_team.simulated.compat.
      */
     @LuaFunction
     public final List<Double> getAngularRatesRad() {
-        final Vector3dc w = ((GimbalSensorExt) this.blockEntity).getAngularVelocityBody();
-        return List.of(w.x(), w.y(), w.z());
+        return TickFrame.read(this.blockEntity, "getAngularRatesRad", () -> {
+            final Vector3dc w = ((GimbalSensorExt) this.blockEntity).getAngularVelocityBody();
+            return List.of(w.x(), w.y(), w.z());
+        });
     }
 
     /**
@@ -121,8 +126,10 @@ public class GimbalSensorPeripheral extends dev.simulated_team.simulated.compat.
      */
     @LuaFunction
     public final List<Double> getGravity() {
-        final Vector3dc g = ((GimbalSensorExt) this.blockEntity).getGravityBody();
-        return List.of(g.x(), g.y(), g.z());
+        return TickFrame.read(this.blockEntity, "getGravity", () -> {
+            final Vector3dc g = ((GimbalSensorExt) this.blockEntity).getGravityBody();
+            return List.of(g.x(), g.y(), g.z());
+        });
     }
 
     /**
@@ -149,7 +156,9 @@ public class GimbalSensorPeripheral extends dev.simulated_team.simulated.compat.
      */
     @LuaFunction
     public final List<Double> getLinearAcceleration() {
-        final Vector3dc a = ((GimbalSensorExt) this.blockEntity).getLinearAccelerationBody();
-        return List.of(a.x(), a.y(), a.z());
+        return TickFrame.read(this.blockEntity, "getLinearAcceleration", () -> {
+            final Vector3dc a = ((GimbalSensorExt) this.blockEntity).getLinearAccelerationBody();
+            return List.of(a.x(), a.y(), a.z());
+        });
     }
 }

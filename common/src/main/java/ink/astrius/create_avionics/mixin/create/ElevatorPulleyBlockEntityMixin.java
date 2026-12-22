@@ -6,6 +6,7 @@ import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
 import ink.astrius.create_avionics.api.create.ElevatorPulleyExt;
 import ink.astrius.create_avionics.compat.create.ComputerHooks;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -23,6 +24,14 @@ public abstract class ElevatorPulleyBlockEntityMixin implements ElevatorPulleyEx
 
     @Unique
     private AbstractComputerBehaviour createAvionics$computerBehaviour;
+
+    @Shadow
+    private float prevSpeed;
+
+    @Override
+    public float createAvionics$getSpeed() {
+        return this.prevSpeed;
+    }
 
     @Override
     public AbstractComputerBehaviour createAvionics$getComputerBehaviour() {

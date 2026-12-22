@@ -77,6 +77,12 @@ public final class ShipStates {
         return state;
     }
 
+    /** Forget every ship, as the server stops: in singleplayer the next world is another one. */
+    public static void clear() {
+        STATES.clear();
+        lastSweep = 0;
+    }
+
     private static void sweep(final long gameTime) {
         if (gameTime - lastSweep < KEEP) {
             return;

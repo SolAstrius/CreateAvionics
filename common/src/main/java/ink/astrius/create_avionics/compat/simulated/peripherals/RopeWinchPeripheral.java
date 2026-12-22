@@ -2,6 +2,7 @@ package ink.astrius.create_avionics.compat.simulated.peripherals;
 
 import dan200.computercraft.api.lua.LuaFunction;
 import dev.simulated_team.simulated.content.blocks.rope.rope_winch.RopeWinchBlockEntity;
+import ink.astrius.create_avionics.compat.TickFrame;
 
 /**
  * A kinetic rope winch. Reports current/min/max extension and the per-tick
@@ -27,7 +28,7 @@ public class RopeWinchPeripheral extends SimKineticPeripheral<RopeWinchBlockEnti
      */
     @LuaFunction
     public final int getLength() {
-        return this.blockEntity.getCurrentValue();
+        return TickFrame.read(this.blockEntity, "getLength", () -> this.blockEntity.getCurrentValue());
     }
 
     /**
@@ -61,7 +62,7 @@ public class RopeWinchPeripheral extends SimKineticPeripheral<RopeWinchBlockEnti
      */
     @LuaFunction
     public final double getMovementSpeed() {
-        return this.blockEntity.getMovementSpeed();
+        return TickFrame.read(this.blockEntity, "getMovementSpeed", () -> this.blockEntity.getMovementSpeed());
     }
 
 }

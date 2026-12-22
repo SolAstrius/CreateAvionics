@@ -3,6 +3,7 @@ package ink.astrius.create_avionics.compat.simulated.peripherals;
 import dan200.computercraft.api.lua.LuaFunction;
 import dev.simulated_team.simulated.content.blocks.altitude_sensor.AltitudeSensorBlockEntity;
 import ink.astrius.create_avionics.api.simulated.AltitudeSensorExt;
+import ink.astrius.create_avionics.compat.TickFrame;
 
 /**
  * Reports the sensor's world altitude, local air pressure, and vertical speed.
@@ -27,7 +28,7 @@ public class AltitudeSensorPeripheral extends dev.simulated_team.simulated.compa
     @Override
     @LuaFunction
     public final float getHeight() {
-        return super.getHeight();
+        return TickFrame.read(this.blockEntity, "getHeight", () -> super.getHeight());
     }
 
     /**
@@ -49,7 +50,7 @@ public class AltitudeSensorPeripheral extends dev.simulated_team.simulated.compa
     @Override
     @LuaFunction
     public final double getAirPressure() {
-        return super.getAirPressure();
+        return TickFrame.read(this.blockEntity, "getAirPressure", () -> super.getAirPressure());
     }
 
     /**
@@ -62,6 +63,6 @@ public class AltitudeSensorPeripheral extends dev.simulated_team.simulated.compa
      */
     @LuaFunction
     public final double getVerticalSpeed() {
-        return ((AltitudeSensorExt) this.blockEntity).getVerticalSpeed();
+        return TickFrame.read(this.blockEntity, "getVerticalSpeed", () -> ((AltitudeSensorExt) this.blockEntity).getVerticalSpeed());
     }
 }

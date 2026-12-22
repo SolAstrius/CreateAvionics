@@ -5,6 +5,7 @@ import dev.ryanhcode.offroad.content.blocks.wheel_mount.WheelMountBlockEntity;
 import dev.ryanhcode.offroad.content.components.TireLike;
 import dev.ryanhcode.offroad.index.OffroadDataComponents;
 import ink.astrius.create_avionics.api.offroad.WheelMountExt;
+import ink.astrius.create_avionics.compat.TickFrame;
 import ink.astrius.create_avionics.compat.simulated.peripherals.SimKineticPeripheral;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
@@ -75,7 +76,7 @@ public class WheelMountPeripheral extends SimKineticPeripheral<WheelMountBlockEn
      */
     @LuaFunction
     public final double getSteeringAngle() {
-        return -(this.ext().getSteeringSignalValue() / 15.0) * 45.0 * (30.0 / 45.0);
+        return TickFrame.read(this.blockEntity, "getSteeringAngle", () -> -(this.ext().getSteeringSignalValue() / 15.0) * 45.0 * (30.0 / 45.0));
     }
 
     /** @return True when the steering input is currently script-driven. */
@@ -142,7 +143,7 @@ public class WheelMountPeripheral extends SimKineticPeripheral<WheelMountBlockEn
      */
     @LuaFunction
     public final double getExtension() {
-        return this.ext().getExtension();
+        return TickFrame.read(this.blockEntity, "getExtension", () -> this.ext().getExtension());
     }
 
     /**
@@ -154,7 +155,7 @@ public class WheelMountPeripheral extends SimKineticPeripheral<WheelMountBlockEn
      */
     @LuaFunction
     public final double getAngularVelocity() {
-        return this.ext().getAngularVelocity();
+        return TickFrame.read(this.blockEntity, "getAngularVelocity", () -> this.ext().getAngularVelocity());
     }
 
     /**
@@ -164,7 +165,7 @@ public class WheelMountPeripheral extends SimKineticPeripheral<WheelMountBlockEn
      */
     @LuaFunction
     public final double getTouchingFriction() {
-        return this.ext().getTouchingFriction();
+        return TickFrame.read(this.blockEntity, "getTouchingFriction", () -> this.ext().getTouchingFriction());
     }
 
     /**
@@ -173,7 +174,7 @@ public class WheelMountPeripheral extends SimKineticPeripheral<WheelMountBlockEn
      */
     @LuaFunction
     public final boolean isLiftedUp() {
-        return this.ext().isLiftedUp();
+        return TickFrame.read(this.blockEntity, "isLiftedUp", () -> this.ext().isLiftedUp());
     }
 
     private TireLike tire() {

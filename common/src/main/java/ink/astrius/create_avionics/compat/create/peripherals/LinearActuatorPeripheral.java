@@ -4,6 +4,7 @@ import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
 import com.simibubi.create.content.contraptions.AssemblyException;
 import com.simibubi.create.content.contraptions.piston.LinearActuatorBlockEntity;
 import dan200.computercraft.api.lua.LuaFunction;
+import ink.astrius.create_avionics.compat.TickFrame;
 
 /**
  * Base class for the peripherals of Create's linear actuators (mechanical piston, rope pulley,
@@ -61,7 +62,7 @@ public abstract class LinearActuatorPeripheral<T extends LinearActuatorBlockEnti
      */
     @LuaFunction
     public final double getOffset() {
-        return this.blockEntity.getInterpolatedOffset(1.0f);
+        return TickFrame.read(this.blockEntity, "getOffset", this::offsetNow);
     }
 
     /**
@@ -72,6 +73,15 @@ public abstract class LinearActuatorPeripheral<T extends LinearActuatorBlockEnti
      */
     @LuaFunction
     public final double getMovementSpeed() {
+        return TickFrame.read(this.blockEntity, "getMovementSpeed", this::speedNow);
+    }
+
+    /** How far out it is. An elevator's own answer to this and the next isn't only a reading, so it has others. */
+    protected double offsetNow() {
+        return this.blockEntity.getInterpolatedOffset(1.0f);
+    }
+
+    protected double speedNow() {
         return this.blockEntity.getMovementSpeed();
     }
 

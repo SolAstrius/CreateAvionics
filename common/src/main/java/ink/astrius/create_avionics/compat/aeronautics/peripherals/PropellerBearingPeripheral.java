@@ -3,6 +3,7 @@ package ink.astrius.create_avionics.compat.aeronautics.peripherals;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dev.eriksonn.aeronautics.content.blocks.propeller.bearing.propeller_bearing.PropellerBearingBlockEntity;
+import ink.astrius.create_avionics.compat.TickFrame;
 import ink.astrius.create_avionics.compat.simulated.peripherals.SimKineticPeripheral;
 import net.minecraft.core.Direction;
 import org.joml.Vector3dc;
@@ -63,8 +64,10 @@ public class PropellerBearingPeripheral<T extends PropellerBearingBlockEntity> e
      */
     @LuaFunction
     public final List<Double> getThrustVector() {
-        final Vector3dc v = this.blockEntity.thrustDirection;
-        return List.of(v.x(), v.y(), v.z());
+        return TickFrame.read(this.blockEntity, "getThrustVector", () -> {
+            final Vector3dc v = this.blockEntity.thrustDirection;
+            return List.of(v.x(), v.y(), v.z());
+        });
     }
 
     /**
@@ -74,8 +77,10 @@ public class PropellerBearingPeripheral<T extends PropellerBearingBlockEntity> e
      */
     @LuaFunction
     public final List<Double> getFacingVector() {
-        final Vector3dc v = this.blockEntity.facingDirection;
-        return List.of(v.x(), v.y(), v.z());
+        return TickFrame.read(this.blockEntity, "getFacingVector", () -> {
+            final Vector3dc v = this.blockEntity.facingDirection;
+            return List.of(v.x(), v.y(), v.z());
+        });
     }
 
     // --- Rotation ---
@@ -104,7 +109,7 @@ public class PropellerBearingPeripheral<T extends PropellerBearingBlockEntity> e
      */
     @LuaFunction
     public final double getRotationSpeed() {
-        return this.blockEntity.getRotationSpeed();
+        return TickFrame.read(this.blockEntity, "getRotationSpeed", () -> this.blockEntity.getRotationSpeed());
     }
 
     /**
@@ -118,7 +123,7 @@ public class PropellerBearingPeripheral<T extends PropellerBearingBlockEntity> e
      */
     @LuaFunction
     public final double getAngularSpeed() {
-        return this.blockEntity.getAngularSpeed();
+        return TickFrame.read(this.blockEntity, "getAngularSpeed", () -> this.blockEntity.getAngularSpeed());
     }
 
     /**
@@ -128,7 +133,7 @@ public class PropellerBearingPeripheral<T extends PropellerBearingBlockEntity> e
      */
     @LuaFunction
     public final double getAngle() {
-        return this.blockEntity.getInterpolatedAngle(1.0f);
+        return TickFrame.read(this.blockEntity, "getAngle", () -> this.blockEntity.getInterpolatedAngle(1.0f));
     }
 
     // --- Output ---
@@ -146,7 +151,7 @@ public class PropellerBearingPeripheral<T extends PropellerBearingBlockEntity> e
      */
     @LuaFunction
     public final double getThrust() {
-        return this.blockEntity.getThrust();
+        return TickFrame.read(this.blockEntity, "getThrust", () -> this.blockEntity.getThrust());
     }
 
     /**
@@ -157,7 +162,7 @@ public class PropellerBearingPeripheral<T extends PropellerBearingBlockEntity> e
      */
     @LuaFunction
     public final double getAirflow() {
-        return this.blockEntity.getAirflow();
+        return TickFrame.read(this.blockEntity, "getAirflow", () -> this.blockEntity.getAirflow());
     }
 
     /**

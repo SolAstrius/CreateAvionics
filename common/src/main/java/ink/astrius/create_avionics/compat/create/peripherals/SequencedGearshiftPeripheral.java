@@ -34,6 +34,7 @@ import com.simibubi.create.content.kinetics.transmission.sequencer.SequencerInst
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import ink.astrius.create_avionics.api.create.SequencedGearshiftExt;
+import ink.astrius.create_avionics.compat.TickFrame;
 import ink.astrius.create_avionics.mixin.create.SequencedInstructionAccessor;
 
 import java.util.ArrayList;
@@ -99,7 +100,7 @@ public class SequencedGearshiftPeripheral extends com.simibubi.create.compat.com
      *
      * @return The instruction list.
      */
-    @LuaFunction
+    @LuaFunction(mainThread = true)
     public final List<Map<String, Object>> getInstructions() {
         final Vector<Instruction> v = this.blockEntity.getInstructions();
         final List<Map<String, Object>> out = new ArrayList<>(v.size());
@@ -212,10 +213,12 @@ public class SequencedGearshiftPeripheral extends com.simibubi.create.compat.com
      */
     @LuaFunction
     public final double getProgress() {
-        if (!this.ext().createAvionics$hasActiveInstruction()) return 0.0;
-        final int target = this.ext().createAvionics$getCurrentInstructionValue();
-        if (target <= 0) return 0.0;
-        return this.ext().createAvionics$getInstructionProgress() / (double) target;
+        return TickFrame.read(this.blockEntity, "getProgress", () -> {
+            if (!this.ext().createAvionics$hasActiveInstruction()) return 0.0;
+            final int target = this.ext().createAvionics$getCurrentInstructionValue();
+            if (target <= 0) return 0.0;
+            return this.ext().createAvionics$getInstructionProgress() / (double) target;
+        });
     }
 
     /**
@@ -229,10 +232,12 @@ public class SequencedGearshiftPeripheral extends com.simibubi.create.compat.com
      */
     @LuaFunction
     public final int getRemainingTicks() {
-        if (!this.ext().createAvionics$hasActiveInstruction()) return 0;
-        final int duration = this.ext().createAvionics$getInstructionDuration();
-        if (duration < 0) return -1;
-        return Math.max(0, duration - this.ext().createAvionics$getInstructionTimer());
+        return TickFrame.read(this.blockEntity, "getRemainingTicks", () -> {
+            if (!this.ext().createAvionics$hasActiveInstruction()) return 0;
+            final int duration = this.ext().createAvionics$getInstructionDuration();
+            if (duration < 0) return -1;
+            return Math.max(0, duration - this.ext().createAvionics$getInstructionTimer());
+        });
     }
 
     /**
@@ -244,12 +249,14 @@ public class SequencedGearshiftPeripheral extends com.simibubi.create.compat.com
      */
     @LuaFunction
     public final Map<String, Object> getCurrentInstruction() {
-        if (!this.ext().createAvionics$hasActiveInstruction()) return null;
-        final Map<String, Object> out = new HashMap<>();
-        out.put("type", this.ext().createAvionics$getCurrentInstructionType());
-        out.put("value", this.ext().createAvionics$getCurrentInstructionValue());
-        out.put("speed_modifier", this.ext().createAvionics$getCurrentInstructionSpeedModifier());
-        return out;
+        return TickFrame.read(this.blockEntity, "getCurrentInstruction", () -> {
+            if (!this.ext().createAvionics$hasActiveInstruction()) return null;
+            final Map<String, Object> out = new HashMap<>();
+            out.put("type", this.ext().createAvionics$getCurrentInstructionType());
+            out.put("value", this.ext().createAvionics$getCurrentInstructionValue());
+            out.put("speed_modifier", this.ext().createAvionics$getCurrentInstructionSpeedModifier());
+            return out;
+        });
     }
 
     // --- Helpers ---

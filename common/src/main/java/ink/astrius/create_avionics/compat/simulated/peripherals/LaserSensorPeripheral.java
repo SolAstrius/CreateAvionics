@@ -2,6 +2,7 @@ package ink.astrius.create_avionics.compat.simulated.peripherals;
 
 import dan200.computercraft.api.lua.LuaFunction;
 import dev.simulated_team.simulated.content.blocks.lasers.laser_sensor.LaserSensorBlockEntity;
+import ink.astrius.create_avionics.compat.TickFrame;
 
 /**
  * A laser-receiving sensor. Reports the redstone power it emits and the
@@ -27,7 +28,7 @@ public class LaserSensorPeripheral extends SimPeripheral<LaserSensorBlockEntity>
      */
     @LuaFunction
     public final int getPower() {
-        return this.blockEntity.currentPower;
+        return TickFrame.read(this.blockEntity, "getPower", () -> this.blockEntity.currentPower);
     }
 
     /**
@@ -38,7 +39,9 @@ public class LaserSensorPeripheral extends SimPeripheral<LaserSensorBlockEntity>
      */
     @LuaFunction
     public final Double getClosestHitDistance() {
-        final double d = this.blockEntity.closestHitDistance;
-        return d == Double.MAX_VALUE ? null : d;
+        return TickFrame.read(this.blockEntity, "getClosestHitDistance", () -> {
+            final double d = this.blockEntity.closestHitDistance;
+            return d == Double.MAX_VALUE ? null : d;
+        });
     }
 }

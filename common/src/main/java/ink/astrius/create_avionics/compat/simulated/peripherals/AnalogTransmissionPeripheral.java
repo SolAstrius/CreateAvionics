@@ -4,6 +4,7 @@ import dan200.computercraft.api.lua.LuaFunction;
 import dev.simulated_team.simulated.content.blocks.analog_transmission.AnalogTransmissionBlock;
 import dev.simulated_team.simulated.content.blocks.analog_transmission.AnalogTransmissionBlockEntity;
 import ink.astrius.create_avionics.api.simulated.AnalogTransmissionExt;
+import ink.astrius.create_avionics.compat.TickFrame;
 import net.minecraft.util.Mth;
 
 /**
@@ -91,7 +92,7 @@ public class AnalogTransmissionPeripheral extends SimKineticPeripheral<AnalogTra
      */
     @LuaFunction
     public final double getOutputSpeed() {
-        return this.blockEntity.getExtraKinetics().getSpeed();
+        return TickFrame.read(this.blockEntity, "getOutputSpeed", () -> this.blockEntity.getExtraKinetics().getSpeed());
     }
 
     /**
@@ -101,7 +102,7 @@ public class AnalogTransmissionPeripheral extends SimKineticPeripheral<AnalogTra
      */
     @LuaFunction
     public final double getOutputTheoreticalSpeed() {
-        return this.blockEntity.getExtraKinetics().getTheoreticalSpeed();
+        return TickFrame.read(this.blockEntity, "getOutputTheoreticalSpeed", () -> this.blockEntity.getExtraKinetics().getTheoreticalSpeed());
     }
 
     // --- Stress ---
@@ -113,7 +114,7 @@ public class AnalogTransmissionPeripheral extends SimKineticPeripheral<AnalogTra
      */
     @LuaFunction
     public final double getOutputStressImpact() {
-        return this.blockEntity.getExtraKinetics().calculateStressApplied();
+        return TickFrame.read(this.blockEntity, "getOutputStressImpact", () -> this.blockEntity.getExtraKinetics().calculateStressApplied());
     }
 
     // --- Health ---

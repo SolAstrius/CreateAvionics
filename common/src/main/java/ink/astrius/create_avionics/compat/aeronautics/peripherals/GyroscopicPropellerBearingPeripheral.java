@@ -4,6 +4,7 @@ import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dev.eriksonn.aeronautics.content.blocks.propeller.bearing.gyroscopic_propeller_bearing.GyroscopicPropellerBearingBlockEntity;
 import ink.astrius.create_avionics.api.aero.GyroscopicPropellerBearingExt;
+import ink.astrius.create_avionics.compat.TickFrame;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import org.joml.Vector3d;
@@ -89,10 +90,12 @@ public class GyroscopicPropellerBearingPeripheral extends PropellerBearingPeriph
      */
     @LuaFunction
     public final double getTiltAngle() {
-        final Vector3dc thrust = this.blockEntity.thrustDirection;
-        final Vector3d normal = this.blockNormalVec();
-        final double dot = Math.max(-1.0, Math.min(1.0, thrust.dot(normal)));
-        return Math.toDegrees(Math.acos(dot));
+        return TickFrame.read(this.blockEntity, "getTiltAngle", () -> {
+            final Vector3dc thrust = this.blockEntity.thrustDirection;
+            final Vector3d normal = this.blockNormalVec();
+            final double dot = Math.max(-1.0, Math.min(1.0, thrust.dot(normal)));
+            return Math.toDegrees(Math.acos(dot));
+        });
     }
 
     /**
@@ -113,19 +116,21 @@ public class GyroscopicPropellerBearingPeripheral extends PropellerBearingPeriph
      */
     @LuaFunction
     public final double getStabilizationStrength() {
-        double lerp = this.blockEntity.getMovedContraption() == null ? 0.0 : 1.0;
-        final double speed = Math.abs(this.blockEntity.getSpeed());
-        if (speed < 1.0) {
-            lerp *= speed;
-        }
-        if (this.blockEntity.disassemblySlowdown) {
-            final float countdown = this.blockEntity.slowdownController.getCountdown();
-            final float maxTime = this.blockEntity.slowdownController.getMaxTime();
-            if (maxTime > 0) {
-                lerp *= countdown / maxTime;
+        return TickFrame.read(this.blockEntity, "getStabilizationStrength", () -> {
+            double lerp = this.blockEntity.getMovedContraption() == null ? 0.0 : 1.0;
+            final double speed = Math.abs(this.blockEntity.getSpeed());
+            if (speed < 1.0) {
+                lerp *= speed;
             }
-        }
-        return lerp;
+            if (this.blockEntity.disassemblySlowdown) {
+                final float countdown = this.blockEntity.slowdownController.getCountdown();
+                final float maxTime = this.blockEntity.slowdownController.getMaxTime();
+                if (maxTime > 0) {
+                    lerp *= countdown / maxTime;
+                }
+            }
+            return lerp;
+        });
     }
 
     // --- Manual target override ---
