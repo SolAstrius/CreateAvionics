@@ -1,5 +1,7 @@
 package ink.astrius.create_avionics.api.simulated;
 
+import org.jetbrains.annotations.Nullable;
+
 /**
  * Mixin-supplied accessors for swivel bearing state that's private on the
  * upstream block entity.
@@ -25,4 +27,16 @@ public interface SwivelBearingExt {
      * (its block state's POWERED is true).
      */
     boolean createAvionics$isLocking();
+
+    /** @return The angle a script turns the bearing to, in degrees, or null while it just follows its cog. */
+    @Nullable Double createAvionics$getTurnTarget();
+
+    /** Turn to an angle at the cog's speed, whichever way the cog turns, and stay there; null to follow the cog. */
+    void createAvionics$setTurnTarget(@Nullable Double degrees);
+
+    /**
+     * @return The angle between the bearing and what it carries as it really is, in degrees from -180
+     * to 180, or null if it carries nothing. Server thread only.
+     */
+    @Nullable Double createAvionics$getAngle();
 }

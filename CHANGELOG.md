@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   tells. Create's own clutch and gearshift only: other mods' variants keep
   following redstone. With a torsion spring and a bearing after it, a
   directional gearshift moves a flap or a rudder.
+- **`swivel_bearing.turnTo(angle)`** stops the bearing at an angle. The cog on its
+  rim still turns it, at the cog's speed and whichever way the cog turns, so a
+  shaft that always runs can move a flap both ways and hold it anywhere in
+  between. `release()` lets it follow the cog again, `getTurnTarget()` gives the
+  angle asked for, and `getAngle()` where the carried part really is.
 - **Wings in `parts`.** `parts{type = "wing"}` lists the ship's sails, those that
   touch and face the same way as one wing: where it is, the side it lifts
   towards, its `area`, its `lift` and `drag` per m/s of air, and for a flap or

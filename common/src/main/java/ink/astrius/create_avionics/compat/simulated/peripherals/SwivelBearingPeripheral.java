@@ -18,8 +18,8 @@ import java.util.UUID;
  * flag, target angle), and topology pointers to the bearing's plate and the
  * sub-level it rotates.
  *
- * <p>The target angle is integrated from kinetic input — neither the player
- * nor scripts can set it directly; spinning the input shaft drives it.</p>
+ * <p>The bearing turns while the cog on its rim does. A script can say where it
+ * should stop with {@code turnTo}; the cog is still what turns it.</p>
  *
  * @cc.module swivel_bearing
  */
@@ -70,8 +70,10 @@ public class SwivelBearingPeripheral extends SimKineticPeripheral<SwivelBearingB
 
     /**
      * Get the bearing's target angle, in degrees.
-     * The target is integrated from kinetic input each tick; not directly
-     * settable from script (no player setter exists either).
+     * This is where the bearing holds what it carries right now, moved on by the
+     * cog each tick. While it is on its way to an angle given to {@link #turnTo}
+     * it is not that angle yet; see {@link #getTurnTarget} for that, and
+     * {@link #getAngle} for where the carried part really is.
      *
      * @return The target angle in degrees.
      */
@@ -88,6 +90,57 @@ public class SwivelBearingPeripheral extends SimKineticPeripheral<SwivelBearingB
     @LuaFunction
     public final double getTargetAngleRad() {
         return Math.toRadians(this.blockEntity.getTargetAngleDegrees());
+    }
+
+    /**
+     * Turn to an angle and stay there, instead of turning on and on with the cog.
+     * <p>
+     * The cog on the bearing's rim still does the work: it goes there at the cog's
+     * speed, the short way round, whichever way the cog turns, and not at all while
+     * the cog stands still. So a cog that always turns can move a flap both ways,
+     * and stop it anywhere, without a gearshift. It holds the angle only while the
+     * bearing is locked ({@link #isLocked}), as it is by default; the angle is kept
+     * when the bearing is reloaded.
+     *
+     * @param angle The angle in degrees, as {@link #getTargetAngle} counts them: 0 as assembled.
+     * @throws LuaException If the angle is not a finite number.
+     */
+    @LuaFunction(mainThread = true)
+    public final void turnTo(final double angle) throws LuaException {
+        if (!Double.isFinite(angle)) {
+            throw new LuaException("angle must be a finite number");
+        }
+        this.ext().createAvionics$setTurnTarget(angle);
+    }
+
+    /**
+     * Get the angle the bearing was told to turn to with {@link #turnTo}.
+     *
+     * @return The angle in degrees, from -180 to 180, or nil while the bearing just follows its cog.
+     */
+    @LuaFunction
+    public final Double getTurnTarget() {
+        return this.ext().createAvionics$getTurnTarget();
+    }
+
+    /**
+     * Follow the cog again, turning for as long as it does.
+     */
+    @LuaFunction(mainThread = true)
+    public final void release() {
+        this.ext().createAvionics$setTurnTarget(null);
+    }
+
+    /**
+     * Get the angle of what the bearing carries as it really is. It follows
+     * {@link #getTargetAngle} like on a stiff spring, so load, wind on a flap for one, can hold it
+     * off; an unlocked bearing lets it swing freely.
+     *
+     * @return The angle in degrees, from -180 to 180, or nil if the bearing isn't assembled.
+     */
+    @LuaFunction(mainThread = true)
+    public final Double getAngle() {
+        return this.ext().createAvionics$getAngle();
     }
 
     // --- Topology ---

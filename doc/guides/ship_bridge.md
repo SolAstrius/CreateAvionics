@@ -199,8 +199,18 @@ without that filter leaves wings out. Besides `car`, `id`, `block`, `zone` and
 through its own face; and `bearing`, the name of the bearing that turns it, on a flap
 or rudder. A flap's place and facing are those at the bearing's starting angle.
 
-A flap is usually turned by a directional gearshift with a torsion spring behind it,
-which a script can set:
+A flap on a swivel bearing can be stopped at any angle. Keep the cog on the bearing's
+rim turning, either way; it is what moves the flap, and `turnTo` says where to:
+
+```lua
+local flap = peripheral.wrap("ship_swivel_bearing_0")
+flap.turnTo(12)
+print(flap.getAngle())      -- where it really is: wind can hold it off a little
+flap.release()              -- follow the cog again
+```
+
+Ships flown by hand usually turn a flap by a directional gearshift with a torsion
+spring behind it, which a script can set too:
 
 ```lua
 local rudder = peripheral.wrap("ship_directional_gearshift_0")
