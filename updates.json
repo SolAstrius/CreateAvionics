@@ -12,10 +12,11 @@
     "0.6.0": "Create_GantryShaft rebuilt on real carriage tracking: getCarriage/getState/isAssembled/getRemainingMovement/getRailStart plus gantry_departed/arrived/stalled/assembly_failed events; fixes inverted carriage detection (#24), a rail walk running past the end of the rail, chunk generation from a Lua call, and backwards isPowered docs \u2014 see CHANGELOG",
     "0.7.0": "Avionics' first blocks: weather instruments (thermometer, hygrometer, barometer, rain gauge, almanac), the avionics controller that bridges a whole ship's peripherals to its computers under stable ship-relative names, a ship-wide transponder, and Radar Mk.1; navigation_table getTargetName/getBearingRate/getMaxRange (#28); recipes; now needed on clients too \u2014 see CHANGELOG",
     "0.8.0": "Trains: controllers on coupled Simurail and Loconautics cars share one network, with car(), cars(), parts{} and drivetrain{}; goggles show what a computer calls each block; instruments read Cold Sweat, ProtoManly's Weather, Project Atmosphere, Petrichor and Hoarfrost; transponder() replaces isTransponderOn/setTransponder and handles drop namespaces (old names work until 0.9); needs Simulated 1.3.1, Sable 2.0.4, NeoForge 21.1.247 \u2014 see CHANGELOG",
-    "0.8.1": "Fixes: ship peripheral names survive reassembly; parts{} gives the side propellers and Gadgets & Gizmos thrusters really push to; gyroscopic bearing targets are world directions; elevator stop() halts in place; wheel mount speed and brake readings; barometer and rain gauge in bad weather. New: Ecliptic Seasons on the instruments, item tooltips, Simplified Chinese \u2014 see CHANGELOG"
+    "0.8.1": "Fixes: ship peripheral names survive reassembly; parts{} gives the side propellers and Gadgets & Gizmos thrusters really push to; gyroscopic bearing targets are world directions; elevator stop() halts in place; wheel mount speed and brake readings; barometer and rain gauge in bad weather. New: Ecliptic Seasons on the instruments, item tooltips, Simplified Chinese \u2014 see CHANGELOG",
+    "0.8.2": "New: scripts set clutches, gearshifts and directional gearshifts, and stop a swivel bearing at an angle with turnTo; parts{type = \"wing\"} lists wings and flaps; drivetrain() tells what is joined to what at rest. drivetrain() is lighter on the server \u2014 see CHANGELOG"
   },
   "promos": {
-    "1.21.1-recommended": "0.8.1",
-    "1.21.1-latest": "0.8.1"
+    "1.21.1-recommended": "0.8.2",
+    "1.21.1-latest": "0.8.2"
   }
 }
