@@ -410,7 +410,9 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
      *   <li>{@code block}: a block id, such as {@code "create:shaft"}.</li>
      * </ul>
      * A block's table has {@code id}; {@code block}; {@code car}; {@code kind}
-     * ({@code "generator"}, {@code "split_shaft"}, {@code "consumer"} or {@code "passthrough"});
+     * ({@code "generator"}, {@code "split_shaft"}, {@code "consumer"} or {@code "passthrough"}; Create
+     * counts every bearing as a generator, as windmills are, so look for a {@code stressContribution}
+     * above 0 too);
      * {@code speed} in RPM; {@code hasSource}; {@code overstressed}; {@code stressImpact} and
      * {@code stressContribution}; {@code sourceId}, {@code networkId} and
      * {@code subnetworkAnchorId} where the block has them; {@code links}, a list of the ids of the

@@ -7,12 +7,14 @@ import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.content.kinetics.transmission.SplitShaftBlockEntity;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.SubLevel;
+import dev.simulated_team.simulated.util.extra_kinetics.ExtraKinetics;
 import ink.astrius.create_avionics.compat.Reflect;
 import ink.astrius.create_avionics.compat.create.peripherals.KineticReadback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
@@ -143,33 +145,57 @@ final class Drivetrain {
      * what drives a block while it turns, but what may drive it follows from the blocks.
      */
     private static List<String> links(final KineticBlockEntity be, final Level level) {
-        final BlockPos pos = be.getBlockPos();
-        final BlockState state = be.getBlockState();
-        if (!(state.getBlock() instanceof final IRotate rotate)) {
-            return List.of();
-        }
-        final List<BlockPos> near = new ArrayList<>();
-        for (final Direction side : Direction.values()) {
-            near.add(pos.relative(side));
-        }
         final Set<String> out = new LinkedHashSet<>();
-        for (final BlockPos other : be.addPropagationLocations(rotate, state, near)) {
-            if (level.isLoaded(other) && level.getBlockEntity(other) instanceof final KineticBlockEntity next && next != be
-                    && next.getBlockState().getBlock() instanceof final IRotate nextRotate
-                    && (RotationPropagator.isConnected(be, next) || RotationPropagator.isConnected(next, be)
-                    || shaftsMeet(level, pos, state, rotate, other, next.getBlockState(), nextRotate))) {
-                out.add(KineticReadback.idOf(other));
+        for (final KineticBlockEntity half : halves(be)) {
+            final IRotate rotate = rotate(half);
+            if (rotate == null) {
+                continue;
+            }
+            final List<BlockPos> near = new ArrayList<>();
+            for (final Direction side : Direction.values()) {
+                near.add(be.getBlockPos().relative(side));
+            }
+            for (final BlockPos pos : half.addPropagationLocations(rotate, half.getBlockState(), near)) {
+                if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof final KineticBlockEntity other) || other == be) {
+                    continue;
+                }
+                for (final KineticBlockEntity otherHalf : halves(other)) {
+                    if (RotationPropagator.isConnected(half, otherHalf) || RotationPropagator.isConnected(otherHalf, half)
+                            || shaftsMeet(level, half, otherHalf)) {
+                        out.add(KineticReadback.idOf(pos));
+                    }
+                }
             }
         }
         return List.copyOf(out);
     }
 
+    /**
+     * A block's kinetic block entity, and the second one some of Simulated's blocks keep in the same
+     * place: a torsion spring's output, the cog on an analog transmission or a swivel bearing.
+     */
+    private static List<KineticBlockEntity> halves(final KineticBlockEntity be) {
+        final KineticBlockEntity extra = be instanceof final ExtraKinetics kinetics ? kinetics.getExtraKinetics() : null;
+        return extra == null ? List.of(be) : List.of(be, extra);
+    }
+
+    /** How a block, or its second half, is laid out. */
+    private static @Nullable IRotate rotate(final KineticBlockEntity half) {
+        final Block block = half.getBlockState().getBlock();
+        if (half instanceof ExtraKinetics.ExtraKineticsBlockEntity && block instanceof final ExtraKinetics.ExtraKineticsBlock extra) {
+            return extra.getExtraKineticsRotationConfiguration();
+        }
+        return block instanceof final IRotate rotate ? rotate : null;
+    }
+
     /** Whether two blocks' shafts meet. Create doesn't count that as joined through a clutch that is disengaged. */
-    private static boolean shaftsMeet(final Level level, final BlockPos pos, final BlockState state, final IRotate rotate,
-                                      final BlockPos other, final BlockState otherState, final IRotate otherRotate) {
-        final Direction side = Direction.fromDelta(other.getX() - pos.getX(), other.getY() - pos.getY(), other.getZ() - pos.getZ());
-        return side != null && rotate.hasShaftTowards(level, pos, state, side)
-                && otherRotate.hasShaftTowards(level, other, otherState, side.getOpposite());
+    private static boolean shaftsMeet(final Level level, final KineticBlockEntity a, final KineticBlockEntity b) {
+        final IRotate from = rotate(a);
+        final IRotate to = rotate(b);
+        final BlockPos way = b.getBlockPos().subtract(a.getBlockPos());
+        final Direction side = Direction.fromDelta(way.getX(), way.getY(), way.getZ());
+        return side != null && from != null && to != null && from.hasShaftTowards(level, a.getBlockPos(), a.getBlockState(), side)
+                && to.hasShaftTowards(level, b.getBlockPos(), b.getBlockState(), side.getOpposite());
     }
 
     /** The controller's sub-levels, or just its ship before the first scan names them. */
