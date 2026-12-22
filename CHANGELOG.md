@@ -27,6 +27,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rudder the `bearing` that turns it. Wings can't be wrapped, so `parts()`
   leaves them out unless asked.
 
+- **`drivetrain()` works at rest.** Each block has `links`, the ids of the blocks it
+  is joined to, turning or not, also through a disengaged clutch. `sourceId` is
+  still only there while it turns.
+
+### Changed
+
+- **`drivetrain()` is lighter on the server.** Computers that ask in the same tick
+  share one reading, and long shaft lines are no longer followed from every block.
+
 ## [0.8.1] - 2026-12-22
 
 ### Added

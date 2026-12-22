@@ -92,6 +92,10 @@ while id do
 end
 ```
 
+Create forgets what drives a block when it stops, so `sourceId` is only there while it
+turns. `links` lists the ids of the blocks it is joined to, turning or not: search
+outwards from a propeller along `links` to find its engine before anything runs.
+
 To watch one spot of the drivetrain, put a speedometer or stressometer there (both
 are bridged), or stick a wired modem on that block and cable it in.
 

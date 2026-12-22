@@ -71,6 +71,8 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
     private final List<CompoundTag> pendingNames = new ArrayList<>();
     private final List<CompoundTag> pendingOldNames = new ArrayList<>();
     private final List<CompoundTag> pendingJoints = new ArrayList<>();
+    /** The last reading of the drivetrain, for computers that ask in the same tick. */
+    private final Drivetrain.Cache drivetrain = new Drivetrain.Cache();
     /** The parts as of the last scan, for computers to read off the server thread. */
     private volatile ShipParts parts = ShipParts.EMPTY;
 
@@ -179,6 +181,10 @@ public class AvionicsControllerBlockEntity extends BlockEntity {
 
     public ShipBridge bridge() {
         return this.bridge;
+    }
+
+    Drivetrain.Cache drivetrain() {
+        return this.drivetrain;
     }
 
     /** Rescan on the next tick instead of waiting, e.g. after a neighbour or peer changed. */

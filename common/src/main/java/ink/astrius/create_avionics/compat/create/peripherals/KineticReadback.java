@@ -8,6 +8,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
+import java.util.HexFormat;
+
 /**
  * Shared logic for the kinetic SCADA pack. Used by
  * {@link ink.astrius.create_avionics.compat.simulated.peripherals.generic.KineticSource},
@@ -108,6 +110,6 @@ public final class KineticReadback {
     }
 
     private static String idOf(final long packed) {
-        return String.format("%016x", packed);
+        return HexFormat.of().toHexDigits(packed);
     }
 }

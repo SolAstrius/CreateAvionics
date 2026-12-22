@@ -400,8 +400,9 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
      * List kinetic blocks of the ship or train, read live: shafts, cogwheels and gearboxes as
      * well as engines, propellers and everything else that turns. The bridge leaves transmission
      * out of {@code peripheral.getNames()}; this is how a program sees the whole drivetrain, and
-     * follows {@code sourceId} from any block back to what drives it. Waits for the next tick,
-     * once however many blocks are read.
+     * follows {@code sourceId} from any block back to what drives it. A block at rest has no
+     * source; {@code links} tells what it is joined to all the same. Waits for the next tick, once
+     * however many blocks are read, and computers that ask in the same tick share one reading.
      * <ul>
      *   <li>{@code id}: one drivetrain id, as the kinetic methods give it ({@code getSelfId},
      *   {@code getSourceId}), or a list of them; the result follows their order.</li>
@@ -412,8 +413,9 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
      * ({@code "generator"}, {@code "split_shaft"}, {@code "consumer"} or {@code "passthrough"});
      * {@code speed} in RPM; {@code hasSource}; {@code overstressed}; {@code stressImpact} and
      * {@code stressContribution}; {@code sourceId}, {@code networkId} and
-     * {@code subnetworkAnchorId} where the block has them; and {@code name}, if the bridge lists
-     * the block.
+     * {@code subnetworkAnchorId} where the block has them; {@code links}, a list of the ids of the
+     * blocks it is joined to, turning or not, also through a clutch that is disengaged; and
+     * {@code name}, if the bridge lists the block.
      *
      * @param filter A table with any of {@code id}, {@code car} and {@code block}.
      * @return A list of blocks, car by car and by position, or in the order of the ids asked for;
