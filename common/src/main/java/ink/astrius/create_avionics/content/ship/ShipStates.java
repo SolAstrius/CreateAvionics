@@ -17,8 +17,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * state call {@link #refresh} from their server tick; the first one each tick takes the snapshot
  * and the rest of that tick's callers get it for free. Readers on CC's thread call {@link #get}.
  *
- * <p>Block entities tick before Sable's physics step, so a snapshot shows the ship as the previous
- * tick left it: at most one tick old, and the same age for every reader on the ship.</p>
+ * <p>Sable steps physics at the start of the level tick, before block entities, so a snapshot shows
+ * the ship as this tick's step left it, the same for every reader on the ship.</p>
  */
 public final class ShipStates {
 
