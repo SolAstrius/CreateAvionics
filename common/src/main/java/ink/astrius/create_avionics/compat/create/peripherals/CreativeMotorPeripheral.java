@@ -33,20 +33,9 @@ import dan200.computercraft.api.lua.LuaFunction;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Drop-in replacement for Create's {@code Create_CreativeMotor} peripheral.
- * <p>
- * <b>Preserved from Create (verbatim):</b> {@link #setGeneratedSpeed} and
- * {@link #getGeneratedSpeed}. Existing scripts that drive a motor keep
- * working unchanged.
- * <p>
- * <b>Added (Avionics):</b> the full kinetic SCADA pack — {@code getSelfId},
- * {@code getSourceId}, {@code getSubnetworkAnchorId}, {@code getNetworkId},
- * {@code getKind} (returns {@code "generator"}), {@code getSpeed},
- * {@code hasSource}, {@code isOverstressed}, {@code getStressImpact} (0
- * — motors don't draw stress), {@code getStressContribution} (the per-block
- * capacity the motor contributes; non-zero while running). The motor is
- * typically the network root, and its {@code getSelfId} is the
- * {@code getNetworkId} every block downstream of it reports.
+ * Create's creative motor, with the Avionics kinetic methods added. Its {@code getKind} is
+ * {@code "generator"}, and blocks driven by it report its {@code getSelfId} as their
+ * {@code getNetworkId}.
  *
  * @cc.module Create_CreativeMotor
  */
@@ -66,11 +55,12 @@ public class CreativeMotorPeripheral extends KineticPeripheral<CreativeMotorBloc
     }
 
     /**
-     * Set the motor's target rotation speed in rotations per minute. Negative
-     * values reverse the motor; clamped to the in-game GUI's range
-     * (-256..+256 RPM).
+     * Set the motor's speed in RPM, clamped to -256..256. Negative values reverse it.
+     * <p>
+     * Every change stops everything behind it for a moment and starts it again. Do that more than
+     * about twice a second for long and Create breaks the blocks.
      *
-     * @param speed The target speed in RPM.
+     * @param speed
      */
     @LuaFunction(mainThread = true)
     public final void setGeneratedSpeed(int speed) {
@@ -78,11 +68,7 @@ public class CreativeMotorPeripheral extends KineticPeripheral<CreativeMotorBloc
     }
 
     /**
-     * Get the motor's currently configured rotation speed in RPM. Sign and
-     * magnitude match the value last set via {@link #setGeneratedSpeed} or
-     * the in-game scroll wheel.
-     *
-     * @return The configured speed in RPM.
+     * The speed set on the motor in RPM, via {@link #setGeneratedSpeed} or on the block.
      */
     @LuaFunction
     public final double getGeneratedSpeed() {

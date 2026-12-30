@@ -45,32 +45,9 @@ import java.util.Map;
 import java.util.Vector;
 
 /**
- * Drop-in replacement for Create's {@code Create_SequencedGearshift} peripheral.
- * <p>
- * <b>Preserved from Create (verbatim):</b> {@link #rotate}, {@link #move},
- * and {@link #isRunning}. Existing scripts that drive a gearshift keep
- * working unchanged.
- * <p>
- * <b>Added (Avionics) — queue programming:</b> {@link #getInstructions},
- * {@link #setInstructions}, {@link #start}, {@link #stop}. Mirrors the in-game
- * GUI's 5-row sequence editor.
- * <p>
- * <b>Added (Avionics) — instruction readback:</b> {@link #getRotationModifier},
- * {@link #getProgress}, {@link #getRemainingTicks},
- * {@link #getCurrentInstruction}. Pace autopilot moves against the active
- * instruction.
- * <p>
- * <b>Added (Avionics) — kinetic SCADA pack:</b> {@code getSelfId},
- * {@code getSourceId}, {@code getSubnetworkAnchorId}, {@code getNetworkId},
- * {@code getKind} (returns {@code "split_shaft"}), {@code getSpeed},
- * {@code hasSource}, {@code isOverstressed}, {@code getStressImpact},
- * {@code getStressContribution}. Inherited from {@code KineticScadaSurface}
- * via {@code KineticPeripheral}; not declared here. The gearshift is a
- * speed-zone boundary, so its {@code getSelfId} is the anchor id every block
- * downstream reports for {@code getSubnetworkAnchorId}.
- * <p>
- * Type stays {@code Create_SequencedGearshift} — atypical for Avionics (which
- * uses snake_case) but required for script compatibility.
+ * Create's sequenced gearshift ({@code Create_SequencedGearshift}), extended with sequence editing,
+ * progress readback, and the kinetic methods ({@code getKind} returns {@code "split_shaft"}).
+ * Create's own {@code rotate}, {@code move}, and {@code isRunning} still work as usual.
  *
  * @cc.module Create_SequencedGearshift
  */
@@ -85,20 +62,14 @@ public class SequencedGearshiftPeripheral extends com.simibubi.create.compat.com
     // --- Avionics: queue programming ---
 
     /**
-     * Get the full instruction queue.
-     * <p>
-     * Returns up to 5 entries (the in-game GUI's
-     * capacity). The last entry is always {@code end}. Each entry is a table:
+     * The instruction queue, up to 5 entries ending with {@code "end"}. Each entry is a table:
      * <ul>
-     *   <li>{@code type}: one of {@code turn_angle}, {@code turn_distance},
-     *       {@code delay}, {@code await}, {@code end}</li>
-     *   <li>{@code value}: configured target — degrees / blocks / ticks
-     *       depending on type. 1 for types without a value parameter.</li>
-     *   <li>{@code speed_modifier}: -2..+2 for rotational instructions,
-     *       FORWARD (1) otherwise.</li>
+     *   <li>{@code type}: {@code "turn_angle"}, {@code "turn_distance"}, {@code "delay"},
+     *       {@code "await"}, or {@code "end"}.</li>
+     *   <li>{@code value}: target degrees, blocks, or ticks depending on {@code type}, or 1 for
+     *       {@code "await"} and {@code "end"}.</li>
+     *   <li>{@code speed_modifier}: -2 to 2 for turning instructions, or 1 otherwise.</li>
      * </ul>
-     *
-     * @return The instruction list.
      */
     @LuaFunction(mainThread = true)
     public final List<Map<String, Object>> getInstructions() {
@@ -111,26 +82,20 @@ public class SequencedGearshiftPeripheral extends com.simibubi.create.compat.com
     }
 
     /**
-     * Replace the instruction queue.
+     * Stop any running sequence and replace the instruction queue. An {@code "end"} entry is added
+     * at the end if you leave it off. Call {@link #start} to run the new queue.
      * <p>
-     * Accepts a 1-indexed Lua list of up to 5 entries.
      * Each entry is a table with:
      * <ul>
-     *   <li>{@code type} (required): {@code turn_angle}, {@code turn_distance},
-     *       {@code delay}, {@code await}, or {@code end}</li>
-     *   <li>{@code value} (required for {@code turn_angle} / {@code turn_distance}
-     *       / {@code delay}): must be in the type's range
-     *       ({@code turn_angle}: 1..360°, {@code turn_distance}: 1..128 blocks,
-     *       {@code delay}: 1..600 ticks)</li>
-     *   <li>{@code speed_modifier} (optional, rotational only): -2..+2,
-     *       defaults to FORWARD (1)</li>
+     *   <li>{@code type}: {@code "turn_angle"}, {@code "turn_distance"}, {@code "delay"},
+     *       {@code "await"}, or {@code "end"}.</li>
+     *   <li>{@code value}: 1..360 degrees for {@code "turn_angle"}, 1..128 blocks for
+     *       {@code "turn_distance"}, or 1..600 ticks for {@code "delay"}.</li>
+     *   <li>{@code speed_modifier}: -2 to 2 for turning instructions (optional, defaults to
+     *       1).</li>
      * </ul>
-     * <p>
-     * Halts any running sequence ({@code run(-1)}) before applying. Auto-appends
-     * an {@code end} terminator if the last entry isn't already {@code end}.
-     * After this call, use {@link #start} to begin executing the new queue.
      *
-     * @param instructions A list of instruction tables.
+     * @param instructions 1-indexed list of up to 5 instruction tables.
      */
     @LuaFunction(mainThread = true)
     public final void setInstructions(final Map<?, ?> instructions) throws LuaException {
@@ -166,9 +131,7 @@ public class SequencedGearshiftPeripheral extends com.simibubi.create.compat.com
     }
 
     /**
-     * Start executing the instruction queue from index 0.
-     * Equivalent to a redstone rising edge on a non-computer-attached gearshift.
-     * No-op if the gearshift has zero kinetic input.
+     * Run the instruction queue from the beginning. Does nothing if the input shaft isn't turning.
      */
     @LuaFunction(mainThread = true)
     public final void start() {
@@ -176,7 +139,7 @@ public class SequencedGearshiftPeripheral extends com.simibubi.create.compat.com
     }
 
     /**
-     * Halt any running sequence and return to idle.
+     * Stop the running sequence and return to idle.
      */
     @LuaFunction(mainThread = true)
     public final void stop() {
@@ -190,11 +153,7 @@ public class SequencedGearshiftPeripheral extends com.simibubi.create.compat.com
     }
 
     /**
-     * Get the current rotation modifier (output:input ratio).
-     * 0 when idle. Sign and magnitude track the active instruction's speed
-     * modifier ({@code +2 = FORWARD_FAST}, {@code -1 = BACK}, etc.).
-     *
-     * @return The rotation modifier.
+     * The output-to-input speed ratio of the running instruction, from -2 to 2, or 0 when idle.
      */
     @LuaFunction
     public final int getRotationModifier() {
@@ -202,14 +161,8 @@ public class SequencedGearshiftPeripheral extends com.simibubi.create.compat.com
     }
 
     /**
-     * Get the active instruction's progress as a fraction in [0, 1].
-     * Computed as {@code progress / value} in the instruction's native unit
-     * (degrees for {@code turn_angle}, blocks for {@code turn_distance}, ticks
-     * for {@code delay}). Returns 0 when idle. Returns 0 for {@code await}
-     * (which has no fixed duration). May briefly read &gt; 1 because the
-     * sequencer overshoots by ~2 ticks before advancing.
-     *
-     * @return The progress fraction.
+     * How far through the active instruction the gearshift is, from 0 to 1, or 0 when idle or
+     * waiting on {@code "await"}. Can briefly read slightly over 1 just before advancing.
      */
     @LuaFunction
     public final double getProgress() {
@@ -222,13 +175,8 @@ public class SequencedGearshiftPeripheral extends com.simibubi.create.compat.com
     }
 
     /**
-     * Get the number of ticks remaining on the active instruction.
-     * Returns 0 when idle. Returns -1 for {@code await} (waits indefinitely
-     * for a redstone pulse). Note that the underlying duration is recomputed
-     * whenever the kinetic speed changes mid-instruction, so this value can
-     * jump if the input shaft speeds up or slows down.
-     *
-     * @return The remaining ticks.
+     * Ticks left on the active instruction at the current input speed, 0 when idle, or -1 while
+     * waiting for a redstone pulse on {@code "await"}.
      */
     @LuaFunction
     public final int getRemainingTicks() {
@@ -241,11 +189,8 @@ public class SequencedGearshiftPeripheral extends com.simibubi.create.compat.com
     }
 
     /**
-     * Get the active instruction as a table, or nil when idle.
-     * Same shape as one entry in {@link #getInstructions}: {@code type},
-     * {@code value}, {@code speed_modifier}.
-     *
-     * @return The current instruction table, or nil.
+     * The active instruction table ({@code type}, {@code value}, {@code speed_modifier} as in
+     * {@link #getInstructions}), or {@code nil} when idle.
      */
     @LuaFunction
     public final Map<String, Object> getCurrentInstruction() {

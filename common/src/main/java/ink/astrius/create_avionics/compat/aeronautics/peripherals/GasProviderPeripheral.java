@@ -18,10 +18,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Shared peripheral for gas-output blocks (burners, vents) that fill balloons.
- * Reports gas output, signal, gas type, target amount, and balloon state. The
- * shared additional type {@code gas_provider} lets scripts target every heater
- * regardless of block kind.
+ * Shared peripheral type for burners and vents that fill balloons. Use {@code gas_provider} to find
+ * and control every heater regardless of block type.
  *
  * @cc.module gas_provider
  */
@@ -49,11 +47,9 @@ public class GasProviderPeripheral<T extends SmartBlockEntity> extends SimPeriph
     }
 
     /**
-     * Get the current gas output rate.
-     * Output = target × signal / 15 (burner), or target × efficiency × signal / 15 (vent).
-     * Added to the attached balloon's target volume every game tick.
-     *
-     * @return The gas output rate in m³ per tick (multiply by 20 for m³/s).
+     * Gas output rate in m³ per tick, added to the balloon's target volume each tick. Equal to
+     * {@code target * signal / 15} on a burner, or {@code target * efficiency * signal / 15} on a
+     * vent.
      */
     @LuaFunction
     public final double getGasOutput() {
@@ -61,9 +57,7 @@ public class GasProviderPeripheral<T extends SmartBlockEntity> extends SimPeriph
     }
 
     /**
-     * Check whether the provider can currently output gas.
-     *
-     * @return True if active.
+     * True if the heater can output gas right now.
      */
     @LuaFunction
     public final boolean isActive() {
@@ -71,9 +65,7 @@ public class GasProviderPeripheral<T extends SmartBlockEntity> extends SimPeriph
     }
 
     /**
-     * Get the redstone signal strength driving output.
-     *
-     * @return The signal strength, 0..15.
+     * Redstone signal strength driving the heater, from 0 to 15.
      */
     @LuaFunction
     public final int getSignalStrength() {
@@ -81,12 +73,7 @@ public class GasProviderPeripheral<T extends SmartBlockEntity> extends SimPeriph
     }
 
     /**
-     * Get the id of the gas this provider produces. Known stock types return
-     * stable lowercase ids ({@code "steam"}, {@code "default"}). Third-party
-     * {@code LiftingGasType} implementations fall through to their class's
-     * simple name so the gas remains identifiable to scripts.
-     *
-     * @return The gas type id.
+     * The gas type id, such as {@code "default"} or {@code "steam"}.
      */
     @LuaFunction
     public final String getGasType() {
@@ -100,9 +87,7 @@ public class GasProviderPeripheral<T extends SmartBlockEntity> extends SimPeriph
     }
 
     /**
-     * Get the configured target gas amount.
-     *
-     * @return The target amount.
+     * The target gas output setting.
      */
     @LuaFunction
     public final int getTargetAmount() {
@@ -110,9 +95,9 @@ public class GasProviderPeripheral<T extends SmartBlockEntity> extends SimPeriph
     }
 
     /**
-     * Set the target gas amount. Clamped internally to the scroll-value's min/max.
+     * Set the target gas output, clamped to the block's limits.
      *
-     * @param amount The new target amount.
+     * @param amount Target amount.
      */
     @LuaFunction(mainThread = true)
     public final void setTargetAmount(final int amount) {
@@ -120,9 +105,7 @@ public class GasProviderPeripheral<T extends SmartBlockEntity> extends SimPeriph
     }
 
     /**
-     * Get the boiler efficiency. 0..1. Burners are always 1.0; vents track boiler heat.
-     *
-     * @return The boiler efficiency in [0, 1].
+     * Boiler efficiency from 0 to 1. Always 1.0 on burners, and follows boiler heat on vents.
      */
     @LuaFunction
     public final double getBoilerEfficiency() {
@@ -130,9 +113,7 @@ public class GasProviderPeripheral<T extends SmartBlockEntity> extends SimPeriph
     }
 
     /**
-     * Check whether a balloon is currently attached.
-     *
-     * @return True if a balloon is present.
+     * True if a balloon is attached.
      */
     @LuaFunction
     public final boolean hasBalloon() {
@@ -140,9 +121,7 @@ public class GasProviderPeripheral<T extends SmartBlockEntity> extends SimPeriph
     }
 
     /**
-     * Get the attached balloon's capacity.
-     *
-     * @return The balloon's capacity, or 0 if none.
+     * The attached balloon's capacity, or 0 if none.
      */
     @LuaFunction
     public final int getBalloonCapacity() {
@@ -151,9 +130,7 @@ public class GasProviderPeripheral<T extends SmartBlockEntity> extends SimPeriph
     }
 
     /**
-     * Get the balloon's currently filled volume.
-     *
-     * @return The filled volume, or 0 if no balloon is attached.
+     * How much gas is in the balloon, or 0 if none is attached.
      */
     @LuaFunction
     public final double getBalloonFilledVolume() {
@@ -164,9 +141,7 @@ public class GasProviderPeripheral<T extends SmartBlockEntity> extends SimPeriph
     }
 
     /**
-     * Get the balloon's target volume.
-     *
-     * @return The target volume, or 0 if no balloon is attached.
+     * The balloon's target volume, or 0 if none is attached.
      */
     @LuaFunction
     public final double getBalloonTargetVolume() {
@@ -177,9 +152,7 @@ public class GasProviderPeripheral<T extends SmartBlockEntity> extends SimPeriph
     }
 
     /**
-     * Get the per-tick volume change of the balloon.
-     *
-     * @return The signed volume change, or 0 if no balloon is attached.
+     * Signed change in the balloon's volume per tick, or 0 if none is attached.
      */
     @LuaFunction
     public final double getBalloonVolumeChange() {
@@ -190,9 +163,7 @@ public class GasProviderPeripheral<T extends SmartBlockEntity> extends SimPeriph
     }
 
     /**
-     * Get the balloon's lift force.
-     *
-     * @return The lift, or 0 if no balloon is attached.
+     * The balloon's lift force, or 0 if none is attached.
      */
     @LuaFunction
     public final double getBalloonLift() {
@@ -203,9 +174,7 @@ public class GasProviderPeripheral<T extends SmartBlockEntity> extends SimPeriph
     }
 
     /**
-     * Get the balloon's height.
-     *
-     * @return The height, or 0 if no balloon.
+     * The balloon's height, or 0 if none is attached.
      */
     @LuaFunction
     public final double getBalloonHeight() {
@@ -216,9 +185,7 @@ public class GasProviderPeripheral<T extends SmartBlockEntity> extends SimPeriph
     }
 
     /**
-     * Get the balloon's gas mix as a list of {type, amount} entries.
-     *
-     * @return A list of gas mix entries.
+     * The gases in the balloon, as a list of tables with {@code type} and {@code amount}.
      */
     @LuaFunction
     public final List<Map<String, Object>> getBalloonGasMix() {

@@ -5,7 +5,7 @@ import dan200.computercraft.api.lua.LuaFunction;
 import dev.simulated_team.simulated.content.blocks.nameplate.NameplateBlockEntity;
 
 /**
- * A name plate, or a row of them that shows one name.
+ * A name plate, or a connected row of them showing one name.
  *
  * @cc.module name_plate
  */
@@ -24,10 +24,10 @@ public class NamePlatePeripheral extends SimPeripheral<NameplateBlockEntity> {
     }
 
     /**
-     * Set the name. It takes effect on the next tick, on every plate of a row.
+     * Set the text shown on this plate and any plates connected in a row.
      *
-     * @param newName The name to show, at most 64 characters.
-     * @throws LuaException If it is longer.
+     * @param newName Up to 64 characters.
+     * @throws LuaException If {@code newName} is longer than 64 characters.
      */
     @LuaFunction(mainThread = true)
     public final void setName(final String newName) throws LuaException {
@@ -38,9 +38,7 @@ public class NamePlatePeripheral extends SimPeripheral<NameplateBlockEntity> {
     }
 
     /**
-     * Get the name.
-     *
-     * @return The name shown.
+     * The text shown on the plate.
      */
     @LuaFunction
     public final String getName() {

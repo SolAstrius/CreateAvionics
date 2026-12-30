@@ -5,8 +5,7 @@ import dev.simulated_team.simulated.content.blocks.lasers.laser_pointer.LaserPoi
 import ink.astrius.create_avionics.compat.simulated.SimulatedCompat;
 
 /**
- * A pointable laser. Reports its facing, firing state, redstone output,
- * range, and color; color and rainbow mode are scriptable.
+ * A pointable laser.
  *
  * @cc.module laser_pointer
  */
@@ -22,9 +21,7 @@ public class LaserPointerPeripheral extends SimPeripheral<LaserPointerBlockEntit
     }
 
     /**
-     * Get the laser's facing direction.
-     *
-     * @return The serialized direction name.
+     * Which way the laser points.
      */
     @LuaFunction
     public final String getAxis() {
@@ -32,9 +29,7 @@ public class LaserPointerPeripheral extends SimPeripheral<LaserPointerBlockEntit
     }
 
     /**
-     * Check whether the laser is currently firing.
-     *
-     * @return True if firing.
+     * True while the laser is firing.
      */
     @LuaFunction
     public final boolean isFiring() {
@@ -42,9 +37,7 @@ public class LaserPointerPeripheral extends SimPeripheral<LaserPointerBlockEntit
     }
 
     /**
-     * Get the output redstone power.
-     *
-     * @return Output redstone power 0..15 (post-inversion).
+     * Output redstone power from 0 to 15, after inversion.
      */
     @LuaFunction
     public final int getPower() {
@@ -52,9 +45,7 @@ public class LaserPointerPeripheral extends SimPeripheral<LaserPointerBlockEntit
     }
 
     /**
-     * Get the laser's effective range.
-     *
-     * @return The laser range.
+     * The laser's effective range.
      */
     @LuaFunction
     public final double getRange() {
@@ -63,9 +54,7 @@ public class LaserPointerPeripheral extends SimPeripheral<LaserPointerBlockEntit
     }
 
     /**
-     * Get the laser color.
-     *
-     * @return ARGB-packed color int as used by the block.
+     * The beam color as a packed ARGB integer.
      */
     @LuaFunction
     public final int getColor() {
@@ -73,9 +62,9 @@ public class LaserPointerPeripheral extends SimPeripheral<LaserPointerBlockEntit
     }
 
     /**
-     * Set the laser color.
+     * Set the beam color.
      *
-     * @param color ARGB-packed color int.
+     * @param color Packed ARGB integer.
      */
     @LuaFunction(mainThread = true)
     public final void setColor(final int color) {
@@ -83,9 +72,7 @@ public class LaserPointerPeripheral extends SimPeripheral<LaserPointerBlockEntit
     }
 
     /**
-     * Check whether rainbow mode is enabled.
-     *
-     * @return True if rainbow mode is on.
+     * True if rainbow mode is on.
      */
     @LuaFunction
     public final boolean isRainbow() {
@@ -93,9 +80,9 @@ public class LaserPointerPeripheral extends SimPeripheral<LaserPointerBlockEntit
     }
 
     /**
-     * Toggle rainbow color mode.
+     * Turn rainbow mode on or off.
      *
-     * @param rainbow True to enable rainbow mode.
+     * @param rainbow {@code true} to turn it on.
      */
     @LuaFunction(mainThread = true)
     public final void setRainbow(final boolean rainbow) {

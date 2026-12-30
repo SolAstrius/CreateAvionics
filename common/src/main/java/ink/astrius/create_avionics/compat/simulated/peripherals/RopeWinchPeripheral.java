@@ -5,8 +5,8 @@ import dev.simulated_team.simulated.content.blocks.rope.rope_winch.RopeWinchBloc
 import ink.astrius.create_avionics.compat.TickFrame;
 
 /**
- * A kinetic rope winch. Reports current/min/max extension and the per-tick
- * movement speed driven by its kinetic input.
+ * A kinetic rope winch. It has no target length of its own, so control it through the drivetrain
+ * feeding it.
  *
  * @cc.module rope_winch
  */
@@ -22,9 +22,7 @@ public class RopeWinchPeripheral extends SimKineticPeripheral<RopeWinchBlockEnti
     }
 
     /**
-     * Get the current rope extension.
-     *
-     * @return Current rope extension in blocks.
+     * How far the rope is extended, in blocks.
      */
     @LuaFunction
     public final int getLength() {
@@ -32,9 +30,7 @@ public class RopeWinchPeripheral extends SimKineticPeripheral<RopeWinchBlockEnti
     }
 
     /**
-     * Get the maximum rope extension.
-     *
-     * @return Maximum rope extension in blocks.
+     * Maximum rope extension, in blocks.
      */
     @LuaFunction
     public final int getMaxLength() {
@@ -42,9 +38,7 @@ public class RopeWinchPeripheral extends SimKineticPeripheral<RopeWinchBlockEnti
     }
 
     /**
-     * Get the minimum rope extension.
-     *
-     * @return Minimum rope extension in blocks.
+     * Minimum rope extension, in blocks.
      */
     @LuaFunction
     public final int getMinLength() {
@@ -52,13 +46,8 @@ public class RopeWinchPeripheral extends SimKineticPeripheral<RopeWinchBlockEnti
     }
 
     /**
-     * Get the winch's per-tick extension delta.
-     * Per-tick extension delta. Positive extends, negative retracts. Driven
-     * by kinetic input speed; the winch has no external setpoint, so to
-     * command rope length a script must drive the kinetics (e.g., via an
-     * analog_transmission or steering_wheel-coupled gearbox).
-     *
-     * @return The signed movement speed.
+     * How fast the rope is moving, in blocks per tick: positive while extending, negative while
+     * retracting.
      */
     @LuaFunction
     public final double getMovementSpeed() {

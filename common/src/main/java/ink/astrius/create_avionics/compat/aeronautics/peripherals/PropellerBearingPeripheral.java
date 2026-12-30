@@ -12,10 +12,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * A propeller bearing. Reports orientation, kinetic state, thrust output,
- * stress, and assembly state, and lets scripts toggle thrust handedness and
- * (dis)assembly. Also exposes "propeller_bearing" as an additional type so
- * scripts can target every variant uniformly.
+ * A bearing that spins a sail contraption as a propeller. Every variant also shares the
+ * {@code "propeller_bearing"} peripheral type.
  *
  * @cc.module propeller_bearing
  */
@@ -45,9 +43,7 @@ public class PropellerBearingPeripheral<T extends PropellerBearingBlockEntity> e
     // --- Orientation ---
 
     /**
-     * Get the bearing's mounted direction.
-     *
-     * @return The serialized direction name, or nil.
+     * Which way the bearing faces, or {@code nil}.
      */
     @LuaFunction
     public final String getAxis() {
@@ -56,11 +52,9 @@ public class PropellerBearingPeripheral<T extends PropellerBearingBlockEntity> e
     }
 
     /**
-     * Get the axis the bearing's thrust acts along, in the ship's own axes: the way the propeller
-     * blows air while {@link #getThrust} is positive. The ship is pushed the opposite way, and
-     * along this vector while the thrust is negative.
-     *
-     * @return A three-element list {x, y, z}.
+     * The axis thrust acts along, as {@code {x, y, z}} in the ship's own axes. When
+     * {@link #getThrust} is positive, the propeller blows air this way and pushes the ship the
+     * opposite way.
      */
     @LuaFunction
     public final List<Double> getThrustVector() {
@@ -71,9 +65,7 @@ public class PropellerBearingPeripheral<T extends PropellerBearingBlockEntity> e
     }
 
     /**
-     * Get the bearing's facing direction vector.
-     *
-     * @return A three-element list {x, y, z}.
+     * Which way the bearing faces, as {@code {x, y, z}}.
      */
     @LuaFunction
     public final List<Double> getFacingVector() {
@@ -86,26 +78,12 @@ public class PropellerBearingPeripheral<T extends PropellerBearingBlockEntity> e
     // --- Rotation ---
 
     /**
-     * Get how fast the propeller is actually turning.
+     * How fast the propeller is turning, in degrees per tick. It has the same sign as
+     * {@link #getSpeed}, and multiplying by {@code 10 / 3} gives RPM (76.8 at 256 RPM).
      * <p>
-     * This is the current speed, not the target: the propeller has inertia and
-     * eases towards the input shaft's speed ({@link #getSpeed}, in RPM), each
-     * tick covering {@code 0.4 / sqrt(sailPower)} of the remaining difference.
-     * A propeller with one sail block closes 40% of the gap per tick; one with
-     * 25 sails closes 8%, so larger propellers take longer to spin up and to
-     * slow down. Without sails it follows the shaft immediately.
-     * <p>
-     * An unassembled bearing reads 0 whatever the shaft is doing. While a
-     * disassembly is in progress (the propeller turning on until it lines up
-     * to come apart) this keeps the value it had when disassembly started, and
-     * it drops to 0 once the propeller has disassembled.
-     * <p>
-     * To compare against {@link #getSpeed}, multiply by {@code 10 / 3}: that
-     * gives RPM.
-     *
-     * @return The rotation speed in degrees per tick (multiply by 20 for
-     * degrees per second). Signed like {@link #getSpeed}; at Create's default
-     * maximum of 256 RPM a fully spun-up propeller reads 76.8.
+     * The propeller closes {@code 0.4 / sqrt(sailPower)} of the gap to the shaft speed each tick,
+     * so more sails mean slower spin-up. Reads 0 when unassembled, and holds its speed while lining
+     * up to disassemble.
      */
     @LuaFunction
     public final double getRotationSpeed() {
@@ -113,13 +91,7 @@ public class PropellerBearingPeripheral<T extends PropellerBearingBlockEntity> e
     }
 
     /**
-     * Get the bearing's angular speed.
-     * <p>
-     * Read from a computer, this is always the same value as
-     * {@link #getRotationSpeed}: the two only differ inside the bearing's own
-     * tick and in client-side rendering, neither of which a script observes.
-     *
-     * @return The angular speed in degrees per tick, as {@link #getRotationSpeed}.
+     * Same as {@link #getRotationSpeed}, in degrees per tick.
      */
     @LuaFunction
     public final double getAngularSpeed() {
@@ -127,9 +99,7 @@ public class PropellerBearingPeripheral<T extends PropellerBearingBlockEntity> e
     }
 
     /**
-     * Get the bearing's current visual angle.
-     *
-     * @return Visual angle in degrees (interpolated to current tick).
+     * The propeller's angle, in degrees.
      */
     @LuaFunction
     public final double getAngle() {
@@ -139,15 +109,10 @@ public class PropellerBearingPeripheral<T extends PropellerBearingBlockEntity> e
     // --- Output ---
 
     /**
-     * Get the bearing's current thrust output.
-     * Computed as {@code totalSailPower^1.5 × directionIndependentSpeed × configThrust}.
-     * This is the raw thrust; the goggle tooltip shows it scaled by airflow
-     * scaling and air pressure.
+     * Raw thrust in pixel-Newtons (pN), before air pressure and airflow scaling. Positive blows air
+     * along {@link #getThrustVector} and pushes the ship the opposite way.
      * <p>
-     * Positive blows air along {@link #getThrustVector} and pushes the ship the opposite way;
-     * negative the reverse.
-     *
-     * @return The thrust in pixel-Newtons (pN), Sable's force unit.
+     * Scales with {@code sailPower^1.5} and rotation speed.
      */
     @LuaFunction
     public final double getThrust() {
@@ -155,10 +120,7 @@ public class PropellerBearingPeripheral<T extends PropellerBearingBlockEntity> e
     }
 
     /**
-     * Get the bearing's current airflow.
-     * Computed as {@code sqrt(totalSailPower) × directionIndependentSpeed × configAirflowMult}.
-     *
-     * @return The airflow in m/s.
+     * Airflow in m/s. Scales with {@code sqrt(sailPower)} and rotation speed.
      */
     @LuaFunction
     public final double getAirflow() {
@@ -166,10 +128,7 @@ public class PropellerBearingPeripheral<T extends PropellerBearingBlockEntity> e
     }
 
     /**
-     * Get the bearing's total sail power.
-     *
-     * @return Dimensionless: count of windmill-sail blocks in the assembled
-     *         contraption (1 per block tagged {@code create:windmill_sails}).
+     * How many {@code create:windmill_sails} blocks are in the assembled contraption.
      */
     @LuaFunction
     public final double getSailPower() {
@@ -177,9 +136,7 @@ public class PropellerBearingPeripheral<T extends PropellerBearingBlockEntity> e
     }
 
     /**
-     * Check whether the bearing is currently active.
-     *
-     * @return True if active.
+     * True if the bearing is active.
      */
     @LuaFunction
     public final boolean isActive() {
@@ -189,9 +146,7 @@ public class PropellerBearingPeripheral<T extends PropellerBearingBlockEntity> e
     // --- Thrust direction (scriptable scroll-option) ---
 
     /**
-     * Get the bearing's thrust handedness.
-     *
-     * @return "right_handed" or "left_handed". Mirrors the in-game scroll option.
+     * Thrust handedness: {@code "right_handed"} or {@code "left_handed"}.
      */
     @LuaFunction
     public final String getThrustHandedness() {
@@ -201,7 +156,7 @@ public class PropellerBearingPeripheral<T extends PropellerBearingBlockEntity> e
     /**
      * Set the bearing's thrust handedness.
      *
-     * @param handedness "right_handed" or "left_handed".
+     * @param handedness {@code "right_handed"} or {@code "left_handed"}.
      */
     @LuaFunction(mainThread = true)
     public final void setThrustHandedness(final String handedness) throws LuaException {
@@ -216,9 +171,7 @@ public class PropellerBearingPeripheral<T extends PropellerBearingBlockEntity> e
     // --- Assembly ---
 
     /**
-     * Check whether the bearing has assembled a contraption.
-     *
-     * @return True if assembled.
+     * True if the contraption is assembled.
      */
     @LuaFunction
     public final boolean isAssembled() {
@@ -226,7 +179,7 @@ public class PropellerBearingPeripheral<T extends PropellerBearingBlockEntity> e
     }
 
     /**
-     * Assemble the bearing's contraption. Does nothing if it already is.
+     * Assemble the contraption, if it isn't already.
      */
     @LuaFunction(mainThread = true)
     public final void assemble() {
@@ -235,7 +188,7 @@ public class PropellerBearingPeripheral<T extends PropellerBearingBlockEntity> e
     }
 
     /**
-     * Disassemble the bearing's contraption.
+     * Disassemble the contraption.
      */
     @LuaFunction(mainThread = true)
     public final void disassemble() {
@@ -245,9 +198,7 @@ public class PropellerBearingPeripheral<T extends PropellerBearingBlockEntity> e
     // --- Variant flags ---
 
     /**
-     * Check whether the bearing has a wooden top variant.
-     *
-     * @return True if wooden-top.
+     * True if this is the wooden-top variant.
      */
     @LuaFunction
     public final boolean isWoodenTop() {

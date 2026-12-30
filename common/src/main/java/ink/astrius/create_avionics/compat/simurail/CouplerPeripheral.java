@@ -22,11 +22,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * A Create Simurail automatic coupler: one end of a rail car. Tells whether it is coupled and to
- * what, whether its knuckle is open, and how far its spring is stretched, and opens or closes
- * the knuckle as a sneak-click does. Cars couple by Simurail's own rules, when their couplers
- * touch with both knuckles closed. Read from the coupler by reflection, so Simurail isn't a
- * build dependency.
+ * A Create Simurail automatic coupler on the end of a rail car. Cars couple automatically when
+ * their couplers touch with both knuckles closed.
  *
  * @cc.module automatic_coupler
  */
@@ -54,9 +51,7 @@ public final class CouplerPeripheral implements IPeripheral {
     }
 
     /**
-     * Check whether this coupler holds another car.
-     *
-     * @return True if coupled.
+     * True if coupled to another car.
      */
     @LuaFunction
     public final boolean isCoupled() {
@@ -64,12 +59,9 @@ public final class CouplerPeripheral implements IPeripheral {
     }
 
     /**
-     * Check whether the knuckle is held open. An open knuckle uncouples its cars (an open knuckle
-     * at either end of a coupling is enough) and won't couple again while it stays open. It is
-     * held open by a redstone signal on it, or latched open by a sneak-click with an empty hand
-     * or by {@link #setHeld}.
-     *
-     * @return True while it is open.
+     * True while the knuckle is held open. An open knuckle at either end uncouples the cars and
+     * stops them from coupling again while open. A knuckle is held open by redstone, by
+     * sneak-clicking with an empty hand, or by {@link #setHeld}.
      */
     @LuaFunction
     public final boolean isHeld() {
@@ -78,16 +70,16 @@ public final class CouplerPeripheral implements IPeripheral {
     }
 
     /**
-     * Open or close the knuckle, as a sneak-click with an empty hand does. Opened this way it
-     * stays open with no redstone, until it is closed again or a redstone signal arrives and
-     * goes. Closing only undoes such a latch: a knuckle held open by redstone stays open while
-     * the signal lasts.
+     * Latch the knuckle open or closed, like sneak-clicking with an empty hand. A latched knuckle
+     * stays open without redstone until you close it or a redstone pulse clears the latch. Closing
+     * only clears the latch; redstone still holds the knuckle open while the signal lasts.
      * <p>
-     * A closed knuckle couples again as soon as the ends touch, so to cut a train, open it, move
-     * the cars apart, then close it.
+     * Closed knuckles couple as soon as they touch. To cut a train, open the knuckle, pull the cars
+     * apart, and then close it.
      *
-     * @param held True to open the knuckle, false to close it.
-     * @return True if the knuckle is now as asked, false if redstone keeps it open.
+     * @param held {@code true} to open the knuckle, {@code false} to close it.
+     * @return {@code true} if the knuckle is now in the requested state, {@code false} if redstone
+     * is keeping it open.
      */
     @LuaFunction(mainThread = true)
     public final boolean setHeld(final boolean held) {
@@ -116,9 +108,8 @@ public final class CouplerPeripheral implements IPeripheral {
     }
 
     /**
-     * Get the coupler's type. Only couplers of the same type couple.
-     *
-     * @return Its id, such as {@code "simurail:knuckle"}, or nil if it can't be read.
+     * The coupler's type id, such as {@code "simurail:knuckle"}, or {@code nil} if it can't be
+     * read. Only couplers of the same type can couple.
      */
     @LuaFunction
     public final @Nullable String getCouplerType() {
@@ -128,9 +119,7 @@ public final class CouplerPeripheral implements IPeripheral {
     }
 
     /**
-     * Get how far the coupler reaches out of its block.
-     *
-     * @return The length in blocks.
+     * How far the coupler reaches out of its block, in blocks.
      */
     @LuaFunction
     public final double getLength() {
@@ -138,9 +127,7 @@ public final class CouplerPeripheral implements IPeripheral {
     }
 
     /**
-     * Check whether a gangway joins this coupler to the next car, so people can walk across.
-     *
-     * @return True if it has a gangway partner.
+     * True if a gangway connects this coupler to the next car so players can walk across.
      */
     @LuaFunction(mainThread = true)
     public final boolean hasGangway() {
@@ -148,12 +135,15 @@ public final class CouplerPeripheral implements IPeripheral {
     }
 
     /**
-     * Get what this coupler holds.
-     *
-     * @return Nil if it isn't coupled. Otherwise a table with {@code id}, the other coupler's
-     * drivetrain-style id; and, if the other car has an avionics controller, {@code car} (that
-     * car's prefix, as its names start), {@code coupler} (the other coupler's name) and
-     * {@code side} ({@code "fore"} or {@code "aft"}, which end of that car it is on).
+     * The coupler on the other car, or {@code nil} if uncoupled. {@code car}, {@code coupler}, and
+     * {@code side} are only included when the other car has an avionics controller:
+     * <ul>
+     *   <li>{@code id}: the other coupler's drivetrain-style id.</li>
+     *   <li>{@code car}: the other car's peripheral prefix.</li>
+     *   <li>{@code coupler}: the other coupler's peripheral name.</li>
+     *   <li>{@code side}: which end of the other car it sits on ({@code "fore"} or
+     *       {@code "aft"}).</li>
+     * </ul>
      */
     @LuaFunction(mainThread = true)
     public final @Nullable Map<String, Object> getPartner() {
@@ -181,10 +171,9 @@ public final class CouplerPeripheral implements IPeripheral {
     }
 
     /**
-     * Get the bogey this coupler is linked to on its own car, if any.
-     *
-     * @return The bogey's name if the bridge lists it, else its drivetrain-style id; nil if the
-     * coupler isn't linked to a bogey.
+     * The peripheral name of the bogey this coupler is linked to on its own car, or its
+     * drivetrain-style id if the bogey isn't listed as a peripheral. {@code nil} if not linked to a
+     * bogey.
      */
     @LuaFunction(mainThread = true)
     public final @Nullable String getBogey() {
@@ -197,11 +186,8 @@ public final class CouplerPeripheral implements IPeripheral {
     }
 
     /**
-     * Get how far the coupling's spring is stretched from its rest length: positive when the cars
-     * pull apart (the car ahead is hauling this one), negative when they press together (this one
-     * is pushing or being pushed).
-     *
-     * @return The stretch in blocks, or nil if the coupler isn't coupled.
+     * How far the coupling spring is stretched from rest, in blocks, or {@code nil} if uncoupled.
+     * Positive when the cars pull apart, negative when they push together.
      */
     @LuaFunction(mainThread = true)
     public final @Nullable Double getStretch() {

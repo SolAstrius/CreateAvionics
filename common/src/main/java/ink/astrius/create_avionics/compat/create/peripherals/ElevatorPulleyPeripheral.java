@@ -26,21 +26,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * An elevator pulley — Create's smart-floor lift. Drives a cabin between
- * floor contacts placed in a column; motion is target-driven (sqrt-decel
- * convergence to {@code currentTarget}), not gearshift-driven.
- *
- * <p>Lua control mirrors the player's options:</p>
- * <ul>
- *   <li>Right-click empty hand on the pulley → {@link #assemble} /
- *       {@link #disassemble}.</li>
- *   <li>Pulse a floor contact (or click an in-cabin Contraption Controls
- *       widget) → {@link #setTargetFloor}.</li>
- * </ul>
- *
- * <p>Floor identity is owned by the contact peripherals. Use
- * {@link #getFloors} to enumerate them, or pair with
- * {@code Create_ElevatorContact} peripherals on the same column.</p>
+ * Create's elevator pulley. Moves a cabin between floor contacts in a column and parks at the
+ * target height by itself.
  *
  * @cc.module Create_ElevatorPulley
  */
@@ -59,9 +46,7 @@ public class ElevatorPulleyPeripheral extends LinearActuatorPeripheral<ElevatorP
     // --- Cabin motion ---
 
     /**
-     * Get the maximum extension this pulley can reach, in blocks.
-     *
-     * @return The maximum extension.
+     * How far down the cable can reach, in blocks.
      */
     @LuaFunction
     public final int getMaxLength() {
@@ -69,11 +54,8 @@ public class ElevatorPulleyPeripheral extends LinearActuatorPeripheral<ElevatorP
     }
 
     /**
-     * Get the cabin's current Y level, to the nearest block: the height of its redstone contact, so
-     * parked at a floor it is that floor's {@code y}, whatever the cabin's shape. Unassembled, the
-     * height of the end of the cable.
-     *
-     * @return The cabin's Y.
+     * The Y level of the cabin's redstone contact, rounded to the nearest block. When parked at a
+     * floor, this matches that floor's {@code y}. When unassembled, it's the end of the cable.
      */
     @LuaFunction
     public final int getCurrentY() {
@@ -87,10 +69,7 @@ public class ElevatorPulleyPeripheral extends LinearActuatorPeripheral<ElevatorP
     }
 
     /**
-     * Check whether the cabin has arrived at its current target floor (within
-     * the elevator's tolerance, ~0.5 blocks).
-     *
-     * @return True if arrived.
+     * True if the cabin has reached its target (within about 0.5 blocks).
      */
     @LuaFunction
     public final boolean isArrived() {
@@ -103,12 +82,8 @@ public class ElevatorPulleyPeripheral extends LinearActuatorPeripheral<ElevatorP
     // --- Column / floors ---
 
     /**
-     * Get the opaque id of this cabin's column, or nil when unassembled.
-     * Matches {@code Create_ElevatorContact.getColumnId()} on every contact
-     * on the same column — equality-comparable for cross-peripheral grouping.
-     * <p>Column resolution touches server-thread-only state.
-     *
-     * @return The column id, or nil.
+     * The ID of this elevator's column, or {@code nil} when unassembled. Matches
+     * {@code getColumnId()} on every {@code Create_ElevatorContact} in the same shaft.
      */
     @LuaFunction(mainThread = true)
     public final String getColumnId() {
@@ -117,10 +92,7 @@ public class ElevatorPulleyPeripheral extends LinearActuatorPeripheral<ElevatorP
     }
 
     /**
-     * Get the Y level the cabin is currently heading to, or nil when no
-     * target is selected (e.g. just-assembled and idle, or unassembled).
-     *
-     * @return The target Y, or nil.
+     * The Y level the cabin is heading to, or {@code nil} if it has no target or isn't assembled.
      */
     @LuaFunction(mainThread = true)
     public final Integer getCurrentTargetY() {
@@ -132,11 +104,8 @@ public class ElevatorPulleyPeripheral extends LinearActuatorPeripheral<ElevatorP
     }
 
     /**
-     * Get the list of floors on this cabin's column, ordered bottom-to-top.
-     * Each entry is a table {@code {y, short_name, long_name}}. Returns nil
-     * when unassembled.
-     *
-     * @return A list of floor tables, or nil.
+     * The floors on this column from bottom to top, each a table with {@code y}, {@code short_name}
+     * and {@code long_name}, or {@code nil} when unassembled.
      */
     @LuaFunction(mainThread = true)
     public final List<Map<String, Object>> getFloors() {
@@ -157,14 +126,8 @@ public class ElevatorPulleyPeripheral extends LinearActuatorPeripheral<ElevatorP
     }
 
     /**
-     * Get the floor the cabin is currently parked at, or nil if the cabin
-     * isn't currently arrived at any known floor (in transit, parked
-     * between floors via {@link #setTargetY}, or unassembled).
-     * <p>
-     * Same shape as one entry of {@link #getFloors}: {@code {y, short_name,
-     * long_name}}.
-     *
-     * @return The current floor table, or nil.
+     * The floor the cabin is parked at as a table with {@code y}, {@code short_name} and
+     * {@code long_name}, or {@code nil} if it's moving, parked between floors, or unassembled.
      */
     @LuaFunction(mainThread = true)
     public final Map<String, Object> getCurrentFloor() {
@@ -180,20 +143,14 @@ public class ElevatorPulleyPeripheral extends LinearActuatorPeripheral<ElevatorP
     }
 
     /**
-     * Get every contact on this cabin's column with its current state.
-     * <p>
-     * Each entry is a table:
+     * Every contact on this column, or {@code nil} when unassembled. Each entry has:
      * <ul>
-     *   <li>{@code y}: contact's Y</li>
+     *   <li>{@code y}: Y level</li>
      *   <li>{@code short_name}, {@code long_name}: floor names</li>
-     *   <li>{@code calling}: this contact is the column's selected target</li>
-     *   <li>{@code powering}: cabin is at this floor right now</li>
-     *   <li>{@code door_mode}: contact's door mode (e.g. {@code all},
-     *       {@code north}, ...)</li>
+     *   <li>{@code calling}: {@code true} while the cabin is heading here</li>
+     *   <li>{@code powering}: {@code true} while the cabin is at this floor</li>
+     *   <li>{@code door_mode}: which doors open here ({@code "all"}, {@code "north"}, etc.)</li>
      * </ul>
-     * Returns nil when unassembled or the column is unavailable.
-     *
-     * @return A list of contact tables, or nil.
      */
     @LuaFunction(mainThread = true)
     public final List<Map<String, Object>> getColumnContacts() {
@@ -221,9 +178,7 @@ public class ElevatorPulleyPeripheral extends LinearActuatorPeripheral<ElevatorP
     }
 
     /**
-     * Halt the cabin at its current Y (sets the target to the current
-     * position). The cabin decelerates smoothly and parks. Equivalent to
-     * {@link #setTargetY} with {@link #getCurrentY}; convenience.
+     * Slow the cabin to a stop at its current Y level.
      */
     @LuaFunction(mainThread = true)
     public final void stop() throws LuaException {
@@ -231,20 +186,12 @@ public class ElevatorPulleyPeripheral extends LinearActuatorPeripheral<ElevatorP
     }
 
     /**
-     * Send the cabin to a free-form Y level, regardless of whether a floor
-     * contact exists there.
-     * <p>
-     * The cabin physically moves to that Y using the same target-driven
-     * motion the contact system uses. <b>Differences vs. {@link #setTargetFloor}:</b>
-     * <ul>
-     *   <li>No floor contact gets {@code CALLING} (no button "lights up").</li>
-     *   <li>{@code POWERING} on arrival fires only if a contact happens to be
-     *       at the destination Y — door logic triggers accordingly.</li>
-     * </ul>
-     * Bounded to the cabin's reachable range ({@code minContactY ..
-     * maxContactY}); throws {@code LuaException} if outside.
+     * Send the cabin to any Y level, even between floors. Unlike {@link #setTargetFloor}, no
+     * contact lights up as {@code calling} while it moves. If there is a contact at {@code y}, it
+     * still powers and opens the doors when the cabin arrives.
      *
-     * @param y The destination Y coordinate.
+     * @param y Target Y level. Must be between the lowest and highest contacts on the column, or it
+     * throws.
      */
     @LuaFunction(mainThread = true)
     public final void setTargetY(final int y) throws LuaException {
@@ -257,11 +204,9 @@ public class ElevatorPulleyPeripheral extends LinearActuatorPeripheral<ElevatorP
     }
 
     /**
-     * Send the cabin to the floor at the given world Y. Equivalent to a
-     * redstone pulse on that floor's contact, or a player using an in-cabin
-     * Contraption Controls UI to pick the floor.
+     * Call the cabin to the floor at {@code y}, just like pulsing that floor's contact.
      *
-     * @param y The destination floor's Y coordinate.
+     * @param y The floor's Y level.
      */
     @LuaFunction(mainThread = true)
     public final void setTargetFloor(final int y) throws LuaException {

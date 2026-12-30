@@ -23,9 +23,8 @@ public class DockingConnectorPeripheral extends dev.simulated_team.simulated.com
     }
 
     /**
-     * Get the name of the ship it is docked to.
-     *
-     * @return The name, or an empty string if it isn't docked or the other side has none.
+     * The name of the ship this connector is docked to, or {@code ""} if undocked or the other ship
+     * has no name.
      */
     @Override
     @LuaFunction

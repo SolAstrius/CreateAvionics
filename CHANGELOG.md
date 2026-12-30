@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+
+- **Rewritten docs:** every peripheral page and guide says what you get, in which unit and sign, and leaves the rest out.
+- **New guide, Writing scripts for a ship:** from an empty file to a ship that holds its height, steers and copes with losing a propeller.
+- **New guide, Fore, aft, port, starboard:** where a part sits, where it points and which way it pushes, how that relates to the sensors' axes, with diagrams.
+- **Speed changes:** the speed controller, creative motor and analog transmission pages now warn that changing speeds more than about twice a second makes Create break the blocks. The example in the guide on yielding calls did just that.
+
 ## [0.8.3] - 2026-12-22
 
 ### Changed

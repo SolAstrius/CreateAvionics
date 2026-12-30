@@ -6,9 +6,8 @@ import dev.simulated_team.simulated.content.blocks.throttle_lever.ThrottleLeverB
 import net.minecraft.util.Mth;
 
 /**
- * A 16-position physical lever. Its state is the analog redstone signal it
- * emits (before any block-state inversion); writing it both updates the lever
- * and plays the click sound.
+ * A 16-step lever. Its state is the redstone strength it puts out, before any inversion on the
+ * block.
  *
  * @cc.module throttle_lever
  */
@@ -24,9 +23,7 @@ public class ThrottleLeverPeripheral extends SimPeripheral<ThrottleLeverBlockEnt
     }
 
     /**
-     * Get the current lever state.
-     *
-     * @return The lever state, 0..15.
+     * The lever's position, from 0 to 15.
      */
     @LuaFunction
     public final int getState() {
@@ -34,10 +31,9 @@ public class ThrottleLeverPeripheral extends SimPeripheral<ThrottleLeverBlockEnt
     }
 
     /**
-     * Drive the lever to a new state. A player can still change it afterwards —
-     * unlike {@code analog_transmission} there is no externally-controlled flag.
+     * Move the lever to a new position. A player can still move it by hand afterwards.
      *
-     * @param signal The target state, clamped to 0..15.
+     * @param signal Position from 0 to 15 (clamped).
      */
     @LuaFunction(mainThread = true)
     public final void setSignal(final int signal) {

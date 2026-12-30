@@ -8,22 +8,12 @@ import dan200.computercraft.api.lua.LuaFunction;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * A mechanical piston (regular or sticky). Exposes the same surface a player
- * has — assemble/disassemble via right-click empty hand, the movement-mode
- * scroll option — plus read-only state visible through goggles or block
- * state.
- *
- * <p>Like the bearing, the piston is driven by kinetic input: its sign says
- * whether the piston extends or retracts, and zero stops it. Which sign
- * extends depends on the way the piston faces: positive {@code getSpeed()}
- * extends one facing west, south or down, negative one facing east, north or
- * up. {@link #getMovementSpeed} is positive when extending whichever way it
- * faces. There's no setpoint either in vanilla or here. To program timed extensions, drive the piston
- * via a {@code Create_SequencedGearshift} upstream and use its
- * {@code move()} / {@code setInstructions()}.</p>
- *
- * <p>This peripheral covers both the regular and sticky variants — they
- * share a block-entity class. Use {@link #isSticky} to distinguish.</p>
+ * Create's mechanical piston, regular or sticky.
+ * <p>
+ * Shaft rotation drives it, and 0 stops it. Positive {@code getSpeed()} extends a piston facing
+ * west, south or down. Negative extends one facing east, north or up. {@link #getMovementSpeed} is
+ * positive whenever it's extending. To move a set distance, drive it with a
+ * {@code Create_SequencedGearshift}.
  *
  * @cc.module Create_MechanicalPiston
  */
@@ -42,11 +32,7 @@ public class MechanicalPistonPeripheral extends FreeActuatorPeripheral<Mechanica
     // --- State ---
 
     /**
-     * Get the piston's block-state machine position.
-     * One of {@code retracted}, {@code moving}, {@code extended} (matches the
-     * block-state {@code state} property).
-     *
-     * @return The state string.
+     * The piston's state: {@code "retracted"}, {@code "moving"} or {@code "extended"}.
      */
     @LuaFunction
     public final String getState() {
@@ -55,12 +41,7 @@ public class MechanicalPistonPeripheral extends FreeActuatorPeripheral<Mechanica
     }
 
     /**
-     * Check whether this piston is the sticky variant (slimeball-converted).
-     * Sticky pistons pull their attached contraption back on retraction;
-     * non-sticky leave it where it ended up. Visually distinguished by the
-     * slime-coated head.
-     *
-     * @return True if sticky.
+     * True if this is a sticky piston.
      */
     @LuaFunction
     public final boolean isSticky() {

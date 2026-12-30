@@ -33,21 +33,9 @@ import dan200.computercraft.api.lua.LuaFunction;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Drop-in replacement for Create's {@code Create_RotationSpeedController}
- * peripheral.
- * <p>
- * <b>Preserved from Create (verbatim):</b> {@link #setTargetSpeed} and
- * {@link #getTargetSpeed}. Existing scripts that drive a speed controller
- * keep working unchanged.
- * <p>
- * <b>Added (Avionics):</b> the full kinetic SCADA pack — {@code getSelfId},
- * {@code getSourceId}, {@code getSubnetworkAnchorId}, {@code getNetworkId},
- * {@code getKind} (returns {@code "split_shaft"}), {@code getSpeed},
- * {@code hasSource}, {@code isOverstressed}, {@code getStressImpact},
- * {@code getStressContribution}. The speed controller is a speed-zone boundary
- * (one of the few block kinds that returns {@code "split_shaft"}), so its
- * {@code getSelfId} is the natural anchor id every block downstream of it
- * reports for {@code getSubnetworkAnchorId}.
+ * Create's rotation speed controller, with the Avionics kinetic methods added. Its {@code getKind}
+ * is {@code "split_shaft"}, and blocks driven by it report its {@code getSelfId} as their
+ * {@code getSubnetworkAnchorId}.
  *
  * @cc.module Create_RotationSpeedController
  */
@@ -67,11 +55,12 @@ public class SpeedControllerPeripheral extends KineticPeripheral<SpeedController
     }
 
     /**
-     * Set the controller's target output speed in RPM. Sign sets direction;
-     * the controller scales its input shaft to match. Clamped to the in-game
-     * scroll-value range (-256..+256 RPM).
+     * Set the target output speed in RPM, clamped to -256..256. The sign sets the direction.
+     * <p>
+     * Every change stops everything behind it for a moment and starts it again. Do that more than
+     * about twice a second for long and Create breaks the blocks.
      *
-     * @param speed The target output speed in RPM.
+     * @param speed
      */
     @LuaFunction(mainThread = true)
     public final void setTargetSpeed(int speed) {
@@ -79,11 +68,8 @@ public class SpeedControllerPeripheral extends KineticPeripheral<SpeedController
     }
 
     /**
-     * Get the controller's currently configured target output speed in RPM.
-     * Reflects the value last set via {@link #setTargetSpeed} or the in-game
-     * scroll wheel — not the live shaft speed (which depends on the input).
-     *
-     * @return The configured target speed in RPM.
+     * The target output speed in RPM, as set by {@link #setTargetSpeed} or on the block. Use
+     * {@code getSpeed} for the actual shaft speed.
      */
     @LuaFunction
     public final double getTargetSpeed() {

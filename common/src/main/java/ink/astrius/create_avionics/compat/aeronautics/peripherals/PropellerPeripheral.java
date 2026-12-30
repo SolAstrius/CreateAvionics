@@ -8,10 +8,8 @@ import ink.astrius.create_avionics.compat.simulated.peripherals.SimKineticPeriph
 import java.util.Set;
 
 /**
- * Shared peripheral for all small propeller variants (wooden, andesite, smart).
- * Reports axis, kinetic and rotation speed, thrust output, and active state.
- * Primary type follows the block id; the additional "propeller" type lets
- * scripts target every variant uniformly.
+ * A wooden, andesite or smart small propeller. Every variant also shares the {@code "propeller"}
+ * peripheral type.
  *
  * @cc.module propeller
  */
@@ -35,9 +33,7 @@ public class PropellerPeripheral<T extends BasePropellerBlockEntity> extends Sim
     }
 
     /**
-     * Get the propeller's mounted direction.
-     *
-     * @return The serialized direction name.
+     * Which way the propeller faces.
      */
     @LuaFunction
     public final String getAxis() {
@@ -45,11 +41,7 @@ public class PropellerPeripheral<T extends BasePropellerBlockEntity> extends Sim
     }
 
     /**
-     * Get the propeller's smoothed rotation speed.
-     * Smoothed angular speed used for visuals; lags {@code getSpeed} by
-     * ~0.15 exponential lerp.
-     *
-     * @return The smoothed rotation speed.
+     * Smoothed rotation speed, trailing a little behind {@code getSpeed}.
      */
     @LuaFunction
     public final double getRotationSpeed() {
@@ -57,15 +49,10 @@ public class PropellerPeripheral<T extends BasePropellerBlockEntity> extends Sim
     }
 
     /**
-     * Get the propeller's thrust output.
-     * Direction-independent thrust (config-driven × current speed). Sign
-     * tracks the kinetic input. This is the raw, unscaled thrust; the in-game
-     * goggle tooltip shows {@code thrust × airflow-scaling × air-pressure}.
+     * Raw thrust in pixel-Newtons (pN), before air pressure and airflow scaling. Positive blows air
+     * toward {@link #getAxis} and pushes the ship the opposite way.
      * <p>
-     * Positive blows air towards {@link #getAxis} and pushes the ship the opposite way; negative
-     * the reverse.
-     *
-     * @return The thrust in pixel-Newtons (pN), Sable's force unit.
+     * Scales linearly with speed and shares its sign.
      */
     @LuaFunction
     public final double getThrust() {
@@ -73,9 +60,7 @@ public class PropellerPeripheral<T extends BasePropellerBlockEntity> extends Sim
     }
 
     /**
-     * Get the propeller's airflow.
-     *
-     * @return The airflow in m/s.
+     * Airflow in m/s.
      */
     @LuaFunction
     public final double getAirflow() {
@@ -83,9 +68,7 @@ public class PropellerPeripheral<T extends BasePropellerBlockEntity> extends Sim
     }
 
     /**
-     * Check whether the propeller is currently active.
-     *
-     * @return True if active.
+     * True if the propeller is active.
      */
     @LuaFunction
     public final boolean isActive() {

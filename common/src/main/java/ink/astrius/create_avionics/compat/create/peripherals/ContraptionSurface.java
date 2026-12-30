@@ -37,37 +37,22 @@ public interface ContraptionSurface {
     AbstractContraptionEntity contraptionEntity();
 
     /**
-     * Get everything known about the assembled contraption in one read:
-     * whether it's {@code stalled}, its current {@code velocity} (world-frame
-     * blocks/tick — a rate of change, not a location, so it's exempt from the
-     * local-only rule below), block count, seat count,
-     * {@code hasBlockBreakers} (can it destroy blocks in its path, e.g. a saw
-     * in cutting mode — relevant context for a stall: is it expected to grind
-     * through an obstacle or just sit blocked by one), local bounding box,
-     * the local position (an offset from the contraption's own anchor, not a
-     * world coordinate) and block id of every block making it up, its active
-     * mechanical implements ({@code actors} — drills, saws, harvesters,
-     * deployers, mechanical arms, mixers, each with
-     * {@code disabled}/{@code stalled}), every seat with whoever's riding it
-     * ({@code seats}), every entity being carried along without a seat —
-     * standing on an elevator cabin, walking a moving platform
-     * ({@code riders}) — every block supporting right-click interaction while
-     * riding ({@code interactors}), the actor types currently switched off
-     * via the Contraption Controls filter ({@code disabledActorTypes}), and
-     * mounted-storage counts. Both {@code seats} and {@code riders} are
-     * anonymous by design: an occupant is only {@code isPlayer} and its
-     * entity type, never a name or UUID.
-     *
-     * <p>Anything mounted so it protrudes in the contraption's own direction
-     * of travel — a drill facing fore or aft on a gantry carriage, say — will
-     * collide with whatever it's moving past on every block of motion, not
-     * just once. That reads as a stall repeating at a regular position
-     * interval rather than a single jam. On a gantry shaft, {@link
-     * GantryShaftPeripheral#getAxis} names that travel axis and shares this
-     * method's local coordinate frame exactly, so a block/actor position with
-     * only that axis nonzero is the one to suspect.</p>
-     *
-     * @return The contraption table, or nil plus a reason.
+     * A snapshot of the assembled contraption, or {@code nil} and a reason if unassembled.
+     * Positions and the bounding box are local offsets from the contraption's anchor:
+     * <ul>
+     *   <li>{@code stalled}: {@code true} if stuck on an obstacle</li>
+     *   <li>{@code velocity}: world-space velocity, in blocks per tick</li>
+     *   <li>{@code hasBlockBreakers}: {@code true} if it carries tools like drills or saws that
+     *       break blocks in its path</li>
+     *   <li>{@code actors}: active tools (drills, saws, harvesters, deployers, arms, mixers), each
+     *       with {@code disabled} and {@code stalled}</li>
+     *   <li>{@code disabledActorTypes}: tool types turned off via Contraption Controls</li>
+     *   <li>{@code seats} and {@code riders}: seated and unseated passengers, each with
+     *       {@code isPlayer} and entity type (never names or UUIDs)</li>
+     *   <li>{@code interactors}: blocks that can be right-clicked while riding</li>
+     *   <li>block list (local offset and block ID), block count, seat count, local bounding box,
+     *       and mounted storage counts</li>
+     * </ul>
      */
     @LuaFunction(mainThread = true)
     default Object[] getContraption() {
@@ -75,10 +60,8 @@ public interface ContraptionSurface {
     }
 
     /**
-     * Get the number of slots in the contraption's combined inventory — every
-     * mounted chest, barrel, depot, etc. summed together. 0 when unassembled.
-     *
-     * @return The slot count.
+     * Total slots across all chests, barrels, and other storage mounted on the cabin, or 0 when
+     * unassembled.
      */
     @LuaFunction(mainThread = true)
     default int size() {
@@ -86,10 +69,8 @@ public interface ContraptionSurface {
     }
 
     /**
-     * List every non-empty slot in the contraption's combined inventory.
-     * Empty when unassembled.
-     *
-     * @return A map of slot to item detail.
+     * Every non-empty slot in the cabin's combined storage, keyed by slot number. Empty when
+     * unassembled.
      */
     @LuaFunction(mainThread = true)
     default Map<Integer, Map<String, ?>> list() {
@@ -97,10 +78,10 @@ public interface ContraptionSurface {
     }
 
     /**
-     * Get the item in a specific slot of the contraption's combined inventory.
+     * Details of the item in {@code slot} of the cabin's combined storage, or {@code nil} if the
+     * slot is empty.
      *
-     * @param slot The slot to inspect.
-     * @return The item detail, or nil if empty.
+     * @param slot
      */
     @LuaFunction(mainThread = true)
     default Map<String, ?> getItemDetail(final int slot) throws LuaException {
@@ -108,11 +89,9 @@ public interface ContraptionSurface {
     }
 
     /**
-     * Get the maximum number of items a slot in the contraption's combined
-     * inventory can hold.
+     * How many items {@code slot} in the cabin's combined storage can hold.
      *
-     * @param slot The slot to inspect.
-     * @return The item limit.
+     * @param slot
      */
     @LuaFunction(mainThread = true)
     default long getItemLimit(final int slot) throws LuaException {
@@ -120,10 +99,7 @@ public interface ContraptionSurface {
     }
 
     /**
-     * List every tank in the contraption's combined fluid storage. Empty when
-     * unassembled.
-     *
-     * @return A map of tank index to fluid detail.
+     * Every fluid tank mounted on the cabin, keyed by tank number. Empty when unassembled.
      */
     @LuaFunction(mainThread = true)
     default Map<Integer, Map<String, ?>> tanks() {

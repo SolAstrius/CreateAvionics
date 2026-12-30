@@ -20,19 +20,12 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * The avionics controller: the ship's own full-block wired modem, plus its transponder. A computer
- * placed against the controller, or cabled to it, reaches every peripheral on the ship through
- * {@code peripheral.getNames()}. Placed against it, the computer also has the controller as its
- * modem: the usual wired modem methods ({@code getNamesRemote}, {@code callRemote}, {@code open},
- * {@code transmit}...), and {@code rednet.open} on that side, so rednet reaches every computer on
- * the ship and on every car coupled to it. Its type is {@code modem} first, then
- * {@code avionics_controller}; on the network, as {@code <prefix>_avionics_controller}, it is an
- * {@code avionics_controller} only, without the modem methods.
- * <p>
- * The transponder is the ship's: switching any controller switches every controller on that ship,
- * and on every car coupled to it.
- * While it is on, a radar that hits this ship reads its name; while it is off, the ship shows up
- * as an unidentified contact.
+ * The ship's full-block wired modem and transponder. A computer placed against it or cabled to it
+ * can reach every peripheral on the ship and on coupled train cars through
+ * {@code peripheral.getNames()}. Placed directly against a computer, it also works as a wired modem
+ * ({@code rednet.open} works on that side, and its type is {@code "modem"} first, then
+ * {@code "avionics_controller"}). On the network, as {@code <prefix>_avionics_controller}, it only
+ * has the controller methods below.
  *
  * @cc.module avionics_controller
  */
@@ -65,14 +58,14 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
     }
 
     /**
-     * Read or switch the transponder. The transponder is the ship's, and a train's: switching it
-     * switches every controller on every coupled car. While it is on, a radar that hits the ship
-     * reads its name; while it is off, the ship shows up as an unidentified contact.
+     * Read or switch the ship's transponder. While it is on, radars that hit the ship read its
+     * name. While it is off, the ship shows up as an unidentified contact. Switching one controller
+     * switches every controller on the ship and on any coupled cars.
      *
      * @param on Nothing to read it; true to transmit, false for radio silence.
-     * @return Whether it is on, after switching. Reading costs no tick; switching waits for the next one.
+     * @return {@code true} if the transponder is on.
      * @throws LuaException If the switch can't be made.
-     * @cc.tparam [opt] boolean on True to transmit, false for radio silence.
+     * @cc.tparam [opt] boolean on {@code true} to transmit, {@code false} for radio silence.
      */
     @LuaFunction
     public final MethodResult transponder(final ILuaContext context, final Optional<Boolean> on) throws LuaException {
@@ -87,10 +80,8 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
     }
 
     /**
-     * Check whether the transponder is on. Deprecated: use {@link #transponder} with no argument.
-     * Kept for scripts written for 0.7.0, and removed in the next release.
+     * Removed in the next release.
      *
-     * @return True if it is transmitting.
      * @deprecated Use {@code transponder()}.
      */
     @Deprecated(forRemoval = true)
@@ -100,10 +91,9 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
     }
 
     /**
-     * Switch the transponder on or off. Deprecated: use {@link #transponder} with an argument.
-     * Kept for scripts written for 0.7.0, and removed in the next release.
+     * Removed in the next release.
      *
-     * @param on True to transmit, false for radio silence.
+     * @param on
      * @deprecated Use {@code transponder(on)}.
      */
     @Deprecated(forRemoval = true)
@@ -113,18 +103,23 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
     }
 
     /**
-     * List the cars of the train front to back, front being this car's bow end; a ship that isn't
-     * a rail car is one car. As of each controller's last scan (at most two seconds ago); costs no
-     * tick.
-     *
-     * @return A list of cars, each with {@code prefix} (what its parts' names start with:
-     * {@code ship}, its nameplate name, or {@code train_wagon_<n>}), {@code name} if it has a nameplate,
-     * {@code number} (its place from the head, {@code 1} at the front), {@code id}, {@code reversed} if it faces
-     * the other way, and {@code joints} if joints on it
-     * carry sub-levels of their own (a hinge's arm, a bearing's head): each with {@code prefix}
-     * (its parts' names start with it, {@code <car>_hinge_1}), {@code joint} (the joint's block,
-     * {@code hinge}), {@code carriedBy} (the prefix of the sub-level the joint is on),
-     * {@code jointId} and {@code id}, nearest the car first. Empty on the ground.
+     * The cars of the train from front to back, where front is this car's bow. A standalone ship
+     * counts as one car. On the ground, the list is empty. Readings are at most two seconds old.
+     * <p>
+     * Each car has:
+     * <ul>
+     *   <li>{@code prefix}: what its peripheral names start with ({@code "ship"}, its nameplate
+     *       name, or {@code "train_wagon_<n>"}).</li>
+     *   <li>{@code name}: its nameplate name, if it has one.</li>
+     *   <li>{@code number}: its place from the front, starting at {@code 1}.</li>
+     *   <li>{@code id}: the car's id.</li>
+     *   <li>{@code reversed}: {@code true} if it faces the other way.</li>
+     *   <li>{@code joints}: sub-levels carried on this car's joints (like a hinge arm or bearing
+     *       head), nearest the car first, if any. Each entry has {@code prefix} (like
+     *       {@code "<car>_hinge_1"}), {@code joint} (the joint block, like {@code "hinge"}),
+     *       {@code carriedBy} (prefix of the sub-level the joint sits on), {@code jointId}, and
+     *       {@code id}.</li>
+     * </ul>
      */
     @LuaFunction
     public final List<Map<String, Object>> cars() {
@@ -137,18 +132,17 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
     }
 
     /**
-     * Find one car of the train, or one sub-level a car's joints carry. As of each controller's
-     * last scan; costs no tick.
+     * One car of the train or one sub-level carried on a joint, at most two seconds old. For a car,
+     * this has the same fields as {@link #cars}. For a joint sub-level, it is that joint's table
+     * with {@code car} set to its car's prefix. {@code nil} if nothing matches.
      *
-     * @param key A number, counting cars from the head of the train ({@code 1} is the front car,
-     * as {@link #cars} orders them); or a car's prefix ({@code "train_wagon_2"}), its nameplate name
+     * @param key A number, counting cars from the head of the train ({@code 1} is the front car, as
+     * {@link #cars} orders them); or a car's prefix ({@code "train_wagon_2"}), its nameplate name
      * ({@code "Dining Car"}), or its {@code id}; or a joint's prefix ({@code "ship_hinge_1"}) or
      * {@code id}.
-     * @return The car's table as {@link #cars} gives it, with {@code number}, its place from the
-     * head; for a joint's sub-level, the joint's table with {@code car}, the prefix of the car it is
-     * on. Nil if nothing on the train matches.
      * @throws LuaException If the key is neither a number nor a string.
-     * @cc.tparam number|string key A place from the head, a prefix, a nameplate name or an id.
+     * @cc.tparam number|string key Place from the front ({@code 1} is first), prefix, nameplate
+     * name, or id.
      */
     @LuaFunction
     public final @Nullable Map<String, Object> car(final Object key) throws LuaException {
@@ -252,64 +246,73 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
     }
 
     /**
-     * List the parts of the ship, or of every car of the train, that match a filter. As of each
-     * controller's last scan (at most two seconds ago); costs no tick however many parts match.
-     * Every key given must match; with no filter, every part.
+     * Parts on the ship or train that match every key in {@code filter}, or all parts if omitted.
+     * Results are ordered car by car from front to back, then by position within each car. Readings
+     * are at most two seconds old.
+     * <p>
+     * Sides are {@code "fore"}, {@code "aft"}, {@code "port"}, {@code "starboard"}, {@code "up"},
+     * and {@code "down"} relative to the part's own car's bow.
+     * <p>
+     * Filter keys:
      * <ul>
-     *   <li>{@code name}, {@code id}: one part, by its name or its drivetrain id.</li>
-     *   <li>{@code car}: one car or one sub-level a joint carries: a number from the head of the
-     *   train ({@code 1}), a prefix ({@code "train_wagon_1"}, {@code "train_wagon_1_hinge_1"}), a nameplate name
-     *   ({@code "Dining Car"}) or an id, as {@link #car} takes them.</li>
-     *   <li>{@code type}: the peripheral type, as its mod spells it ({@code "create:clutch"}) or
-     *   as names do ({@code "clutch"}).</li>
-     *   <li>{@code zone}: zone words that must all be in the part's zone: {@code "aft"} picks
-     *   {@code aft}, {@code aft_port} and {@code aft_starboard}, {@code "port"} the whole port
-     *   side, {@code "centre"} the middle only.</li>
-     *   <li>{@code faces}: the side of the ship the part points to: sensors, radars and
-     *   connectors by the way they face, thrusters by the face they stand on.</li>
-     *   <li>{@code push}: a side one of the part's nozzles pushes the ship to; a propeller, which
-     *   pushes either way along its axis with its spin, matches both ends of it.</li>
-     *   <li>{@code driver}: the name (or drivetrain id) of what drives the part.</li>
-     *   <li>{@code near}: a part's name or drivetrain id. Picks the other parts on the same car or
-     *   arm as that part, nearest first, and gives each {@code near}: blocks from that part,
-     *   {@code fore}, {@code starboard} and {@code up}, and {@code distance}, the straight-line
-     *   distance.</li>
+     *   <li>{@code name}, {@code id}: one part by peripheral name or drivetrain id.</li>
+     *   <li>{@code car}: one car or joint sub-level by number from the front ({@code 1}), prefix
+     *       ({@code "train_wagon_1"}, {@code "train_wagon_1_hinge_1"}), nameplate name
+     *       ({@code "Dining Car"}), or id, as {@link #car} takes them.</li>
+     *   <li>{@code type}: peripheral type with or without namespace ({@code "create:clutch"} or
+     *       {@code "clutch"}), or {@code "wing"}.</li>
+     *   <li>{@code zone}: zone words that must all appear in the part's zone. {@code "aft"} matches
+     *       {@code "aft"}, {@code "aft_port"}, and {@code "aft_starboard"}. {@code "port"} matches
+     *       the whole port side. {@code "centre"} matches only the middle.</li>
+     *   <li>{@code faces}: side of the ship the part points toward (facing for sensors, radars, and
+     *       connectors, or mounting face for thrusters).</li>
+     *   <li>{@code push}: side one of the part's nozzles pushes the ship toward. Propellers match
+     *       both ends of their axis.</li>
+     *   <li>{@code driver}: peripheral name or drivetrain id of what drives the part.</li>
+     *   <li>{@code near}: a part's name or drivetrain id. Picks other parts on the same car or arm,
+     *       sorted nearest first, and adds {@code near} to each ({@code fore}, {@code starboard},
+     *       {@code up}, and straight-line {@code distance} in blocks from that part).</li>
      * </ul>
-     * Sides are {@code "fore"}, {@code "aft"}, {@code "port"}, {@code "starboard"}, {@code "up"}
-     * and {@code "down"}, from the part's own car's bow.
      * <p>
-     * A part's table has {@code name} (what {@code peripheral.wrap} takes), {@code car},
-     * {@code type}, {@code block}, {@code id} (its drivetrain id), {@code zone}, and
-     * {@code offset}: blocks from its car's centre of mass along that car, {@code fore},
-     * {@code starboard} and {@code up}, negative for aft, port and down. Parts that point
-     * somewhere have {@code faces}. Parts that push have {@code thrust}, a list of their nozzles
-     * with the number the part's own peripheral uses for each ({@code nozzle}, 0 for a part with
-     * one line of thrust), the side it pushes the ship to ({@code push}; for a propeller, while its
-     * {@code getThrust} is positive), {@code reversible} if it
-     * can push the other way too (a propeller, while its thrust is negative) and {@code vectored} if it tilts in
-     * flight (a vector thruster, a gyroscopic propeller); known for Aeronautics' propellers and
-     * Create Propulsion's thrusters and RCS thrusters, and only the controller block of a
-     * multi-block thruster pushes. Parts driven by something have {@code driver}: the name of the
-     * first listed part up the drivetrain, through shafts and gearboxes the bridge doesn't list,
-     * or the drivetrain id of the source at its end if that isn't listed.
+     * Each part has:
+     * <ul>
+     *   <li>{@code name}: peripheral name for {@code peripheral.wrap}.</li>
+     *   <li>{@code car}: prefix of its car or joint sub-level.</li>
+     *   <li>{@code type}: peripheral type.</li>
+     *   <li>{@code block}: block id.</li>
+     *   <li>{@code id}: drivetrain id.</li>
+     *   <li>{@code zone}: where it sits on the car.</li>
+     *   <li>{@code offset}: blocks from its car's center of mass ({@code fore}, {@code starboard},
+     *       and {@code up}, negative for aft, port, and down).</li>
+     *   <li>{@code faces}: side it points toward, if applicable.</li>
+     *   <li>{@code driver}: peripheral name of the first listed part upstream in the drivetrain
+     *       (skipping unlisted shafts and gearboxes), or the drivetrain id of the source at the end
+     *       if unlisted.</li>
+     *   <li>{@code thrust}: list of nozzles for parts that push (Aeronautics propellers and Create
+     *       Propulsion thrusters and RCS thrusters; for multi-block thrusters, only the controller
+     *       block has {@code thrust}). Each entry has {@code nozzle} (index used by the peripheral,
+     *       {@code 0} if it has one line of thrust), {@code push} (side it pushes toward, or while
+     *       {@code getThrust} is positive for a propeller), {@code reversible} ({@code true} if it
+     *       can push the other way), and {@code vectored} ({@code true} if it tilts in flight, like
+     *       a vector thruster or gyroscopic propeller).</li>
+     * </ul>
      * <p>
-     * {@code type = "wing"} lists what air acts on instead: Create's sails and Simulated's symmetric
-     * sails, those that touch and face the same way as one wing. A wing is no peripheral, so it has no
-     * {@code name}, and the list leaves wings out unless asked for them or for one's {@code id}. It has
-     * {@code offset} (its middle) and {@code zone}; {@code area} in blocks; {@code faces}, the side it
-     * lifts towards; {@code lift}, the force in pN it lifts with per m/s of air along it, 0 for a
-     * symmetric sail; {@code drag}, the force against its motion through its own face per m/s, both at
-     * sea level pressure; and, on a flap or rudder, {@code bearing}: the name of what turns it. A flap's
-     * place and facing are those at the bearing's starting angle.
+     * {@code type = "wing"} lists wings instead (touching Create sails or Simulated symmetric sails
+     * that face the same way, grouped as one wing). Wings are left out unless you filter by
+     * {@code type = "wing"} or a wing's {@code id}. A wing has no {@code name}. It has {@code id},
+     * {@code car}, {@code offset} (its middle), {@code zone}, {@code area} in blocks, {@code faces}
+     * (the side it lifts toward), {@code lift} (lift in pN per m/s of airflow along it at sea
+     * level, {@code 0} for symmetric sails), {@code drag} (drag in pN per m/s against motion
+     * through its face at sea level), and, on a flap or rudder, {@code bearing} (the peripheral
+     * name of what turns it, with {@code offset} and {@code faces} taken at the bearing's starting
+     * angle).
      *
      * @param filter A table with any of {@code name}, {@code id}, {@code car}, {@code type},
-     *               {@code zone}, {@code faces}, {@code push}, {@code driver} and {@code near}.
-     * @return A list of parts, car by car front to back, and by position within a car; with
-     * {@code near}, nearest first.
-     * @throws LuaException If the filter has another key, a value that isn't a string, or a
-     * {@code near} that names no part.
-     * @cc.tparam [opt] table filter Any of {@code name}, {@code id}, {@code car}, {@code type},
      * {@code zone}, {@code faces}, {@code push}, {@code driver} and {@code near}.
+     * @throws LuaException If the filter has an unknown key, a non-string value, or a {@code near}
+     * name that matches no part.
+     * @cc.tparam [opt] table filter Any of {@code name}, {@code id}, {@code car}, {@code type},
+     * {@code zone}, {@code faces}, {@code push}, {@code driver}, and {@code near}.
      */
     @LuaFunction
     public final List<Map<String, Object>> parts(final Optional<Map<?, ?>> filter) throws LuaException {
@@ -397,33 +400,43 @@ public class AvionicsControllerPeripheral extends WiredModemPeripheral {
     }
 
     /**
-     * List kinetic blocks of the ship or train, read live: shafts, cogwheels and gearboxes as
-     * well as engines, propellers and everything else that turns. The bridge leaves transmission
-     * out of {@code peripheral.getNames()}; this is how a program sees the whole drivetrain, and
-     * follows {@code sourceId} from any block back to what drives it. A block at rest has no
-     * source; {@code links} tells what it is joined to all the same. Waits for the next tick, once
-     * however many blocks are read, and computers that ask in the same tick share one reading.
+     * Kinetic blocks on the ship or train, read live. Includes shafts, cogwheels, and gearboxes
+     * that are left out of {@code peripheral.getNames()}, so you can trace {@code sourceId} from
+     * any block back to what drives it. A stopped block has no {@code sourceId}, though
+     * {@code links} still lists what it connects to. Empty on the ground.
+     * <p>
+     * Filter keys:
      * <ul>
-     *   <li>{@code id}: one drivetrain id, as the kinetic methods give it ({@code getSelfId},
-     *   {@code getSourceId}), or a list of them; the result follows their order.</li>
-     *   <li>{@code car}: as for {@link #parts}: a number from the head, a prefix, a nameplate name or an id.</li>
+     *   <li>{@code id}: one drivetrain id (from {@code getSelfId} or {@code getSourceId}) or a list
+     *       of them. Results follow the list's order and skip ids not on this ship or train.</li>
+     *   <li>{@code car}: a number from the front, prefix, nameplate name, or id, as {@link #parts}
+     *       takes it.</li>
      *   <li>{@code block}: a block id, such as {@code "create:shaft"}.</li>
      * </ul>
-     * A block's table has {@code id}; {@code block}; {@code car}; {@code kind}
-     * ({@code "generator"}, {@code "split_shaft"}, {@code "consumer"} or {@code "passthrough"}; Create
-     * counts every bearing as a generator, as windmills are, so look for a {@code stressContribution}
-     * above 0 too);
-     * {@code speed} in RPM; {@code hasSource}; {@code overstressed}; {@code stressImpact} and
-     * {@code stressContribution} (both per RPM); {@code sourceId}, {@code networkId} and
-     * {@code subnetworkAnchorId} where the block has them; {@code links}, a list of the ids of the
-     * blocks it is joined to, turning or not, also through a clutch that is disengaged; and
-     * {@code name}, if the bridge lists the block.
+     * <p>
+     * Each block has:
+     * <ul>
+     *   <li>{@code id}: drivetrain id.</li>
+     *   <li>{@code block}: block id.</li>
+     *   <li>{@code car}: prefix of its car or joint sub-level.</li>
+     *   <li>{@code kind}: {@code "generator"}, {@code "split_shaft"}, {@code "consumer"}, or
+     *       {@code "passthrough"}. Create marks every bearing as a {@code "generator"} like a
+     *       windmill, so check {@code stressContribution > 0} to find real power sources.</li>
+     *   <li>{@code speed}: rotation speed in RPM.</li>
+     *   <li>{@code hasSource}: {@code true} if driven by a source.</li>
+     *   <li>{@code overstressed}: {@code true} if the network is overstressed.</li>
+     *   <li>{@code stressImpact}, {@code stressContribution}: stress per RPM.</li>
+     *   <li>{@code sourceId}, {@code networkId}, {@code subnetworkAnchorId}: network ids, when
+     *       present.</li>
+     *   <li>{@code links}: list of drivetrain ids of connected blocks, turning or stopped, even
+     *       across a disengaged clutch.</li>
+     *   <li>{@code name}: peripheral name, if the block has one.</li>
+     * </ul>
      *
      * @param filter A table with any of {@code id}, {@code car} and {@code block}.
-     * @return A list of blocks, car by car and by position, or in the order of the ids asked for;
-     * ids not on this ship or train are left out. Empty on the ground.
-     * @throws LuaException If the filter has another key, or a value of the wrong kind.
-     * @cc.tparam [opt] table filter Any of {@code id} (a string or a list of strings), {@code car} and {@code block}.
+     * @throws LuaException If the filter has an unknown key or a value of the wrong type.
+     * @cc.tparam [opt] table filter Any of {@code id} (a string or list of strings), {@code car},
+     * and {@code block}.
      */
     @LuaFunction(mainThread = true)
     public final List<Map<String, Object>> drivetrain(final Optional<Map<?, ?>> filter) throws LuaException {

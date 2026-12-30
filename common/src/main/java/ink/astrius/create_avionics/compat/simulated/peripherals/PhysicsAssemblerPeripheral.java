@@ -14,8 +14,7 @@ import org.joml.Vector3dc;
 import java.util.List;
 
 /**
- * A physics assembler. Reports whether the host sub-level is assembled and
- * exposes its mass, center of mass, and inertia tensor.
+ * A physics assembler. Reads the ship's mass, center of mass, and inertia tensor.
  *
  * @cc.module physics_assembler
  */
@@ -31,9 +30,7 @@ public class PhysicsAssemblerPeripheral extends SimPeripheral<PhysicsAssemblerBl
     }
 
     /**
-     * Check whether the host sub-level is currently assembled.
-     *
-     * @return True if assembled.
+     * True if the ship is assembled.
      */
     @LuaFunction(mainThread = true)
     public final boolean isAssembled() {
@@ -41,9 +38,7 @@ public class PhysicsAssemblerPeripheral extends SimPeripheral<PhysicsAssemblerBl
     }
 
     /**
-     * Get the assembled sub-level's total mass.
-     *
-     * @return The mass, or 0 if not assembled.
+     * The ship's total mass, or {@code 0} if not assembled.
      */
     @LuaFunction(mainThread = true)
     public final double getMass() {
@@ -52,9 +47,8 @@ public class PhysicsAssemblerPeripheral extends SimPeripheral<PhysicsAssemblerBl
     }
 
     /**
-     * Get the assembled sub-level's center of mass in world coordinates.
-     *
-     * @return A three-element list {x, y, z}, or {0, 0, 0} if not assembled.
+     * The ship's center of mass in world coordinates as {@code {x, y, z}}, or {@code {0, 0, 0}} if
+     * not assembled.
      */
     @LuaFunction(mainThread = true)
     public final List<Double> getCenterOfMass() {
@@ -64,11 +58,9 @@ public class PhysicsAssemblerPeripheral extends SimPeripheral<PhysicsAssemblerBl
     }
 
     /**
-     * Get the vector from this assembler to the sub-level's center of mass, in the sub-level's own
-     * axes. Unlike {@link #getCenterOfMass} it doesn't change as the sub-level moves or turns; it
-     * changes only when blocks are added or removed. The inertia tensor is taken about this point.
-     *
-     * @return A three-element list {x, y, z} in blocks, or {0, 0, 0} if not assembled.
+     * The offset from this assembler to the ship's center of mass in the ship's own axes, as
+     * {@code {x, y, z}} in blocks, or {@code {0, 0, 0}} if not assembled. Unlike
+     * {@link #getCenterOfMass}, this only changes when blocks are added or removed.
      */
     @LuaFunction(mainThread = true)
     public final List<Double> getCenterOfMassOffset() {
@@ -78,11 +70,8 @@ public class PhysicsAssemblerPeripheral extends SimPeripheral<PhysicsAssemblerBl
     }
 
     /**
-     * Get the assembled sub-level's inertia tensor.
-     * Row-major 3x3: [Ixx, Ixy, Ixz, Iyx, Iyy, Iyz, Izx, Izy, Izz]. Symmetric, so
-     * off-diagonal pairs (Ixy vs Iyx etc.) are equal; ordering between them doesn't matter.
-     *
-     * @return A nine-element list of tensor entries.
+     * The ship's symmetric 3x3 inertia tensor about its center of mass, in row-major order:
+     * {@code {Ixx, Ixy, Ixz, Iyx, Iyy, Iyz, Izx, Izy, Izz}}.
      */
     @LuaFunction(mainThread = true)
     public final List<Double> getInertiaTensor() {
@@ -97,11 +86,7 @@ public class PhysicsAssemblerPeripheral extends SimPeripheral<PhysicsAssemblerBl
     }
 
     /**
-     * Get the UUID of the sub-level this assembler belongs to, or nil if the
-     * assembler isn't currently sitting on a sub-level (e.g. placed on
-     * stationary ground). Stable for the life of the contraption.
-     *
-     * @return The sub-level UUID string, or nil.
+     * The ship's UUID, or {@code nil} on the ground. Stays the same for the life of the ship.
      */
     @LuaFunction(mainThread = true)
     public final String getSubLevelId() {
@@ -110,10 +95,7 @@ public class PhysicsAssemblerPeripheral extends SimPeripheral<PhysicsAssemblerBl
     }
 
     /**
-     * Get the display name of the sub-level this assembler belongs to, or
-     * nil if there's no sub-level or the sub-level has no name set.
-     *
-     * @return The sub-level name, or nil.
+     * The ship's display name, or {@code nil} if there's no ship or it has no name.
      */
     @LuaFunction(mainThread = true)
     public final String getSubLevelName() {

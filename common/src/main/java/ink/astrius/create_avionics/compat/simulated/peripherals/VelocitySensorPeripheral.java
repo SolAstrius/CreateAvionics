@@ -8,16 +8,9 @@ import ink.astrius.create_avionics.compat.TickFrame;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A directional velocity sensor. Reports the host contraption's linear
- * velocity component along the body-frame axis the block is mounted on.
- * <p>
- * <b>Axis convention.</b> Each sensor is mounted along one body-frame axis
- * (set at place-time, not affected by sub-level rotation). At sub-level
- * identity orientation, body axes equal world axes (body +X = east, +Y = up,
- * +Z = south). Internally the sensor projects the contraption's global
- * velocity onto its mounted axis direction (transformed into world frame),
- * so three orthogonally-mounted sensors give the contraption's velocity in
- * its own body frame.
+ * Measures the ship's speed along the axis the block is placed on (+X east, +Y up, +Z south before
+ * the ship turns). Place three at right angles to get the full velocity vector in the ship's own
+ * axes.
  *
  * @cc.module velocity_sensor
  */
@@ -33,14 +26,11 @@ public class VelocitySensorPeripheral extends dev.simulated_team.simulated.compa
     }
 
     /**
-     * Get the velocity component along the sensor's mounted axis.
-     * Sign: positive when the contraption is moving along the axis-positive
-     * direction (e.g. east for an X-mounted sensor on an unrotated contraption).
-     * Has a deadband: returns 0 if the projected component's magnitude is
-     * below 0.05 m/s. When the host is not on a sub-level (sitting on
-     * stationary ground), returns 0.
-     *
-     * @return The signed velocity in m/s.
+     * Speed along the sensor's axis in m/s, positive in the +X, +Y, or +Z direction. Reads 0 below
+     * 0.05 m/s or when on the ground.
+     * <p>
+     * The sign follows the ship's +X, +Y or +Z, not the bow. If the bow points to -X or -Z, flying
+     * forward reads negative. <a href="../guide/directions.html#axes">Why that is</a>.
      */
     @Override
     @LuaFunction
@@ -49,13 +39,8 @@ public class VelocitySensorPeripheral extends dev.simulated_team.simulated.compa
     }
 
     /**
-     * Get the body-frame axis the sensor measures along.
-     * Lets a Lua script distinguish three orthogonally-mounted sensors to
-     * reconstruct the contraption's body-frame velocity vector
-     * {@code (vx, vy, vz)}. The axis label is fixed at place-time; the
-     * direction it represents in world frame rotates with the contraption.
-     *
-     * @return The axis as "x", "y", or "z".
+     * Which of the ship's axes the sensor is placed along: {@code "x"}, {@code "y"}, or
+     * {@code "z"}.
      */
     @LuaFunction
     public final String getAxis() {

@@ -9,14 +9,16 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Map;
 
 /**
- * Shared surface of every instrument: one quantity, in fixed units, sampled once a second.
- * <p>
- * Readings are cached on the block, so these calls are cheap and safe to poll. Every reading is
- * taken at the instrument's world position: on an airship it is the air outside the airship.
- * <p>
- * Units by peripheral type: {@code thermometer} degrees Celsius, {@code hygrometer} relative humidity
- * 0..1, {@code barometer} hectopascals, {@code rain_gauge} millimetres per hour,
- * {@code almanac} fraction of the year 0..1 (or of the lunar cycle without seasons).
+ * Methods shared by the weather instruments, which sample the air at their world position once a
+ * second:
+ * <ul>
+ *   <li>{@code thermometer}: degrees Celsius ({@code "C"})</li>
+ *   <li>{@code hygrometer}: relative humidity from 0 to 1 ({@code "rh"})</li>
+ *   <li>{@code barometer}: hectopascals ({@code "hPa"})</li>
+ *   <li>{@code rain_gauge}: millimetres per hour ({@code "mm/h"})</li>
+ *   <li>{@code almanac}: 0 to 1 through the year ({@code "year"}), or through the lunar cycle
+ *       without seasons ({@code "moon"})</li>
+ * </ul>
  *
  * @cc.module instrument
  */
@@ -47,9 +49,7 @@ public class InstrumentPeripheral implements IPeripheral {
     }
 
     /**
-     * Get the latest reading.
-     *
-     * @return The measured value, in this instrument's unit.
+     * The latest reading, in the unit from {@code getUnit}.
      */
     @LuaFunction
     public final double getValue() {
@@ -57,11 +57,8 @@ public class InstrumentPeripheral implements IPeripheral {
     }
 
     /**
-     * Get the unit readings are in.
-     *
-     * @return {@code "C"}, {@code "rh"}, {@code "hPa"}, {@code "mm/h"}, or for the almanac
-     * {@code "year"} (fraction of the season year) or {@code "moon"} (fraction of the lunar cycle,
-     * where there is no season calendar).
+     * The unit of {@code getValue}: {@code "C"}, {@code "rh"}, {@code "hPa"}, {@code "mm/h"},
+     * {@code "year"} (season year) or {@code "moon"} (lunar cycle, when there are no seasons).
      */
     @LuaFunction
     public final String getUnit() {
@@ -69,11 +66,14 @@ public class InstrumentPeripheral implements IPeripheral {
     }
 
     /**
-     * Get the latest reading with its context.
-     *
-     * @return A table with {@code value}, {@code unit}, {@code time} (game time of the sample, in
-     * ticks) and {@code source} (where the value came from, e.g. {@code "thermoo"}, {@code "sable"},
-     * {@code "serene_seasons"} or {@code "vanilla"}).
+     * The latest reading and its metadata:
+     * <ul>
+     *   <li>{@code value}: the reading</li>
+     *   <li>{@code unit}: unit string, as in {@code getUnit}</li>
+     *   <li>{@code time}: game time when sampled, in ticks</li>
+     *   <li>{@code source}: provider name, such as {@code "thermoo"}, {@code "sable"},
+     *       {@code "serene_seasons"} or {@code "vanilla"}</li>
+     * </ul>
      */
     @LuaFunction
     public final Map<String, Object> read() {

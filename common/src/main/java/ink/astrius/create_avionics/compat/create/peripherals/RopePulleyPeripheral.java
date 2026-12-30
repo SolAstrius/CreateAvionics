@@ -9,17 +9,8 @@ import net.minecraft.core.BlockPos;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * A rope pulley. Vertical contraption movement: the platform descends as the
- * shaft turns one way, ascends as it turns the other. Like the piston, motion
- * is purely kinetic-driven — no setpoint either in vanilla or here.
- *
- * <p>Drive programmatically via an upstream {@code Create_SequencedGearshift}'s
- * {@code move(distance)} (one revolution = one block of rope extension).</p>
- *
- * <p>Wide platforms span multiple pulleys via Create's "mirror" mechanism: one
- * pulley is the parent (does the assembly), others become passive children
- * inheriting motion. {@link #getMirrorParentId} and {@link #isMirrorChild}
- * surface this for SCADA dashboards.</p>
+ * Create's rope pulley. To move the platform by a set distance, drive the pulley through a
+ * {@code Create_SequencedGearshift} ({@code move}, one revolution per block of rope).
  *
  * @cc.module Create_RopePulley
  */
@@ -38,11 +29,8 @@ public class RopePulleyPeripheral extends FreeActuatorPeripheral<PulleyBlockEnti
     // --- State ---
 
     /**
-     * Get the maximum extension this pulley can reach, in blocks. Bounded by
-     * the {@code maxRopeLength} server config and the pulley's height above
-     * the world's minimum build Y.
-     *
-     * @return The maximum extension in blocks.
+     * How far the rope can extend, in blocks. Limited by the {@code maxRopeLength} server config
+     * and the bottom of the world.
      */
     @LuaFunction
     public final int getMaxLength() {
@@ -50,11 +38,8 @@ public class RopePulleyPeripheral extends FreeActuatorPeripheral<PulleyBlockEnti
     }
 
     /**
-     * Get the Y coordinate of the end of the rope: the pulley's own Y when
-     * retracted. The platform hangs one block below it. Same value a
-     * Threshold Switch attached to this pulley would read.
-     *
-     * @return The Y of the end of the rope.
+     * The Y coordinate of the end of the rope. Equals the pulley's own Y when retracted, one block
+     * above the platform.
      */
     @LuaFunction
     public final int getCurrentY() {
@@ -64,12 +49,7 @@ public class RopePulleyPeripheral extends FreeActuatorPeripheral<PulleyBlockEnti
     // --- Mirroring ---
 
     /**
-     * Check whether this pulley is a mirror child (passive follower of
-     * another pulley's contraption). Wide platforms sync multiple pulleys
-     * via this mechanism — one parent does the assembly, others mirror its
-     * motion.
-     *
-     * @return True if this pulley is mirroring another.
+     * True if this pulley is passively following another pulley on the same wide platform.
      */
     @LuaFunction
     public final boolean isMirrorChild() {
@@ -77,11 +57,8 @@ public class RopePulleyPeripheral extends FreeActuatorPeripheral<PulleyBlockEnti
     }
 
     /**
-     * Get the id of the pulley this one mirrors, or nil if independent. Same
-     * opaque-token flavor as {@code getSelfId} on a peripheral wrapping the
-     * parent pulley — matchable for equality.
-     *
-     * @return The parent pulley's id, or nil.
+     * The id of the pulley this one follows, or {@code nil} if it runs on its own. Matches
+     * {@code getSelfId} on the parent pulley.
      */
     @LuaFunction
     public final String getMirrorParentId() {

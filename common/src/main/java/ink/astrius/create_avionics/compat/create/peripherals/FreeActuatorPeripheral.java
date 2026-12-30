@@ -24,11 +24,9 @@ public abstract class FreeActuatorPeripheral<T extends LinearActuatorBlockEntity
     }
 
     /**
-     * Get the current motion vector, in the ship's own axes if the block is on a ship (the world's
-     * if not). Its length is {@link #getMovementSpeed}; it lies along the way a piston faces, and
-     * is always vertical for a rope pulley.
-     *
-     * @return A three-element list {x, y, z} in blocks/tick.
+     * Contraption velocity as {@code {x, y, z}} in blocks per tick, in the ship's axes or world
+     * axes if not on a ship. Its length is {@link #getMovementSpeed}. It points along the piston's
+     * facing, or straight up and down for a rope pulley.
      */
     @LuaFunction
     public final List<Double> getMotionVector() {
@@ -41,19 +39,14 @@ public abstract class FreeActuatorPeripheral<T extends LinearActuatorBlockEntity
     // --- Movement mode (scriptable scroll-option) ---
 
     /**
-     * Get the movement mode — what happens to the contraption's blocks when
-     * motion stops.
-     * <p>
-     * One of:
+     * What happens to the contraption's blocks when motion stops:
      * <ul>
-     *   <li>{@code move_place} — place blocks back on stop</li>
-     *   <li>{@code move_place_returned} — place blocks back only when stopped
-     *       at the starting offset</li>
-     *   <li>{@code move_never_place} — never place blocks back (contraption
-     *       stays as an entity)</li>
+     *   <li>{@code "move_place"}: place blocks whenever it stops</li>
+     *   <li>{@code "move_place_returned"}: place blocks only when stopped at the starting
+     *       position</li>
+     *   <li>{@code "move_never_place"}: never place blocks, keeping the contraption as an
+     *       entity</li>
      * </ul>
-     *
-     * @return The mode string.
      */
     @LuaFunction
     public final String getMovementMode() {
@@ -61,10 +54,10 @@ public abstract class FreeActuatorPeripheral<T extends LinearActuatorBlockEntity
     }
 
     /**
-     * Set the movement mode. Matches the in-game scroll option.
+     * Set what happens to the contraption's blocks when motion stops.
      *
-     * @param mode {@code move_place}, {@code move_place_returned}, or
-     *             {@code move_never_place}.
+     * @param mode {@code "move_place"}, {@code "move_place_returned"} or
+     * {@code "move_never_place"}.
      */
     @LuaFunction(mainThread = true)
     public final void setMovementMode(final String mode) throws LuaException {

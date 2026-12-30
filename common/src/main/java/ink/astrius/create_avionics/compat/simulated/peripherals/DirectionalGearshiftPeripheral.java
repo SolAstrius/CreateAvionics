@@ -11,9 +11,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * A gearshift with separate left and right power inputs that select between
- * forward, reverse, and stop on the non-source faces. It follows redstone until a
- * script calls {@code setMode}, then holds that until {@code releaseSignal}.
+ * A gearshift with left and right redstone inputs that select forward, reverse, or stop on the
+ * output faces. It follows redstone until you call {@code setMode}, then holds that setting until
+ * {@code releaseSignal}.
  *
  * @cc.module directional_gearshift
  */
@@ -29,9 +29,7 @@ public class DirectionalGearshiftPeripheral extends SimKineticPeripheral<Directi
     }
 
     /**
-     * Source-shaft axis name, or nil when the gearshift has no kinetic input.
-     *
-     * @return The serialized axis name, or nil.
+     * The axis name of the input shaft, or {@code nil} if nothing drives the gearshift.
      */
     @LuaFunction
     public final String getSourceAxis() {
@@ -40,9 +38,7 @@ public class DirectionalGearshiftPeripheral extends SimKineticPeripheral<Directi
     }
 
     /**
-     * Check whether the left input is powered.
-     *
-     * @return True if left is powered.
+     * True if the left redstone input is powered.
      */
     @LuaFunction
     public final boolean isLeftPowered() {
@@ -50,9 +46,7 @@ public class DirectionalGearshiftPeripheral extends SimKineticPeripheral<Directi
     }
 
     /**
-     * Check whether the right input is powered.
-     *
-     * @return True if right is powered.
+     * True if the right redstone input is powered.
      */
     @LuaFunction
     public final boolean isRightPowered() {
@@ -60,14 +54,13 @@ public class DirectionalGearshiftPeripheral extends SimKineticPeripheral<Directi
     }
 
     /**
-     * Get the gearshift's current mode.
-     * Output behavior of non-source faces:
-     *   "forward" — left-only powered, output × +1
-     *   "reverse" — right-only powered, output × -1
-     *   "stop"    — both or neither powered, output × 0
-     *   "neutral" — no kinetic source connected
-     *
-     * @return The mode string.
+     * The current mode on the output faces:
+     * <ul>
+     *   <li>{@code "forward"}: only left input powered, passes rotation through.</li>
+     *   <li>{@code "reverse"}: only right input powered, reverses rotation.</li>
+     *   <li>{@code "stop"}: both or neither powered, output stopped.</li>
+     *   <li>{@code "neutral"}: no kinetic source connected.</li>
+     * </ul>
      */
     @LuaFunction
     public final String getMode() {
@@ -82,16 +75,16 @@ public class DirectionalGearshiftPeripheral extends SimKineticPeripheral<Directi
 
 
     /**
-     * Set the gearshift's mode, and hold it there against redstone until {@link #releaseSignal}.
+     * Set the gearshift's mode and hold it there against redstone until {@link #releaseSignal}.
+     * With a torsion spring and a bearing after it, this drives a flap or rudder: turn it either
+     * way, or {@code "stop"} to let the spring pull it back.
      * <p>
-     * With a torsion spring and a bearing after it this moves a flap or a rudder: one way, the other
-     * way, or let the spring bring it back.
-     * <p>
-     * Every change stops and restarts all that turns after it, which Create counts: what changes
-     * more than about twice a second for long breaks.
+     * Every change stops and restarts everything turning after it. Do that more than about twice a
+     * second for long and Create breaks what it drives.
      *
-     * @param mode {@code "forward"}, {@code "reverse"} or {@code "stop"}, as {@link #getMode} gives them.
-     * @throws LuaException If the mode is none of those.
+     * @param mode {@code "forward"}, {@code "reverse"}, or {@code "stop"}, as {@link #getMode}
+     * gives them.
+     * @throws LuaException If {@code mode} is none of those.
      */
     @LuaFunction(mainThread = true)
     public final void setMode(final String mode) throws LuaException {
@@ -126,9 +119,8 @@ public class DirectionalGearshiftPeripheral extends SimKineticPeripheral<Directi
     }
 
     /**
-     * Check whether a script holds the gearshift, so that it ignores redstone.
-     *
-     * @return True from a script's {@link #setMode} until {@link #releaseSignal}.
+     * True if a script holds the gearshift with {@link #setMode}, ignoring redstone until
+     * {@link #releaseSignal}.
      */
     @LuaFunction(mainThread = true)
     public final boolean isExternallyControlled() {

@@ -16,8 +16,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 /**
- * A mounted potato cannon. Reports aim, drive speed, obstruction state, and
- * loaded ammo.
+ * A mounted potato cannon.
  *
  * @cc.module mounted_potato_cannon
  */
@@ -35,13 +34,7 @@ public class MountedPotatoCannonPeripheral extends SimKineticPeripheral<MountedP
     // --- Aim & geometry ---
 
     /**
-     * Get the cannon's aim direction.
-     * The block entity reports the aim in the host sub-level's body frame; this
-     * rotates it into world frame so it stays usable as the contraption turns.
-     * When the cannon isn't on a sub-level (placed on stationary ground), body
-     * frame already equals world frame and the value is returned unchanged.
-     *
-     * @return Unit vector along the barrel in world frame, as a 3-element list.
+     * Unit vector {@code {x, y, z}} along the barrel in world coordinates.
      */
     @LuaFunction(mainThread = true)
     public final List<Double> getAimingVector() {
@@ -52,13 +45,7 @@ public class MountedPotatoCannonPeripheral extends SimKineticPeripheral<MountedP
     }
 
     /**
-     * Get the cannon's muzzle position.
-     * The block entity reports the muzzle in the host sub-level's local frame
-     * (large sub-level coordinates); this projects it out into world frame.
-     * When the cannon isn't on a sub-level (placed on stationary ground), local
-     * frame already equals world frame and the value is returned unchanged.
-     *
-     * @return World-frame position of the muzzle, as a 3-element list.
+     * World position {@code {x, y, z}} of the muzzle.
      */
     @LuaFunction(mainThread = true)
     public final List<Double> getBarrelPos() {
@@ -71,9 +58,7 @@ public class MountedPotatoCannonPeripheral extends SimKineticPeripheral<MountedP
     // --- Drive ---
 
     /**
-     * Get the speed of the driving cogwheel.
-     *
-     * @return The cogwheel speed.
+     * Speed of the driving cogwheel.
      */
     @LuaFunction
     public final double getCogwheelSpeed() {
@@ -83,9 +68,7 @@ public class MountedPotatoCannonPeripheral extends SimKineticPeripheral<MountedP
     // --- Obstruction ---
 
     /**
-     * Check whether the barrel is currently obstructed.
-     *
-     * @return True if blocked.
+     * True if the barrel is obstructed.
      */
     @LuaFunction
     public final boolean isBlocked() {
@@ -93,9 +76,7 @@ public class MountedPotatoCannonPeripheral extends SimKineticPeripheral<MountedP
     }
 
     /**
-     * Get the distance to a barrel obstruction, if any.
-     *
-     * @return Distance along the barrel to the obstruction. Returns nil if clear.
+     * Distance along the barrel to the obstruction, or {@code nil} if clear.
      */
     @LuaFunction
     public final Double getBlockedLength() {
@@ -105,9 +86,7 @@ public class MountedPotatoCannonPeripheral extends SimKineticPeripheral<MountedP
     // --- Ammo ---
 
     /**
-     * Check whether the cannon has ammo loaded.
-     *
-     * @return True if ammo is loaded.
+     * True if ammo is loaded.
      */
     @LuaFunction
     public final boolean hasAmmo() {
@@ -115,9 +94,7 @@ public class MountedPotatoCannonPeripheral extends SimKineticPeripheral<MountedP
     }
 
     /**
-     * Get the count of loaded ammo.
-     *
-     * @return The ammo stack size.
+     * Number of ammo items loaded.
      */
     @LuaFunction
     public final int getAmmoCount() {
@@ -125,10 +102,7 @@ public class MountedPotatoCannonPeripheral extends SimKineticPeripheral<MountedP
     }
 
     /**
-     * Get the registry id of the loaded ammo item.
-     *
-     * @return Registry id of the loaded ammo item (e.g. "minecraft:potato"), or nil
-     *         if the cannon is empty.
+     * Item id of the loaded ammo, such as {@code "minecraft:potato"}, or {@code nil} if empty.
      */
     @LuaFunction
     public final String getAmmoType() {

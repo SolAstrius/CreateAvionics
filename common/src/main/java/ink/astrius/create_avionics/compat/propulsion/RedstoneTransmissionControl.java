@@ -7,14 +7,13 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Create Propulsion's redstone transmission, given back to redstone. Composed onto Propulsion's own
- * peripheral ({@code getShiftLevel}, {@code setShiftLevel}, {@code getTransmissionMode},
- * {@code setTransmissionMode}), which it doesn't replace.
- *
- * <p>The transmission follows redstone until a script calls {@code setShiftLevel}, then holds the
- * script's shift until {@link #releaseSignal}, the same as the analog transmission's
- * {@code setSignal} and {@code releaseSignal}. Propulsion on its own stops reading redstone
- * whenever any computer is attached, which on a bridged ship is every computer on the ship.</p>
+ * Adds redstone release control to Create Propulsion's redstone transmission peripheral
+ * ({@code getShiftLevel}, {@code setShiftLevel}, {@code getTransmissionMode},
+ * {@code setTransmissionMode}).
+ * <p>
+ * The transmission follows redstone until a script calls {@code setShiftLevel}, then holds that
+ * shift level until {@link #releaseSignal}. Without this, Propulsion stops reading redstone as soon
+ * as any computer is attached, which on a bridged ship is every computer on the ship.
  *
  * @cc.module redstone_transmission
  */
@@ -36,8 +35,7 @@ public final class RedstoneTransmissionControl implements IPeripheral {
     }
 
     /**
-     * Give the transmission back to redstone. It follows its redstone input again until a script
-     * next calls {@code setShiftLevel}.
+     * Give the transmission back to redstone until a script next calls {@code setShiftLevel}.
      */
     @LuaFunction(mainThread = true)
     public final void releaseSignal() {
@@ -45,10 +43,8 @@ public final class RedstoneTransmissionControl implements IPeripheral {
     }
 
     /**
-     * Check whether a script holds the transmission.
-     *
-     * @return True from a script's {@code setShiftLevel} until {@link #releaseSignal}; false while
-     * it follows redstone.
+     * True if a script holds the shift level with {@code setShiftLevel}, ignoring redstone until
+     * {@link #releaseSignal}.
      */
     @LuaFunction
     public final boolean isExternallyControlled() {

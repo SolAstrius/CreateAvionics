@@ -22,11 +22,8 @@ public interface KineticScadaSurface {
     KineticBlockEntity scadaBlockEntity();
 
     /**
-     * Get this block's id. Other peripherals' {@link #getSourceId} or
-     * {@link #getSubnetworkAnchorId} return this same id when they refer to
-     * this block.
-     *
-     * @return The block's id.
+     * This block's drivetrain id. Matches the {@link #getSourceId} or
+     * {@link #getSubnetworkAnchorId} of blocks downstream.
      */
     @LuaFunction
     default String getSelfId() {
@@ -34,10 +31,7 @@ public interface KineticScadaSurface {
     }
 
     /**
-     * Get the id of the block immediately driving this one, or nil if this
-     * block has no source.
-     *
-     * @return The parent's id, or nil.
+     * The id of the block directly driving this one, or {@code nil} if nothing drives it.
      */
     @LuaFunction
     default String getSourceId() {
@@ -45,12 +39,9 @@ public interface KineticScadaSurface {
     }
 
     /**
-     * Get the id of this block's speed-zone anchor — the gearshift / clutch /
-     * speed controller / generator that defines the start of this speed zone.
-     * Two blocks share an anchor iff they're in the same speed zone. A
-     * generator or split-shaft returns its own {@link #getSelfId}.
-     *
-     * @return The anchor block's id, or nil.
+     * The id of the block that starts this speed zone (a generator, speed controller, gearshift, or
+     * clutch), or {@code nil} if disconnected. Generators and split-shaft blocks return their own
+     * {@link #getSelfId}.
      */
     @LuaFunction(mainThread = true)
     default String getSubnetworkAnchorId() {
@@ -58,11 +49,8 @@ public interface KineticScadaSurface {
     }
 
     /**
-     * Get the id of this block's kinetic network. Same value for every block
-     * on the same network regardless of how many speed zones lie between
-     * them. Nil if this block isn't on a network.
-     *
-     * @return The network id, or nil.
+     * The id of this block's kinetic network, shared across all speed zones on the network, or
+     * {@code nil} if disconnected.
      */
     @LuaFunction
     default String getNetworkId() {
@@ -70,10 +58,8 @@ public interface KineticScadaSurface {
     }
 
     /**
-     * Get this block's role on the kinetic graph: one of {@code "generator"},
-     * {@code "split_shaft"}, {@code "consumer"}, or {@code "passthrough"}.
-     *
-     * @return The role string.
+     * This block's role in the drivetrain: {@code "generator"}, {@code "split_shaft"},
+     * {@code "consumer"}, or {@code "passthrough"}.
      */
     @LuaFunction
     default String getKind() {
@@ -81,13 +67,9 @@ public interface KineticScadaSurface {
     }
 
     /**
-     * Get the local rotational speed at this block.
-     * Signed; same value across a speed zone, changes across a split-shaft.
-     * This is the network's speed, which takes effect instantly; blocks with
-     * inertia of their own (such as a propeller bearing) may lag behind it.
-     *
-     * @return The local speed in RPM; the sign is the direction of rotation.
-     * Bounded by Create's {@code maxRotationSpeed} config (256 by default).
+     * Rotational speed at this block in RPM, signed by direction and capped by Create's
+     * {@code maxRotationSpeed} config (256 by default). Changes take effect right away on the
+     * network, though blocks with inertia like propeller bearings may lag behind.
      */
     @LuaFunction
     default double getSpeed() {
@@ -95,9 +77,7 @@ public interface KineticScadaSurface {
     }
 
     /**
-     * Check whether this block is connected to a kinetic source.
-     *
-     * @return True if a source is connected.
+     * True if a kinetic source is driving this block.
      */
     @LuaFunction
     default boolean hasSource() {
@@ -105,9 +85,7 @@ public interface KineticScadaSurface {
     }
 
     /**
-     * Check whether the block's network is overstressed.
-     *
-     * @return True if overstressed.
+     * True if this block's kinetic network is overstressed.
      */
     @LuaFunction
     default boolean isOverstressed() {
@@ -115,12 +93,8 @@ public interface KineticScadaSurface {
     }
 
     /**
-     * Get the stress impact of this block per RPM. What it draws from its
-     * network, and what goggles show, is this times the absolute
-     * {@link #getSpeed}, so nothing while it stands still. Zero for sources and pure
-     * conduit blocks.
-     *
-     * @return The stress impact per RPM.
+     * Stress this block draws per RPM. Multiply by the absolute {@link #getSpeed} for the total
+     * draw shown by goggles. Zero for sources and blocks that only pass rotation on.
      */
     @LuaFunction
     default double getStressImpact() {
@@ -128,13 +102,8 @@ public interface KineticScadaSurface {
     }
 
     /**
-     * Get this block's contribution to its network's stress capacity, per RPM: it
-     * adds this times the absolute {@link #getSpeed}. Non-zero for sources only, also
-     * while they stand still. Parallel to {@link #getStressImpact} (per-block draw)
-     * and distinct from {@code Create_Stressometer#getStressCapacity}, which
-     * reports the network total.
-     *
-     * @return The per-block stress contribution per RPM.
+     * Stress capacity this block adds to its network per RPM. Multiply by the absolute
+     * {@link #getSpeed} for its total capacity. Non-zero for sources only, even while stopped.
      */
     @LuaFunction
     default double getStressContribution() {

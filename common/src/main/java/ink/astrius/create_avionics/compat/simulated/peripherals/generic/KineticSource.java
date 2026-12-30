@@ -7,13 +7,9 @@ import ink.astrius.create_avionics.compat.TickFrame;
 import ink.astrius.create_avionics.compat.create.peripherals.KineticReadback;
 
 /**
- * Shared peripheral for kinetic blocks meant to mimic the base class for Avionics peripherals.
- * Provides the kinetic SCADA pack — block id, parent id, speed-zone
- * anchor id, network id, role, local speed, stress, health — so concrete
- * peripherals only add their block-specific surface.
- *
- * <p>Ids are opaque tokens for equality comparison across peripherals.
- * Network totals are not exposed; that's the Stressometer's role.</p>
+ * Methods shared by kinetic blocks for reading speed, stress, and drivetrain connections. Ids are
+ * opaque strings for comparing across peripherals. For whole-network stress totals, use a
+ * Stressometer.
  *
  * @cc.module kinetic_provider
  */
@@ -24,9 +20,8 @@ public class KineticSource implements GenericSource {
     }
 
     /**
-     * Get this block's id. See {@code KineticPeripheral#getSelfId}.
-     *
-     * @return The block's id.
+     * This block's drivetrain id. Matches the {@link #getSourceId} or
+     * {@link #getSubnetworkAnchorId} of blocks downstream.
      */
     @LuaFunction
     public final String getSelfId(KineticBlockEntity be) {
@@ -34,9 +29,7 @@ public class KineticSource implements GenericSource {
     }
 
     /**
-     * Get the id of the block immediately driving this one, or nil.
-     *
-     * @return The parent's id, or nil.
+     * The id of the block directly driving this one, or {@code nil} if nothing drives it.
      */
     @LuaFunction
     public final String getSourceId(KineticBlockEntity be) {
@@ -44,9 +37,9 @@ public class KineticSource implements GenericSource {
     }
 
     /**
-     * Get the id of this block's speed-zone anchor.
-     *
-     * @return The anchor's id, or nil.
+     * The id of the block that starts this speed zone (a generator, speed controller, gearshift, or
+     * clutch), or {@code nil} if disconnected. Generators and split-shaft blocks return their own
+     * {@link #getSelfId}.
      */
     @LuaFunction(mainThread = true)
     public final String getSubnetworkAnchorId(KineticBlockEntity be) {
@@ -54,9 +47,8 @@ public class KineticSource implements GenericSource {
     }
 
     /**
-     * Get the id of this block's kinetic network.
-     *
-     * @return The network id, or nil.
+     * The id of this block's kinetic network, shared across all speed zones on the network, or
+     * {@code nil} if disconnected.
      */
     @LuaFunction
     public final String getNetworkId(KineticBlockEntity be) {
@@ -64,10 +56,8 @@ public class KineticSource implements GenericSource {
     }
 
     /**
-     * Get this block's role on the kinetic graph: one of {@code "generator"},
-     * {@code "split_shaft"}, {@code "consumer"}, or {@code "passthrough"}.
-     *
-     * @return The role string.
+     * This block's role in the drivetrain: {@code "generator"}, {@code "split_shaft"},
+     * {@code "consumer"}, or {@code "passthrough"}.
      */
     @LuaFunction
     public final String getKind(KineticBlockEntity be) {
@@ -75,9 +65,9 @@ public class KineticSource implements GenericSource {
     }
 
     /**
-     * Get the local rotational speed at this block.
-     *
-     * @return The local speed.
+     * Rotational speed at this block in RPM, signed by direction and capped by Create's
+     * {@code maxRotationSpeed} config (256 by default). Changes take effect right away on the
+     * network, though blocks with inertia like propeller bearings may lag behind.
      */
     @LuaFunction
     public final double getSpeed(KineticBlockEntity be) {
@@ -85,9 +75,7 @@ public class KineticSource implements GenericSource {
     }
 
     /**
-     * Check whether this block is connected to a kinetic source.
-     *
-     * @return True if a source is connected.
+     * True if a kinetic source is driving this block.
      */
     @LuaFunction
     public final boolean hasSource(KineticBlockEntity be) {
@@ -95,9 +83,7 @@ public class KineticSource implements GenericSource {
     }
 
     /**
-     * Check whether the block's network is overstressed.
-     *
-     * @return True if overstressed.
+     * True if this block's kinetic network is overstressed.
      */
     @LuaFunction
     public final boolean isOverstressed(KineticBlockEntity be) {
@@ -105,12 +91,8 @@ public class KineticSource implements GenericSource {
     }
 
     /**
-     * Get the stress impact of this block per RPM. What it draws from its
-     * network, and what goggles show, is this times the absolute
-     * {@code getSpeed}, so nothing while it stands still. Zero for sources and pure
-     * conduit blocks.
-     *
-     * @return The stress impact per RPM.
+     * Stress this block draws per RPM. Multiply by the absolute {@link #getSpeed} for the total
+     * draw shown by goggles. Zero for sources and blocks that only pass rotation on.
      */
     @LuaFunction
     public final double getStressImpact(KineticBlockEntity be) {
@@ -118,13 +100,8 @@ public class KineticSource implements GenericSource {
     }
 
     /**
-     * Get this block's contribution to its network's stress capacity, per RPM: it
-     * adds this times the absolute {@code getSpeed}. Non-zero for sources only, also
-     * while they stand still. Parallel to {@code getStressImpact} (per-block draw)
-     * and distinct from {@code Create_Stressometer#getStressCapacity}, which
-     * reports the network total.
-     *
-     * @return The per-block stress contribution per RPM.
+     * Stress capacity this block adds to its network per RPM. Multiply by the absolute
+     * {@link #getSpeed} for its total capacity. Non-zero for sources only, even while stopped.
      */
     @LuaFunction
     public final double getStressContribution(KineticBlockEntity be) {

@@ -5,9 +5,9 @@ import ink.astrius.create_avionics.content.instrument.InstrumentBlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Reports where in the year it is. With Serene Seasons installed this is the season calendar; in a
- * dimension or biome without seasons, or without the mod, the season functions return nil and
- * {@link #getValue} follows the eight-day lunar cycle instead.
+ * Tracks the season calendar when a seasons mod is active in this dimension and biome. Without
+ * seasons, the season methods return {@code nil} and {@link #getValue} tracks the eight-day lunar
+ * cycle instead.
  *
  * @cc.module almanac
  */
@@ -18,10 +18,8 @@ public class AlmanacPeripheral extends InstrumentPeripheral {
     }
 
     /**
-     * Get the current season.
-     *
-     * @return {@code "spring"}, {@code "summer"}, {@code "autumn"} or {@code "winter"}, or nil
-     * without a season calendar.
+     * The season: {@code "spring"}, {@code "summer"}, {@code "autumn"} or {@code "winter"}, or
+     * {@code nil} without seasons.
      */
     @LuaFunction
     public final @Nullable String getSeason() {
@@ -29,10 +27,8 @@ public class AlmanacPeripheral extends InstrumentPeripheral {
     }
 
     /**
-     * Get the current part of the season.
-     *
-     * @return For example {@code "early_spring"}, {@code "mid_summer"} or {@code "late_winter"}, or
-     * nil without a season calendar.
+     * The part of the season, such as {@code "early_spring"}, {@code "mid_summer"} or
+     * {@code "late_winter"}, or {@code nil} without seasons.
      */
     @LuaFunction
     public final @Nullable String getSubSeason() {
@@ -40,10 +36,8 @@ public class AlmanacPeripheral extends InstrumentPeripheral {
     }
 
     /**
-     * Get the current solar term, one of the 24 of the traditional East Asian calendar.
-     *
-     * @return For example {@code "beginning_of_spring"}, {@code "grain_rain"} or
-     * {@code "winter_solstice"}, or nil without a calendar that keeps solar terms (Ecliptic Seasons).
+     * One of the 24 solar terms from Ecliptic Seasons, such as {@code "beginning_of_spring"},
+     * {@code "grain_rain"} or {@code "winter_solstice"}, or {@code nil} without Ecliptic Seasons.
      */
     @LuaFunction
     public final @Nullable String getSolarTerm() {
@@ -51,9 +45,7 @@ public class AlmanacPeripheral extends InstrumentPeripheral {
     }
 
     /**
-     * Get the day of the year.
-     *
-     * @return The day, starting at 1 on the first day of spring, or nil without a season calendar.
+     * Day of the year, starting at 1 on the first day of spring, or {@code nil} without seasons.
      */
     @LuaFunction
     public final @Nullable Integer getDay() {
@@ -61,9 +53,7 @@ public class AlmanacPeripheral extends InstrumentPeripheral {
     }
 
     /**
-     * Get the moon phase.
-     *
-     * @return The vanilla moon phase, 0 (full moon) to 7.
+     * The moon phase from 0 (full moon) to 7.
      */
     @LuaFunction
     public final int getMoonPhase() {

@@ -5,8 +5,7 @@ import dev.simulated_team.simulated.content.blocks.steering_wheel.SteeringWheelB
 import ink.astrius.create_avionics.compat.TickFrame;
 
 /**
- * A pilot steering wheel. Reports whether it is held, the current and target
- * angles, and the configured maximum deflection.
+ * A pilot's steering wheel for reading player steering input.
  *
  * @cc.module steering_wheel
  */
@@ -22,9 +21,7 @@ public class SteeringWheelPeripheral extends SimKineticPeripheral<SteeringWheelB
     }
 
     /**
-     * Check whether a player is currently holding the wheel.
-     *
-     * @return True if held.
+     * True while a player is holding the wheel.
      */
     @LuaFunction
     public final boolean isHeld() {
@@ -32,9 +29,7 @@ public class SteeringWheelPeripheral extends SimKineticPeripheral<SteeringWheelB
     }
 
     /**
-     * Get the current visible wheel angle.
-     *
-     * @return Current visible wheel angle, degrees. Bounded by ±getMaxAngle().
+     * The wheel's angle in degrees, between {@code -getMaxAngle()} and {@code getMaxAngle()}.
      */
     @LuaFunction
     public final double getAngle() {
@@ -42,9 +37,7 @@ public class SteeringWheelPeripheral extends SimKineticPeripheral<SteeringWheelB
     }
 
     /**
-     * Get the current visible wheel angle, in radians.
-     *
-     * @return The current angle in radians.
+     * The wheel's angle, in radians.
      */
     @LuaFunction
     public final double getAngleRad() {
@@ -52,10 +45,7 @@ public class SteeringWheelPeripheral extends SimKineticPeripheral<SteeringWheelB
     }
 
     /**
-     * Get the angle the pilot is commanding.
-     * Angle the pilot is currently commanding (what they're steering toward).
-     *
-     * @return The target angle in degrees.
+     * The angle the player is steering toward, in degrees.
      */
     @LuaFunction
     public final double getTargetAngle() {
@@ -63,9 +53,7 @@ public class SteeringWheelPeripheral extends SimKineticPeripheral<SteeringWheelB
     }
 
     /**
-     * Get the angle the pilot is commanding, in radians.
-     *
-     * @return The target angle in radians.
+     * The angle the player is steering toward, in radians.
      */
     @LuaFunction
     public final double getTargetAngleRad() {
@@ -73,9 +61,7 @@ public class SteeringWheelPeripheral extends SimKineticPeripheral<SteeringWheelB
     }
 
     /**
-     * Get the wheel's maximum deflection.
-     *
-     * @return Maximum deflection in each direction, degrees. Set by the block's scroll value (1..360).
+     * How far the wheel can turn each way in degrees (1 to 360), as set on the block.
      */
     @LuaFunction
     public final int getMaxAngle() {
@@ -83,10 +69,7 @@ public class SteeringWheelPeripheral extends SimKineticPeripheral<SteeringWheelB
     }
 
     /**
-     * Get the current angle as a normalized fraction of max deflection.
-     * Normalized to [-1, +1]. Convenient for mixing pilot input into autopilot commands.
-     *
-     * @return The normalized angle in [-1, +1].
+     * The wheel's angle as a fraction of {@code getMaxAngle}, from -1 to 1.
      */
     @LuaFunction
     public final double getNormalizedAngle() {

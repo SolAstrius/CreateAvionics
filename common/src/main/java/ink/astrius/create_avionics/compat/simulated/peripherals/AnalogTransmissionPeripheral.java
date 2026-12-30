@@ -8,9 +8,8 @@ import ink.astrius.create_avionics.compat.TickFrame;
 import net.minecraft.util.Mth;
 
 /**
- * A scriptable variable-ratio gearbox. Exposes the analog signal that selects the
- * ratio (with override semantics that release back to redstone), plus input/output
- * speed, stress, and orientation.
+ * A variable-ratio gearbox controlled by a 0 to 15 signal. It follows redstone until you call
+ * {@code setSignal}, then holds that setting until {@code releaseSignal}.
  *
  * @cc.module analog_transmission
  */
@@ -32,9 +31,7 @@ public class AnalogTransmissionPeripheral extends SimKineticPeripheral<AnalogTra
     }
 
     /**
-     * Get the current analog signal driving the transmission ratio.
-     *
-     * @return The signal, 0..15.
+     * The signal driving the transmission ratio, from 0 to 15.
      */
     @LuaFunction
     public final int getSignal() {
@@ -42,12 +39,13 @@ public class AnalogTransmissionPeripheral extends SimKineticPeripheral<AnalogTra
     }
 
     /**
-     * Drive the transmission to a new signal and take external control.
-     * Flips externallyControlled even when signal == current; calling
-     * setSignal(getSignal()) is the documented way to grab control without
-     * changing the value. releaseSignal() returns control to redstone.
+     * Set the transmission signal and hold it against redstone until {@code releaseSignal}. Calling
+     * {@code setSignal(getSignal())} locks the current ratio without changing it.
+     * <p>
+     * Every change stops everything behind it for a moment and starts it again. Do that more than
+     * about twice a second for long and Create breaks the blocks.
      *
-     * @param signal The target signal, clamped to 0..15.
+     * @param signal Clamped to 0..15.
      */
     @LuaFunction(mainThread = true)
     public final void setSignal(final int signal) {
@@ -56,7 +54,7 @@ public class AnalogTransmissionPeripheral extends SimKineticPeripheral<AnalogTra
     }
 
     /**
-     * Release external control and return signal driving to redstone.
+     * Hand control back to redstone.
      */
     @LuaFunction(mainThread = true)
     public final void releaseSignal() {
@@ -64,9 +62,8 @@ public class AnalogTransmissionPeripheral extends SimKineticPeripheral<AnalogTra
     }
 
     /**
-     * Check whether the transmission is currently under script control.
-     *
-     * @return True if externally controlled, false if driven by redstone.
+     * True if a script holds the signal with {@code setSignal}, {@code false} if it follows
+     * redstone.
      */
     @LuaFunction
     public final boolean isExternallyControlled() {
@@ -76,9 +73,7 @@ public class AnalogTransmissionPeripheral extends SimKineticPeripheral<AnalogTra
     // --- Rotation state ---
 
     /**
-     * Get the current rotation modifier (output:input speed ratio).
-     *
-     * @return The rotation modifier.
+     * The output-to-input speed ratio.
      */
     @LuaFunction
     public final double getRotationModifier() {
@@ -86,9 +81,7 @@ public class AnalogTransmissionPeripheral extends SimKineticPeripheral<AnalogTra
     }
 
     /**
-     * Get the output shaft speed.
-     *
-     * @return The output speed.
+     * The output shaft speed.
      */
     @LuaFunction
     public final double getOutputSpeed() {
@@ -96,9 +89,7 @@ public class AnalogTransmissionPeripheral extends SimKineticPeripheral<AnalogTra
     }
 
     /**
-     * Get the output shaft's theoretical (target) speed.
-     *
-     * @return The output theoretical speed.
+     * The output shaft's target speed.
      */
     @LuaFunction
     public final double getOutputTheoreticalSpeed() {
@@ -108,9 +99,7 @@ public class AnalogTransmissionPeripheral extends SimKineticPeripheral<AnalogTra
     // --- Stress ---
 
     /**
-     * Get the stress impact of the output side per RPM of its speed ({@link #getOutputSpeed}).
-     *
-     * @return The output stress impact per RPM.
+     * Stress impact of the output side per RPM of {@link #getOutputSpeed}.
      */
     @LuaFunction
     public final double getOutputStressImpact() {
@@ -120,9 +109,7 @@ public class AnalogTransmissionPeripheral extends SimKineticPeripheral<AnalogTra
     // --- Health ---
 
     /**
-     * Check whether the transmission is oversaturated.
-     *
-     * @return True if oversaturated.
+     * True if the transmission is oversaturated.
      */
     @LuaFunction
     public final boolean isOversaturated() {
@@ -132,9 +119,7 @@ public class AnalogTransmissionPeripheral extends SimKineticPeripheral<AnalogTra
     // --- Orientation ---
 
     /**
-     * Get the transmission's shaft axis name.
-     *
-     * @return The axis as a serialized string ("x", "y", or "z").
+     * The shaft axis: {@code "x"}, {@code "y"}, or {@code "z"}.
      */
     @LuaFunction
     public final String getAxis() {

@@ -8,15 +8,12 @@ import org.jetbrains.annotations.Nullable;
 
 
 /**
- * A typewriter that forwards keypresses to attached computers and exposes
- * the currently held keys. Fires two events on attached computers:
+ * A typewriter that sends keypresses to attached computers as events:
  * <ul>
- *   <li>{@code key} — args: {@code key} (number, GLFW key code), {@code held}
- *       (boolean, whether the matching entry is still alive).</li>
- *   <li>{@code key_up} — args: {@code key} (number).</li>
+ *   <li>{@code key}: {@code key} (number, GLFW key code), {@code held} (boolean, whether the key is
+ *       still held)</li>
+ *   <li>{@code key_up}: {@code key} (number, GLFW key code)</li>
  * </ul>
- * Use {@code os.pullEvent("key")} / {@code os.pullEvent("key_up")} to consume
- * them.
  *
  * @cc.module linked_typewriter
  */

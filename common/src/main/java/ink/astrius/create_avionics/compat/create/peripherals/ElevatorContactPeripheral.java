@@ -16,12 +16,8 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Locale;
 
 /**
- * An elevator contact — one floor button + landing pad. Player workflow:
- * right-click empty hand to edit name and door mode; redstone-pulse to call
- * the cabin to this floor.
- *
- * <p>Pair this with {@code Create_ElevatorPulley} on the same column (same
- * {@link #getColumnId}) for a complete elevator dashboard.</p>
+ * A floor contact in an elevator shaft. It holds the floor's name and door setting, calls the cabin
+ * to its level, and powers redstone when the cabin arrives.
  *
  * @cc.module Create_ElevatorContact
  */
@@ -40,9 +36,7 @@ public class ElevatorContactPeripheral extends SyncedPeripheral<ElevatorContactB
     // --- Identity ---
 
     /**
-     * Get this contact's id.
-     *
-     * @return The block's id.
+     * This contact's id.
      */
     @LuaFunction
     public final String getSelfId() {
@@ -50,11 +44,8 @@ public class ElevatorContactPeripheral extends SyncedPeripheral<ElevatorContactB
     }
 
     /**
-     * Get the opaque id of this contact's column. Same value for every
-     * contact and the elevator pulley on the same column. Returns nil if the
-     * contact hasn't initialized its column yet (e.g. just after placement).
-     *
-     * @return The column id, or nil.
+     * The ID of this elevator shaft, shared by the pulley and every contact in the column.
+     * {@code nil} if the column hasn't initialized yet.
      */
     @LuaFunction
     public final String getColumnId() {
@@ -63,9 +54,7 @@ public class ElevatorContactPeripheral extends SyncedPeripheral<ElevatorContactB
     }
 
     /**
-     * Get this contact's Y level.
-     *
-     * @return The Y coordinate.
+     * This contact's Y level.
      */
     @LuaFunction
     public final int getY() {
@@ -75,10 +64,7 @@ public class ElevatorContactPeripheral extends SyncedPeripheral<ElevatorContactB
     // --- Names ---
 
     /**
-     * Get the short floor name shown on display links and in cabin controls
-     * (e.g. {@code "1F"}).
-     *
-     * @return The short name.
+     * The short floor name shown on displays and cabin controls, such as {@code "1F"}.
      */
     @LuaFunction
     public final String getShortName() {
@@ -86,10 +72,7 @@ public class ElevatorContactPeripheral extends SyncedPeripheral<ElevatorContactB
     }
 
     /**
-     * Get the long floor name shown in the contact's edit screen (e.g.
-     * {@code "Lobby"}).
-     *
-     * @return The long name.
+     * The full floor name, such as {@code "Lobby"}.
      */
     @LuaFunction
     public final String getLongName() {
@@ -97,11 +80,10 @@ public class ElevatorContactPeripheral extends SyncedPeripheral<ElevatorContactB
     }
 
     /**
-     * Set this contact's short name. Same field a player edits in the
-     * right-click screen. Propagates to display links on the column.
+     * Set the short floor name and update displays on the column.
      *
-     * @param shortName The new short name, at most 4 characters.
-     * @throws LuaException If it is longer.
+     * @param shortName At most 4 characters.
+     * @throws LuaException If {@code shortName} is over 4 characters.
      */
     @LuaFunction(mainThread = true)
     public final void setShortName(final String shortName) throws LuaException {
@@ -110,10 +92,10 @@ public class ElevatorContactPeripheral extends SyncedPeripheral<ElevatorContactB
     }
 
     /**
-     * Set this contact's long name.
+     * Set the full floor name.
      *
-     * @param longName The new long name, at most 90 characters.
-     * @throws LuaException If it is longer.
+     * @param longName At most 90 characters.
+     * @throws LuaException If {@code longName} is over 90 characters.
      */
     @LuaFunction(mainThread = true)
     public final void setLongName(final String longName) throws LuaException {
@@ -134,13 +116,8 @@ public class ElevatorContactPeripheral extends SyncedPeripheral<ElevatorContactB
     // --- Door control ---
 
     /**
-     * Get the contact's door-control mode — which side(s) of the cabin's
-     * doors open when the cabin arrives at this floor.
-     * <p>
-     * One of: {@code all}, {@code north}, {@code east}, {@code south},
-     * {@code west}, {@code none}.
-     *
-     * @return The door mode string.
+     * Which cabin doors open at this floor: {@code "all"}, {@code "north"}, {@code "east"},
+     * {@code "south"}, {@code "west"}, or {@code "none"}.
      */
     @LuaFunction
     public final String getDoorMode() {
@@ -148,10 +125,10 @@ public class ElevatorContactPeripheral extends SyncedPeripheral<ElevatorContactB
     }
 
     /**
-     * Set the contact's door-control mode.
+     * Set which cabin doors open when the elevator arrives at this floor.
      *
-     * @param mode One of {@code all}, {@code north}, {@code east},
-     *             {@code south}, {@code west}, {@code none}.
+     * @param mode {@code "all"}, {@code "north"}, {@code "east"}, {@code "south"}, {@code "west"},
+     * or {@code "none"}.
      */
     @LuaFunction(mainThread = true)
     public final void setDoorMode(final String mode) throws LuaException {
@@ -167,10 +144,7 @@ public class ElevatorContactPeripheral extends SyncedPeripheral<ElevatorContactB
     // --- State ---
 
     /**
-     * Check whether this contact is currently powered (a redstone neighbor
-     * is providing signal).
-     *
-     * @return True if powered.
+     * True while receiving redstone power from a neighbor.
      */
     @LuaFunction
     public final boolean isPowered() {
@@ -178,10 +152,7 @@ public class ElevatorContactPeripheral extends SyncedPeripheral<ElevatorContactB
     }
 
     /**
-     * Check whether this contact is the column's currently-selected target.
-     * True between request and arrival (the floor button stays "lit").
-     *
-     * @return True if calling.
+     * True while the cabin is on its way to this floor.
      */
     @LuaFunction
     public final boolean isCalling() {
@@ -189,10 +160,8 @@ public class ElevatorContactPeripheral extends SyncedPeripheral<ElevatorContactB
     }
 
     /**
-     * Check whether this contact is currently emitting redstone power —
-     * briefly true when the cabin is at this floor.
-     *
-     * @return True if powering.
+     * True while the contact is emitting redstone, which it does briefly when the cabin is at this
+     * floor.
      */
     @LuaFunction
     public final boolean isPowering() {
@@ -200,11 +169,7 @@ public class ElevatorContactPeripheral extends SyncedPeripheral<ElevatorContactB
     }
 
     /**
-     * Get the short name of whichever floor the cabin most recently visited
-     * on this column. Same value the {@code current_floor} display-link
-     * source reads.
-     *
-     * @return The last-reported floor's short name.
+     * The short name of the floor the cabin visited most recently.
      */
     @LuaFunction
     public final String getLastReportedFloor() {
@@ -214,9 +179,7 @@ public class ElevatorContactPeripheral extends SyncedPeripheral<ElevatorContactB
     // --- Action ---
 
     /**
-     * Call the elevator to this floor — programmatic equivalent of a redstone
-     * pulse on the contact, or the in-cabin Contraption Controls UI selecting
-     * this floor. Same code path as the floor-select packet handler.
+     * Call the cabin to this floor.
      */
     @LuaFunction(mainThread = true)
     public final void call() throws LuaException {

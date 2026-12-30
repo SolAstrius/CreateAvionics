@@ -6,8 +6,8 @@ import ink.astrius.create_avionics.content.instrument.InstrumentBlockEntity;
 import java.util.Locale;
 
 /**
- * Measures precipitation falling on the gauge: the current rate, and the total collected since the
- * gauge was placed or last emptied. Snow counts as its melted water.
+ * Measures the rate and total depth of rain or snow falling on the block. Snow counts as its melted
+ * water.
  *
  * @cc.module rain_gauge
  */
@@ -18,9 +18,7 @@ public class RainGaugePeripheral extends InstrumentPeripheral {
     }
 
     /**
-     * Get what is falling on the gauge right now.
-     *
-     * @return {@code "none"}, {@code "rain"} or {@code "snow"}.
+     * What is falling on the gauge right now: {@code "none"}, {@code "rain"} or {@code "snow"}.
      */
     @LuaFunction
     public final String getPrecipitation() {
@@ -28,9 +26,7 @@ public class RainGaugePeripheral extends InstrumentPeripheral {
     }
 
     /**
-     * Get the water collected since the gauge was placed or last emptied.
-     *
-     * @return The total in millimetres.
+     * Water collected since the gauge was placed or last emptied, in millimetres.
      */
     @LuaFunction
     public final double getTotal() {
@@ -38,7 +34,7 @@ public class RainGaugePeripheral extends InstrumentPeripheral {
     }
 
     /**
-     * Empty the gauge, resetting the collected total to zero.
+     * Empty the gauge and reset {@code getTotal} to 0.
      */
     @LuaFunction(mainThread = true)
     public final void empty() {

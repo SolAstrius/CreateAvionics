@@ -14,14 +14,8 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Locale;
 
 /**
- * A mechanical bearing — Create's contraption assembler. Exposes the same
- * surface the player has via right-click empty hand (assemble/disassemble),
- * the rotation mode they can scroll on the bearing, and read-only state
- * visible through goggles.
- *
- * <p>Like its Avionics counterparts {@code propeller_bearing} (Aero) and
- * {@code swivel_bearing} (Sim), the bearing's rotation is integrated from
- * kinetic input — neither the player nor scripts can set it directly.</p>
+ * Create's mechanical bearing for rotating contraptions. It turns with its shaft input and has no
+ * target angle you can set directly.
  *
  * @cc.module Create_MechanicalBearing
  */
@@ -40,9 +34,7 @@ public class MechanicalBearingPeripheral extends KineticPeripheral<MechanicalBea
     // --- Assembly ---
 
     /**
-     * Check whether the bearing has assembled a contraption.
-     *
-     * @return True if running.
+     * True while the contraption is assembled.
      */
     @LuaFunction
     public final boolean isAssembled() {
@@ -50,9 +42,7 @@ public class MechanicalBearingPeripheral extends KineticPeripheral<MechanicalBea
     }
 
     /**
-     * Assemble the bearing's contraption. Equivalent to a player right-clicking
-     * the bearing with an empty hand while it's not running. No-op if already
-     * assembled.
+     * Assemble the contraption. Does nothing if it's already assembled.
      */
     @LuaFunction(mainThread = true)
     public final void assemble() {
@@ -62,7 +52,7 @@ public class MechanicalBearingPeripheral extends KineticPeripheral<MechanicalBea
     }
 
     /**
-     * Disassemble the bearing's contraption.
+     * Disassemble the contraption.
      */
     @LuaFunction(mainThread = true)
     public final void disassemble() {
@@ -74,9 +64,7 @@ public class MechanicalBearingPeripheral extends KineticPeripheral<MechanicalBea
     // --- Angle ---
 
     /**
-     * Get the bearing's current visual angle, in degrees.
-     *
-     * @return The angle in degrees (interpolated to current tick).
+     * The bearing's current angle, in degrees.
      */
     @LuaFunction
     public final double getAngle() {
@@ -84,9 +72,7 @@ public class MechanicalBearingPeripheral extends KineticPeripheral<MechanicalBea
     }
 
     /**
-     * Get the bearing's current visual angle, in radians.
-     *
-     * @return The angle in radians.
+     * The bearing's current angle, in radians.
      */
     @LuaFunction
     public final double getAngleRad() {
@@ -94,9 +80,7 @@ public class MechanicalBearingPeripheral extends KineticPeripheral<MechanicalBea
     }
 
     /**
-     * Get the bearing's angular speed.
-     *
-     * @return The angular speed in degrees per tick; times 20 for degrees per second.
+     * How fast the bearing is turning, in degrees per tick. Multiply by 20 for degrees per second.
      */
     @LuaFunction
     public final double getAngularSpeed() {
@@ -104,12 +88,8 @@ public class MechanicalBearingPeripheral extends KineticPeripheral<MechanicalBea
     }
 
     /**
-     * Check whether the bearing is near its initial (start) angle.
-     * Used by the bearing internally to decide when to place blocks back on
-     * disassembly under {@code rotate_place_returned}; useful for scripts
-     * that want to wait for the contraption to return home before stopping.
-     *
-     * @return True if within the bearing's "near initial" tolerance.
+     * True if the bearing is close enough to its starting angle to place blocks back in
+     * {@code "rotate_place_returned"} mode.
      */
     @LuaFunction
     public final boolean isNearInitialAngle() {
@@ -119,19 +99,14 @@ public class MechanicalBearingPeripheral extends KineticPeripheral<MechanicalBea
     // --- Rotation mode (scriptable scroll-option) ---
 
     /**
-     * Get the bearing's rotation mode — what happens to the contraption when
-     * it stops rotating.
-     * <p>
-     * One of:
+     * What happens to the contraption's blocks when rotation stops:
      * <ul>
-     *   <li>{@code rotate_place} — rotate freely, place blocks back on stop</li>
-     *   <li>{@code rotate_place_returned} — rotate freely, place blocks back
-     *       only when stopped near the initial angle</li>
-     *   <li>{@code rotate_never_place} — rotate freely, never place blocks
-     *       back (contraption persists as an entity)</li>
+     *   <li>{@code "rotate_place"}: place blocks whenever it stops</li>
+     *   <li>{@code "rotate_place_returned"}: place blocks only when stopped near the starting
+     *       angle</li>
+     *   <li>{@code "rotate_never_place"}: never place blocks, keeping the contraption as an
+     *       entity</li>
      * </ul>
-     *
-     * @return The mode string.
      */
     @LuaFunction
     public final String getRotationMode() {
@@ -139,11 +114,10 @@ public class MechanicalBearingPeripheral extends KineticPeripheral<MechanicalBea
     }
 
     /**
-     * Set the bearing's rotation mode. Matches the in-game scroll option on
-     * the bearing.
+     * Set what happens to the contraption's blocks when rotation stops.
      *
-     * @param mode {@code rotate_place}, {@code rotate_place_returned}, or
-     *             {@code rotate_never_place}.
+     * @param mode {@code "rotate_place"}, {@code "rotate_place_returned"} or
+     * {@code "rotate_never_place"}.
      */
     @LuaFunction(mainThread = true)
     public final void setRotationMode(final String mode) throws LuaException {
@@ -159,9 +133,7 @@ public class MechanicalBearingPeripheral extends KineticPeripheral<MechanicalBea
     // --- Variant flags ---
 
     /**
-     * Check whether the bearing has a wooden top variant.
-     *
-     * @return True if wooden-top (e.g. windmill bearing).
+     * True if the bearing has a wooden top, like a windmill bearing.
      */
     @LuaFunction
     public final boolean isWoodenTop() {
@@ -171,11 +143,8 @@ public class MechanicalBearingPeripheral extends KineticPeripheral<MechanicalBea
     // --- Errors ---
 
     /**
-     * Get the last assembly error message, or nil if the last assembly
-     * attempt succeeded or no attempt has been made.
-     * Same text the goggles show on a bearing whose last assembly failed.
-     *
-     * @return The error message, or nil.
+     * Why the last assembly failed, or {@code nil} if it succeeded or hasn't been tried. Same
+     * message you see with goggles.
      */
     @LuaFunction
     public final String getLastAssemblyError() {

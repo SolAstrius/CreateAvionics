@@ -1,38 +1,23 @@
 # Create: Avionics
 
-Create: Avionics adds [CC: Tweaked][cc-tweaked] peripherals for the
-[Create: Simulated][simulated] and [Create: Aeronautics][aeronautics]
-ecosystems. It's a drop-in addon — no fork, no patches.
+Create: Avionics connects [CC: Tweaked](https://tweaked.cc/) computers to
+[Create: Simulated](https://modrinth.com/mod/create-aeronautics) and
+[Create: Aeronautics](https://modrinth.com/mod/create-aeronautics). It also adds a
+[ship bridge](guide/ship_bridge.html), [weather instruments](guide/instruments.html) and a radar.
 
-## Peripherals
+New here? Start with [Writing scripts for a ship](guide/writing_scripts.html).
 
-The sidebar lists every peripheral exposed to ComputerCraft. Each page documents
-the methods callable from Lua — argument types, return values, and any
-mainThread / yield notes.
-
-Wrap a peripheral the usual way:
+Wrap any block as a peripheral the usual way:
 
 ```lua
 local engine = peripheral.find("portable_engine")
 print(engine.getRpm())
 ```
 
-## Blocks
-
-Avionics also adds blocks of its own: weather instruments, the avionics
-controller that bridges a ship's peripherals to its computers, and a radar. Start
-with the guides to the [ship bridge](guide/ship_bridge.html) and the
-[instruments](guide/instruments.html).
-
 ## Community
 
-Questions, scripts and ships: [Discord](https://discord.gg/yZxktK59ux), or [Telegram](https://t.me/+c3qBAZD2bUw2YjQy) in Russian.
-Bugs go to [GitHub issues](https://github.com/SolAstrius/CreateAvionics/issues).
-
-## Source
-
-Source: <https://github.com/SolAstrius/CreateAvionics> · License: MIT.
-
-[cc-tweaked]: https://tweaked.cc/
-[simulated]: https://modrinth.com/mod/create-aeronautics
-[aeronautics]: https://modrinth.com/mod/create-aeronautics
+Ask questions and share scripts and ships on [Discord](https://discord.gg/yZxktK59ux) or in Russian
+on [Telegram](https://t.me/+c3qBAZD2bUw2YjQy). Report bugs on
+[GitHub issues](https://github.com/SolAstrius/CreateAvionics/issues). Source is at
+[https://github.com/SolAstrius/CreateAvionics](https://github.com/SolAstrius/CreateAvionics) under
+the MIT license.

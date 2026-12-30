@@ -14,13 +14,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Gyroscopic propeller bearing. On top of the standard propeller-bearing API,
- * exposes the gyro's internal state and a persistent manual-override target
- * that replaces the bearing's automatic gravity-tracking.
- * <p>The bearing always applies its hard 12° cone clamp around the block
- * normal, snaps to rest when redstone-powered, and gates the move by
- * {@link #getStabilizationStrength()} — these still apply on top of any
- * manual target.
+ * A propeller bearing that tilts up to 12° from its block face. By default it tilts against
+ * gravity, or you can aim it yourself on top of the standard propeller bearing methods. Redstone
+ * power snaps it back to rest, and {@link #getStabilizationStrength} scales any tilt.
  *
  * @cc.module gyroscopic_propeller_bearing
  */
@@ -69,11 +65,8 @@ public class GyroscopicPropellerBearingPeripheral extends PropellerBearingPeriph
     // --- Diagnostics ---
 
     /**
-     * The bearing's mounted-facing direction as a unit vector. This is the
-     * "rest" thrust direction the gyro returns to when unpowered or when
-     * stabilization is inactive.
-     *
-     * @return A three-element list {x, y, z}.
+     * Which way the bearing block faces, as a unit vector {@code {x, y, z}}. The thrust axis
+     * returns here when stabilization is inactive.
      */
     @LuaFunction
     public final List<Double> getBlockNormal() {
@@ -82,11 +75,7 @@ public class GyroscopicPropellerBearingPeripheral extends PropellerBearingPeriph
     }
 
     /**
-     * Angle between the current thrust direction and the bearing's
-     * mounted-facing direction, in degrees. Bounded by the bearing's hard
-     * 12° cone clamp.
-     *
-     * @return Deflection angle in degrees, in [0, 12].
+     * How far the thrust axis is tilted from {@code getBlockNormal}, in degrees (0 to 12).
      */
     @LuaFunction
     public final double getTiltAngle() {
@@ -99,20 +88,9 @@ public class GyroscopicPropellerBearingPeripheral extends PropellerBearingPeriph
     }
 
     /**
-     * Effective stabilization gain in [0, 1]. Multiplies any tilt input
-     * against the bearing's rest direction — at 0 the bearing snaps to
-     * {@link #getBlockNormal()} and ignores any target; at 1 it tracks the
-     * target fully.
-     * <p>Computed as the product of three gates:
-     * <ol>
-     *   <li>0 if no contraption is assembled, else 1.</li>
-     *   <li>Multiplied by {@code |speed|} when {@code |speed| < 1}; otherwise unchanged.</li>
-     *   <li>Multiplied by the disassembly-slowdown countdown fraction when slowdown is active.</li>
-     * </ol>
-     * If a tilt target appears to do nothing, this is almost always why —
-     * typically because the bearing is unassembled or not spinning.
-     *
-     * @return Stabilization gain in [0, 1].
+     * How strongly the bearing tilts toward its target, from 0 to 1. At 0 it stays at
+     * {@link #getBlockNormal}. It reads 0 when unassembled, and drops below 1 when
+     * {@code |speed| < 1} or while slowing down to disassemble.
      */
     @LuaFunction
     public final double getStabilizationStrength() {
@@ -136,16 +114,11 @@ public class GyroscopicPropellerBearingPeripheral extends PropellerBearingPeriph
     // --- Manual target override ---
 
     /**
-     * Install a persistent manual target direction. Each physics tick the
-     * bearing will lerp its thrust axis ({@link #getThrustVector}) toward this
-     * direction instead of the gravity-derived "anti-gravity up" it would
-     * otherwise compute, and keeps it there as the ship turns. The 12°
-     * cone clamp, redstone power gate, and stabilization-strength gate still
-     * apply on top of this value — see {@link #getStabilizationStrength()}.
-     * <p>Call {@link #clearManualTarget()} to return the bearing to default
-     * gravity tracking.
+     * Tilt {@link #getThrustVector} toward a world-space direction instead of countering gravity,
+     * up to the 12° limit. Keeps tracking that world direction as the ship turns until
+     * {@link #clearManualTarget} is called.
      *
-     * @param target World-frame direction (3 elements); any length but zero.
+     * @param target Non-zero {@code {x, y, z}} direction in world coordinates.
      */
     @LuaFunction(mainThread = true)
     public final void setManualTarget(final Map<?, ?> target) throws LuaException {
@@ -153,8 +126,7 @@ public class GyroscopicPropellerBearingPeripheral extends PropellerBearingPeriph
     }
 
     /**
-     * Remove any manual target, returning the bearing to default
-     * gravity-tracking behavior.
+     * Clear the manual target and return to tilting against gravity.
      */
     @LuaFunction(mainThread = true)
     public final void clearManualTarget() {
@@ -162,8 +134,8 @@ public class GyroscopicPropellerBearingPeripheral extends PropellerBearingPeriph
     }
 
     /**
-     * @return The installed manual target as {x, y, z}, world frame, or {@code nil} if the
-     *         bearing is currently gravity-tracking.
+     * The manual target as {@code {x, y, z}} in world coordinates, or {@code nil} if tilting
+     * against gravity.
      */
     @LuaFunction
     public final List<Double> getManualTarget() {

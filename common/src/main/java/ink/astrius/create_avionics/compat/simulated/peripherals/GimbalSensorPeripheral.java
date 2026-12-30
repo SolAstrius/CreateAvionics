@@ -11,20 +11,9 @@ import org.joml.Vector3dc;
 import java.util.List;
 
 /**
- * Inertial measurement on the body frame: pitch/roll angles, angular rates,
- * gravity vector, and linear acceleration.
- * <p>
- * <b>Body frame.</b> "Body frame" means the host Sable sub-level's (i.e. the
- * contraption's) frame, not the block's own local frame. At identity sub-level
- * orientation, body axes equal world axes:
- * <ul>
- *   <li>body +X = world +X (Minecraft east)</li>
- *   <li>body +Y = world +Y (up)</li>
- *   <li>body +Z = world +Z (Minecraft south)</li>
- * </ul>
- * As the contraption rotates, body axes rotate with it. The block's mounting
- * orientation does not affect any reading — two gimbal sensors placed in
- * different orientations on the same contraption return identical values.
+ * Measures the ship's tilt, turn rates, gravity, and acceleration in the ship's own axes (+X east,
+ * +Y up, +Z south before the ship turns). Which way the sensor block faces doesn't affect any
+ * reading.
  *
  * @cc.module gimbal_sensor
  */
@@ -40,25 +29,11 @@ public class GimbalSensorPeripheral extends dev.simulated_team.simulated.compat.
     }
 
     /**
-     * Get the contraption's pitch and roll angles in degrees.
-     * Both are derived from where world-down points in the body frame:
-     * <ul>
-     *   <li>{@code xAngle} — rotation about body-X (pitch). 0° = body-Y aligned with world-up.</li>
-     *   <li>{@code zAngle} — rotation about body-Z (roll), positive with the body +X side down,
-     *       which is a negative right-hand rotation. 0° = body-Y aligned with world-up.</li>
-     * </ul>
-     * Yaw is not measurable from gravity alone and is not reported here; use
+     * The ship's {@code {pitch, roll}} in degrees, both 0 when upright. Pitch is around X, and roll
+     * is around Z (positive when the +X side tips down, opposite the right-hand rule). Near ±90° of
+     * tilt, the other angle swings wildly. Use {@link #getGravity} or
+     * {@code navigation_table.getOrientation()} for steep angles, and
      * {@code navigation_table.getHeading()} for yaw.
-     * <p>
-     * Each angle is measured against body-Y, so they become unreliable as the
-     * contraption approaches vertical: near ±90° of pitch or roll, body-Y lies
-     * almost flat and the other angle swings wildly on small movements. For
-     * attitude that stays well-behaved in any orientation, use
-     * {@link #getGravity} (a vector, with no singularities) for tilt, or
-     * {@code navigation_table.getOrientation()} for the full orientation as a
-     * quaternion.
-     *
-     * @return A two-element list {pitch, roll} in degrees.
      */
     @Override
     @LuaFunction
@@ -67,10 +42,7 @@ public class GimbalSensorPeripheral extends dev.simulated_team.simulated.compat.
     }
 
     /**
-     * Get the contraption's pitch and roll angles in radians. See
-     * {@link #getAngles} for axis conventions.
-     *
-     * @return A two-element list {pitch, roll} in radians.
+     * {@link #getAngles} in radians.
      */
     @Override
     @LuaFunction
@@ -79,18 +51,9 @@ public class GimbalSensorPeripheral extends dev.simulated_team.simulated.compat.
     }
 
     /**
-     * Get the contraption's angular velocity in body frame.
-     * Components are rotation rates about each body axis:
-     * {@code wx} = pitch rate (about body-X), {@code wy} = yaw rate (about body-Y),
-     * {@code wz} = roll rate (about body-Z), each positive by the right-hand rule. From
-     * Sable's rigid-body engine.
-     * <p>
-     * <b>Signs against {@link #getAngles}:</b> {@code wx} has the sign of the pitch angle's
-     * change, but {@code wz} has the opposite sign to the roll angle's: while
-     * {@code wz} is positive the roll angle falls. To damp roll, use {@code -wz} as the
-     * rate of the roll angle.
-     *
-     * @return A three-element list {wx, wy, wz} in degrees/sec.
+     * How fast the ship is turning about its own axes, in degrees per second:
+     * {@code {pitch, yaw, roll}}, positive by the right-hand rule. Roll runs opposite to
+     * {@link #getAngles}: while this is positive, the roll angle falls.
      */
     @LuaFunction
     public final List<Double> getAngularRates() {
@@ -101,10 +64,7 @@ public class GimbalSensorPeripheral extends dev.simulated_team.simulated.compat.
     }
 
     /**
-     * Get the contraption's angular velocity in body frame, in radians/sec.
-     * See {@link #getAngularRates} for axis conventions.
-     *
-     * @return A three-element list {wx, wy, wz} in radians/sec.
+     * {@link #getAngularRates} in radians per second.
      */
     @LuaFunction
     public final List<Double> getAngularRatesRad() {
@@ -115,21 +75,8 @@ public class GimbalSensorPeripheral extends dev.simulated_team.simulated.compat.
     }
 
     /**
-     * Get the local gravity vector expressed in body frame.
-     * The dimension's gravity at the sensor's world position, rotated into
-     * the contraption's body frame. Sable's stock default is {@code (0, -11.0, 0)} m/s² applied
-     * uniformly to every dimension (Overworld, Nether, End, modded — all the
-     * same out of the box). Other mods, modpacks, or datapacks can override
-     * per-dimension by shipping {@code data/<ns>/dimension_physics/<file>.json}
-     * with a {@code base_gravity} entry — e.g. a Moon dimension mod would set
-     * {@code [0, -1.6, 0]} and this sensor would faithfully report it without
-     * any Avionics-side change.
-     * <p>
-     * Useful for attitude estimation: {@code atan2(g.x, -g.y)} ≈ roll,
-     * {@code atan2(g.z, -g.y)} ≈ pitch — the same derivation {@link #getAngles}
-     * performs internally.
-     *
-     * @return A three-element list {gx, gy, gz} in m/s².
+     * Gravity in the ship's axes as {@code {gx, gy, gz}} in m/s². When level, this is
+     * {@code {0, -11, 0}} unless a mod or datapack changes the dimension's gravity.
      */
     @LuaFunction
     public final List<Double> getGravity() {
@@ -140,26 +87,10 @@ public class GimbalSensorPeripheral extends dev.simulated_team.simulated.compat.
     }
 
     /**
-     * Get the contraption's proper acceleration in body frame — what an
-     * onboard accelerometer would read.
-     * <p>
-     * Measured at the sensor itself, not at the centre of mass: the centre of
-     * mass's acceleration (its velocity differenced once per server tick),
-     * plus what the ship's rotation adds at the sensor's distance from it
-     * ({@code α × r + ω × (ω × r)}), minus gravity at the sensor in body
-     * frame. Two sensors on a spinning ship read differently, as real ones
-     * would. Has one tick of lag.
-     * <p>
-     * Conventions:
-     * <ul>
-     *   <li>Stationary or constant-velocity contraption reads
-     *       {@code -getGravity()} (the normal force "felt" by the body).</li>
-     *   <li>Free-falling contraption reads zero.</li>
-     *   <li>To recover inertial acceleration (rate-of-change of body
-     *       velocity), add {@code getGravity()} component-wise.</li>
-     * </ul>
-     *
-     * @return A three-element list {ax, ay, az} in m/s².
+     * Felt acceleration {@code {ax, ay, az}} in m/s² in the ship's axes, one tick behind. Still or
+     * steady flight reads {@code -getGravity()} ({@code {0, 11, 0}} when level) and free fall reads
+     * {@code {0, 0, 0}}. Add {@link #getGravity} to get actual velocity change. Measured at the
+     * sensor itself, so spinning adds to the reading when placed off the center of mass.
      */
     @LuaFunction
     public final List<Double> getLinearAcceleration() {

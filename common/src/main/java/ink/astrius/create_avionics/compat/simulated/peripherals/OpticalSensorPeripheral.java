@@ -7,7 +7,8 @@ import ink.astrius.create_avionics.compat.TickFrame;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * An optical sensor: what its beam meets, and how far off. The three readings of one tick belong together.
+ * An optical sensor that checks what its beam hits and how far away it is. All three readings come
+ * from the same tick.
  *
  * @cc.module optical_sensor
  */
@@ -23,9 +24,7 @@ public class OpticalSensorPeripheral extends dev.simulated_team.simulated.compat
     }
 
     /**
-     * Check whether the beam meets anything within range.
-     *
-     * @return True if it does.
+     * True if the beam hits something within range.
      */
     @Override
     @LuaFunction
@@ -34,9 +33,7 @@ public class OpticalSensorPeripheral extends dev.simulated_team.simulated.compat
     }
 
     /**
-     * Get the distance to what the beam meets.
-     *
-     * @return The distance in blocks.
+     * Distance to what the beam hits, in blocks.
      */
     @Override
     @LuaFunction
@@ -45,9 +42,7 @@ public class OpticalSensorPeripheral extends dev.simulated_team.simulated.compat
     }
 
     /**
-     * Get the block the beam meets.
-     *
-     * @return Its id, such as {@code "minecraft:stone"}.
+     * Block ID of what the beam hits, such as {@code "minecraft:stone"}.
      */
     @Override
     @LuaFunction

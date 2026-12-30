@@ -4,30 +4,17 @@ module: [kind=guide] mainthread
 
 # Yielding peripheral calls and the parallel idiom
 
-Many Create: Avionics peripherals expose **setters** that mutate world state
-— `throttle_lever.setSignal`, `propeller_bearing.assemble`,
-`gas_provider.setTargetAmount`, and so on. Every one of these is marked in the
-docs with the line:
+Methods that change blocks in the world wait until the next server tick before returning.
 
-> Yields until the next server tick.
-
-This page explains what that means and how to make scripts fast despite it.
+<a id="why-setters-yield"></a>
 
 ## Why setters yield
 
-CC: Tweaked runs Lua scripts on a separate thread from the one that owns
-Minecraft block-entity state. Any code that mutates a block entity, plays a
-sound, sends a sync packet to clients, or spawns/removes an entity **must**
-run on the server thread, or it would race with vanilla's own writes.
+CC: Tweaked runs Lua on its own thread. Changing a block has to happen on the server thread, so a
+setter schedules its work for the next tick (50 ms, 20 Hz) and pauses your script until then.
+Read-only getters like `getSignal` and `getAngle` return right away.
 
-Internally, `@LuaFunction(mainThread = true)` schedules the call to run at the
-start of the next server tick (50 ms / 20 Hz) and suspends the Lua coroutine
-until the result is ready. Read-only getters (`getSignal`, `getAngle`,
-`isAssembled`, ...) don't have to do this and return immediately.
-
-This is structural, not lazy: there is no version of these setters that
-doesn't yield, because the underlying writes require the server thread. We
-can't safely "fix" it.
+<a id="what-sequential-setter-loops-cost-you"></a>
 
 ## What sequential setter loops cost you
 
@@ -46,8 +33,9 @@ while true do
 end
 ```
 
-Four sequential setters → **4 ticks per autopilot iteration → 5 Hz**, even
-though every write could land on the same tick.
+Calling four setters one after another takes four ticks per loop, or 5 Hz.
+
+<a id="the-fix-parallel-waitforall"></a>
 
 ## The fix: `parallel.waitForAll`
 
@@ -63,50 +51,46 @@ while true do
 end
 ```
 
-All four mainThread tasks are queued before the next tick boundary, the
-server thread executes all four in that one tick, and four `task_complete`
-events fire back into the Lua VM. The autopilot now runs at **20 Hz**.
+`parallel.waitForAll` runs each function until it yields, so all four calls are queued before the
+next tick and run together. The loop is back at 20 Hz.
 
-`parallel.waitForAll` is a cooperative scheduler in pure Lua (~50 lines in
-CC's `parallel` API). It runs the supplied functions as coroutines, switching
-between them whenever they yield, and returns when all have finished. There
-is no real concurrency — only one coroutine is running at any instant — but
-because every yield is "wait for the next event from the server," batching
-multiple suspended coroutines lets a single tick fulfill all of them.
+Your script can keep that up, but the drivetrain can't. Every new setting on an analog transmission,
+speed controller, motor, gearshift or clutch stops everything behind it for a moment, and more than
+about twice a second for long breaks the blocks. So read at full speed, but only send a setting when
+it has really changed, and not more than twice a second.
+[Writing scripts for a ship](writing_scripts.html#loop) does it that way.
+
+<a id="when-parallel-doesn-t-help"></a>
 
 ## When `parallel` *doesn't* help
 
-- **A single setter call.** One `setSignal` always costs one tick. Wrapping
-  it in `parallel` is just overhead.
-- **Reads.** Most read-only getters don't yield, so the win is small. The big
-  exception is reading from peripherals across a wired network — those can
-  yield, and `parallel` does help there.
-- **Racing the same write.** Don't fire two `setSignal(0)` and `setSignal(15)`
-  in parallel branches: both land on the same tick, and the order isn't
-  defined. Use `parallel` for *independent* writes only.
+- A single setter call still costs one tick.
+- Most getters return immediately, though reads over a wired network can yield and benefit from
+  batching.
+- Setting the same block from two branches in one batch lands on the same tick in an undefined
+  order.
+
+<a id="other-useful-patterns"></a>
 
 ## Other useful patterns
 
-- `parallel.waitForAny(f1, f2)` returns as soon as **any** function finishes
-  — pair with `os.startTimer` to put a deadline on a slow `mainThread` call.
-- Inside one coroutine the code is still serialized; if you want N writes to
-  go in parallel, you need N branches.
-- Don't pre-call: `parallel.waitForAll(setSignal(5), ...)` evaluates
-  `setSignal(5)` *before* `parallel` ever runs. Always pass functions —
-  either references or lambdas.
+- Pass functions (`function() setSignal(5) end`). Writing `parallel.waitForAll(setSignal(5), ...)`
+  runs `setSignal(5)` before `parallel.waitForAll` even starts.
+- Give each yielding call its own function. Calls inside the same function still run one after
+  another.
+- Pair `parallel.waitForAny` with `os.startTimer` to put a timeout on a slow call.
+
+<a id="methods-that-yield"></a>
 
 ## Methods that yield
 
-The following methods are all `mainThread` and will yield until the next
-tick:
-
-| Peripheral             | Method                                  |
-|------------------------|-----------------------------------------|
-| `analog_transmission`  | `setSignal`, `releaseSignal`            |
-| `gas_provider`         | `setTargetAmount`                       |
+| Peripheral | Method |
+|---|---|
+| `analog_transmission` | `setSignal`, `releaseSignal` |
+| `gas_provider` | `setTargetAmount` |
 | `gyroscopic_propeller_bearing` | `setManualTarget`, `clearManualTarget` |
-| `laser_pointer`        | `setColor`, `setRainbow`                |
-| `name_plate`           | `setName`                               |
-| `propeller_bearing`    | `setThrustHandedness`, `assemble`, `disassemble` |
-| `throttle_lever`       | `setSignal`                             |
-| `torsion_spring`       | `setLimit`                              |
+| `laser_pointer` | `setColor`, `setRainbow` |
+| `name_plate` | `setName` |
+| `propeller_bearing` | `setThrustHandedness`, `assemble`, `disassemble` |
+| `throttle_lever` | `setSignal` |
+| `torsion_spring` | `setLimit` |

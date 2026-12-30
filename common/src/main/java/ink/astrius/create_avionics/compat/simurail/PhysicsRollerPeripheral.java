@@ -32,10 +32,9 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * A Create Simurail physics roller: Create's mechanical roller for a rail car. While powered by
- * redstone and linked to a bogey that is on a track, it paves along the track as the car moves,
- * with the material in its filter, drawn from the inventories around it. Mode and material are
- * Create's own settings on the block, read and set here as from its value boxes.
+ * Create Simurail's mechanical roller for a rail car. When powered by redstone and linked to a
+ * bogey on a track, it paves along the track as the car moves, pulling the filtered material from
+ * adjacent inventories.
  *
  * @cc.module physics_roller
  */
@@ -63,9 +62,7 @@ public final class PhysicsRollerPeripheral implements IPeripheral {
     }
 
     /**
-     * Check whether the roller is paving right now: powered, on a track, and moving along it.
-     *
-     * @return True while it paves.
+     * True while the roller is paving: powered, on a track, and moving.
      */
     @LuaFunction(mainThread = true)
     public final boolean isPaving() {
@@ -75,9 +72,7 @@ public final class PhysicsRollerPeripheral implements IPeripheral {
     }
 
     /**
-     * Get how the roller paves.
-     *
-     * @return {@code "tunnel_pave"}, {@code "straight_fill"} or {@code "wide_fill"}.
+     * The paving mode: {@code "tunnel_pave"}, {@code "straight_fill"} or {@code "wide_fill"}.
      */
     @LuaFunction
     public final @Nullable String getMode() {
@@ -86,10 +81,10 @@ public final class PhysicsRollerPeripheral implements IPeripheral {
     }
 
     /**
-     * Set how the roller paves, as its value box does.
+     * Set how the roller paves.
      *
      * @param mode {@code "tunnel_pave"}, {@code "straight_fill"} or {@code "wide_fill"}.
-     * @throws LuaException If the mode isn't one of those.
+     * @throws LuaException If {@code mode} isn't one of those.
      */
     @LuaFunction(mainThread = true)
     public final void setMode(final String mode) throws LuaException {
@@ -111,9 +106,8 @@ public final class PhysicsRollerPeripheral implements IPeripheral {
     }
 
     /**
-     * Get the material the roller paves with, from its filter.
-     *
-     * @return The item id, such as {@code "minecraft:gravel"}, or nil if the filter is empty.
+     * The item id in the roller's filter, such as {@code "minecraft:gravel"}, or {@code nil} if the
+     * filter is empty.
      */
     @LuaFunction
     public final @Nullable String getMaterial() {
@@ -123,13 +117,12 @@ public final class PhysicsRollerPeripheral implements IPeripheral {
     }
 
     /**
-     * Set the material the roller paves with, as its filter slot does. The roller only takes
-     * blocks it can pave with.
+     * Set the material in the roller's filter. Only accepts blocks the roller can pave with.
      *
      * @param item An item id such as {@code "minecraft:gravel"}, or nil to clear the filter.
-     * @return True if the roller took it.
+     * @return True if the roller accepted it.
      * @throws LuaException If the item id doesn't exist.
-     * @cc.tparam string|nil item An item id, or nil to clear the filter.
+     * @cc.tparam string|nil item Item id, or {@code nil} to clear the filter.
      */
     @LuaFunction(mainThread = true)
     public final boolean setMaterial(final Optional<String> item) throws LuaException {
@@ -149,9 +142,7 @@ public final class PhysicsRollerPeripheral implements IPeripheral {
     }
 
     /**
-     * Count how much paving material the inventories around the roller hold.
-     *
-     * @return The number of items that match the roller's material.
+     * How many items matching the filter are in the inventories around the roller.
      */
     @LuaFunction(mainThread = true)
     public final int getMaterialCount() {
@@ -177,10 +168,8 @@ public final class PhysicsRollerPeripheral implements IPeripheral {
     }
 
     /**
-     * Get the bogey the roller follows.
-     *
-     * @return The bogey's name if the bridge lists it, else its drivetrain-style id; nil if the
-     * roller isn't linked to a bogey.
+     * The bogey the roller follows: its peripheral name if the bridge lists it, its drivetrain id
+     * otherwise, or {@code nil} if unlinked.
      */
     @LuaFunction(mainThread = true)
     public final @Nullable String getBogey() {

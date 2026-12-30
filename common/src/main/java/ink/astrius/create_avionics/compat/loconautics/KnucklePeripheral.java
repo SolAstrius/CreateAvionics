@@ -19,11 +19,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * A Create: Loconautics knuckle coupler: one end of a rail car. Tells whether it is coupled and
- * to what, whether a redstone signal keeps it open, and how far the coupling is stretched, and
- * uncouples it as a wrench does. Knuckles couple by Loconautics' own rules, when two meet face
- * to face with neither held open. Read from the knuckle by reflection, so Loconautics isn't a
- * build dependency.
+ * A Create: Loconautics knuckle coupler on the end of a rail car. Cars couple automatically when
+ * two knuckles meet face to face with neither held open.
  *
  * @cc.module knuckle
  */
@@ -56,9 +53,7 @@ public final class KnucklePeripheral implements IPeripheral {
     }
 
     /**
-     * Check whether this knuckle holds another car.
-     *
-     * @return True if coupled.
+     * True if coupled to another car.
      */
     @LuaFunction
     public final boolean isCoupled() {
@@ -66,11 +61,8 @@ public final class KnucklePeripheral implements IPeripheral {
     }
 
     /**
-     * Check whether a redstone signal keeps the knuckle open: a signal on the block behind it, or
-     * from a locomotive panel. An open knuckle doesn't couple, and a coupling lets go while either
-     * of its knuckles is open.
-     *
-     * @return True while it is held open.
+     * True while redstone (on the block behind it or from a locomotive panel) holds the knuckle
+     * open. While either knuckle is open, the coupling lets go and won't couple.
      */
     @LuaFunction(mainThread = true)
     public final boolean isHeld() {
@@ -78,11 +70,9 @@ public final class KnucklePeripheral implements IPeripheral {
     }
 
     /**
-     * Check whether the knuckle has let go of a car because a redstone signal opened it, and still
-     * remembers that car. When the signal goes and the cars still stand together, it takes the
-     * same car again.
-     *
-     * @return True while it is letting go.
+     * True while the knuckle has let go of a car because redstone opened it and still remembers
+     * that car. If the signal turns off while the cars still touch, it couples to the same car
+     * again.
      */
     @LuaFunction
     public final boolean isReleasing() {
@@ -90,11 +80,11 @@ public final class KnucklePeripheral implements IPeripheral {
     }
 
     /**
-     * Uncouple, as a wrench does: both knuckles of the coupling let go. In Loconautics 0.1.4 they
-     * couple again after 3 seconds if they still meet, so move the cars apart by then, or hold
-     * the knuckle open with redstone to keep the train cut where it stands.
+     * Uncouple both knuckles, like clicking with a wrench. In Loconautics 0.1.4 they couple again
+     * after 3 seconds if they still touch, so pull the cars apart before then or hold the knuckle
+     * open with redstone.
      *
-     * @return True if it was coupled.
+     * @return {@code true} if it was coupled.
      */
     @LuaFunction(mainThread = true)
     public final boolean uncouple() {
@@ -107,12 +97,15 @@ public final class KnucklePeripheral implements IPeripheral {
     }
 
     /**
-     * Get what this knuckle holds.
-     *
-     * @return Nil if it isn't coupled. Otherwise a table with {@code id}, the other knuckle's
-     * drivetrain-style id; and, if the other car has an avionics controller, {@code car} (that
-     * car's prefix, as its names start), {@code knuckle} (the other knuckle's name) and
-     * {@code side} ({@code "fore"} or {@code "aft"}, which end of that car it is on).
+     * The knuckle on the other car, or {@code nil} if uncoupled. {@code car}, {@code knuckle}, and
+     * {@code side} are only included when the other car has an avionics controller:
+     * <ul>
+     *   <li>{@code id}: the other knuckle's drivetrain-style id.</li>
+     *   <li>{@code car}: the other car's peripheral prefix.</li>
+     *   <li>{@code knuckle}: the other knuckle's peripheral name.</li>
+     *   <li>{@code side}: which end of the other car it sits on ({@code "fore"} or
+     *       {@code "aft"}).</li>
+     * </ul>
      */
     @LuaFunction(mainThread = true)
     public final @Nullable Map<String, Object> getPartner() {
@@ -140,11 +133,9 @@ public final class KnucklePeripheral implements IPeripheral {
     }
 
     /**
-     * Get how far the coupling is stretched from its rest length, hinge to hinge: positive when
-     * the cars pull apart (the car ahead is hauling this one), negative when they press together.
-     * Loconautics lets go when the hinges are more than 8 blocks apart, which is a stretch of about 6.
-     *
-     * @return The stretch in blocks, or nil if the knuckle isn't coupled.
+     * How far the coupling is stretched from rest, hinge to hinge in blocks, or {@code nil} if
+     * uncoupled. Positive when the cars pull apart, negative when they push together. The coupling
+     * lets go when the hinges are more than 8 blocks apart (a stretch of about 6).
      */
     @LuaFunction(mainThread = true)
     public final @Nullable Double getStretch() {

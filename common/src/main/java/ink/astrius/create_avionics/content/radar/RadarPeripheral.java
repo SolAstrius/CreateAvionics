@@ -9,8 +9,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Radar Mk.1: one narrow beam straight out of the radar's face, swept twice a second. Reports
- * the first thing the beam meets and nothing to either side.
+ * Radar Mk.1 sends a single narrow beam straight out of its face twice a second. It detects the
+ * first thing in its path and nothing to either side.
  *
  * @cc.module radar
  */
@@ -33,13 +33,15 @@ public class RadarPeripheral implements IPeripheral {
     }
 
     /**
-     * Get what the beam is hitting.
-     *
-     * @return Nil if the beam meets nothing within range. Otherwise a table with {@code kind}
-     * ({@code "ship"}, {@code "terrain"}, or {@code "obstructed"} when the radar's own ship blocks
-     * its face), {@code distance} in blocks, {@code closingSpeed} in blocks per second (positive
-     * when approaching; 0 until the beam has held the same target for two sweeps), and for a ship
-     * whose transponder is on, its {@code name}.
+     * What the beam hits, or {@code nil} if nothing is in range:
+     * <ul>
+     *   <li>{@code kind}: {@code "ship"}, {@code "terrain"}, or {@code "obstructed"} if the radar's
+     *       own ship blocks its face</li>
+     *   <li>{@code distance}: distance in blocks</li>
+     *   <li>{@code closingSpeed}: blocks per second, positive when getting closer. Reads 0 until
+     *       the beam hits the same target two sweeps in a row.</li>
+     *   <li>{@code name}: the ship's name, if it's a ship with its transponder on</li>
+     * </ul>
      */
     @LuaFunction
     public final @Nullable Map<String, Object> getContact() {
@@ -56,9 +58,7 @@ public class RadarPeripheral implements IPeripheral {
     }
 
     /**
-     * Get the beam's range.
-     *
-     * @return The range in blocks.
+     * The beam's range, in blocks.
      */
     @LuaFunction
     public final double getRange() {

@@ -13,14 +13,8 @@ import java.util.Locale;
 import java.util.UUID;
 
 /**
- * A swivel bearing — Simulated's contraption assembler. Exposes the same
- * surface the player has via right-click empty hand (assemble/disassemble),
- * read-only state visible through goggles or the block itself (assembled
- * flag, target angle), and topology pointers to the bearing's plate and the
- * sub-level it rotates.
- *
- * <p>The bearing turns while the cog on its rim does. A script can say where it
- * should stop with {@code turnTo}; the cog is still what turns it.</p>
+ * Simulated's bearing for assembling and turning a sub-level. The cog on its rim is what turns it,
+ * and {@code turnTo} can tell it where to stop.
  *
  * @cc.module swivel_bearing
  */
@@ -38,9 +32,7 @@ public class SwivelBearingPeripheral extends SimKineticPeripheral<SwivelBearingB
     // --- Assembly ---
 
     /**
-     * Check whether the bearing has assembled a sub-level.
-     *
-     * @return True if assembled.
+     * True if the bearing has assembled a sub-level.
      */
     @LuaFunction
     public final boolean isAssembled() {
@@ -48,9 +40,7 @@ public class SwivelBearingPeripheral extends SimKineticPeripheral<SwivelBearingB
     }
 
     /**
-     * Assemble the bearing's contraption into a sub-level.
-     * Equivalent to a player right-clicking the bearing with an empty hand
-     * while it's not yet assembled. No-op if already assembled.
+     * Assemble the bearing's contraption into a sub-level. Does nothing if already assembled.
      */
     @LuaFunction(mainThread = true)
     public final void assemble() {
@@ -60,7 +50,7 @@ public class SwivelBearingPeripheral extends SimKineticPeripheral<SwivelBearingB
     }
 
     /**
-     * Disassemble the bearing's sub-level back into world blocks.
+     * Disassemble the sub-level back into world blocks.
      */
     @LuaFunction(mainThread = true)
     public final void disassemble() {
@@ -70,13 +60,9 @@ public class SwivelBearingPeripheral extends SimKineticPeripheral<SwivelBearingB
     // --- Angle ---
 
     /**
-     * Get the bearing's target angle, in degrees.
-     * This is where the bearing holds what it carries right now, moved on by the
-     * cog each tick. While it is on its way to an angle given to {@link #turnTo}
-     * it is not that angle yet; see {@link #getTurnTarget} for that, and
-     * {@link #getAngle} for where the carried part really is.
-     *
-     * @return The target angle in degrees.
+     * The angle in degrees where the bearing holds what it carries right now, moved along each tick
+     * by the cog. For the goal set with {@link #turnTo}, see {@link #getTurnTarget}. For where the
+     * carried part actually sits, see {@link #getAngle}.
      */
     @LuaFunction
     public final double getTargetAngle() {
@@ -84,9 +70,7 @@ public class SwivelBearingPeripheral extends SimKineticPeripheral<SwivelBearingB
     }
 
     /**
-     * Get the bearing's target angle, in radians.
-     *
-     * @return The target angle in radians.
+     * The bearing's target angle, in radians.
      */
     @LuaFunction
     public final double getTargetAngleRad() {
@@ -94,16 +78,14 @@ public class SwivelBearingPeripheral extends SimKineticPeripheral<SwivelBearingB
     }
 
     /**
-     * Turn to an angle and stay there, instead of turning on and on with the cog.
+     * Turn to an angle and hold it. The bearing takes the short way round at the cog's speed,
+     * whichever way the cog spins. If the cog stops, it stops too. A cog spinning one way can still
+     * drive a flap both ways without a gearshift.
      * <p>
-     * The cog on the bearing's rim still does the work: it goes there at the cog's
-     * speed, the short way round, whichever way the cog turns, and not at all while
-     * the cog stands still. So a cog that always turns can move a flap both ways,
-     * and stop it anywhere, without a gearshift. It holds the angle only while the
-     * bearing is locked ({@link #isLocked}), as it is by default; the angle is kept
-     * when the bearing is reloaded.
+     * It holds the angle only while locked ({@link #isLocked}), which is the default. The target is
+     * kept when the bearing reloads.
      *
-     * @param angle The angle in degrees, as {@link #getTargetAngle} counts them: 0 as assembled.
+     * @param angle In degrees, with 0 at the assembled position.
      * @throws LuaException If the angle is not a finite number.
      */
     @LuaFunction(mainThread = true)
@@ -115,9 +97,8 @@ public class SwivelBearingPeripheral extends SimKineticPeripheral<SwivelBearingB
     }
 
     /**
-     * Get the angle the bearing was told to turn to with {@link #turnTo}.
-     *
-     * @return The angle in degrees, from -180 to 180, or nil while the bearing just follows its cog.
+     * The angle set with {@link #turnTo} in degrees (-180 to 180), or {@code nil} while the bearing
+     * just follows its cog.
      */
     @LuaFunction
     public final Double getTurnTarget() {
@@ -125,7 +106,7 @@ public class SwivelBearingPeripheral extends SimKineticPeripheral<SwivelBearingB
     }
 
     /**
-     * Follow the cog again, turning for as long as it does.
+     * Stop holding a target angle and turn with the cog again.
      */
     @LuaFunction(mainThread = true)
     public final void release() {
@@ -133,11 +114,9 @@ public class SwivelBearingPeripheral extends SimKineticPeripheral<SwivelBearingB
     }
 
     /**
-     * Get the angle of what the bearing carries as it really is. It follows
-     * {@link #getTargetAngle} like on a stiff spring, so load, wind on a flap for one, can hold it
-     * off; an unlocked bearing lets it swing freely.
-     *
-     * @return The angle in degrees, from -180 to 180, or nil if the bearing isn't assembled.
+     * The actual angle of what the bearing carries in degrees (-180 to 180), or {@code nil} if not
+     * assembled. It follows {@link #getTargetAngle} on a stiff spring, so forces like wind on a
+     * flap can push it off. While unlocked, it swings freely.
      */
     @LuaFunction(mainThread = true)
     public final Double getAngle() {
@@ -147,11 +126,8 @@ public class SwivelBearingPeripheral extends SimKineticPeripheral<SwivelBearingB
     // --- Topology ---
 
     /**
-     * Get the id of the bearing's paired plate block, or nil if no plate is
-     * linked. Same id flavor as {@code getSelfId} on a peripheral wrapped
-     * around the plate; equality-comparable.
-     *
-     * @return The plate's id, or nil.
+     * The id of the paired plate block, or {@code nil} if none is linked. Matches {@code getSelfId}
+     * on the plate.
      */
     @LuaFunction
     public final String getPlateId() {
@@ -160,10 +136,7 @@ public class SwivelBearingPeripheral extends SimKineticPeripheral<SwivelBearingB
     }
 
     /**
-     * Get the UUID of the sub-level this bearing's contraption rotates as,
-     * or nil when the bearing isn't currently assembled.
-     *
-     * @return The sub-level UUID string, or nil.
+     * The UUID of the assembled sub-level, or {@code nil} if not assembled.
      */
     @LuaFunction
     public final String getSubLevelId() {
@@ -178,11 +151,7 @@ public class SwivelBearingPeripheral extends SimKineticPeripheral<SwivelBearingB
     }
 
     /**
-     * Check whether the bearing is currently asserting its rotational lock.
-     * True when the block state is powered (the bearing is actively holding
-     * its attached sub-level fixed against the parent).
-     *
-     * @return True if locked.
+     * True if the bearing is locked and holding its sub-level in place.
      */
     @LuaFunction
     public final boolean isLocked() {
@@ -190,17 +159,13 @@ public class SwivelBearingPeripheral extends SimKineticPeripheral<SwivelBearingB
     }
 
     /**
-     * Get the bearing's locking mode — how it reacts to redstone signal.
-     * One of:
+     * How the bearing's lock reacts to redstone:
      * <ul>
-     *   <li>{@code "locked_always"} — locked regardless of signal</li>
-     *   <li>{@code "locked_default"} — locked at rest; signal unlocks</li>
-     *   <li>{@code "unlocked_default"} — unlocked at rest; signal locks</li>
-     *   <li>{@code "unlocked_always"} — unlocked regardless of signal</li>
+     *   <li>{@code "locked_always"}: always locked</li>
+     *   <li>{@code "locked_default"}: locked, redstone unlocks it</li>
+     *   <li>{@code "unlocked_default"}: unlocked, redstone locks it</li>
+     *   <li>{@code "unlocked_always"}: always unlocked</li>
      * </ul>
-     * Mirrors the in-game scroll option.
-     *
-     * @return The current locking mode.
      */
     @LuaFunction
     public final String getLockingMode() {
@@ -208,10 +173,9 @@ public class SwivelBearingPeripheral extends SimKineticPeripheral<SwivelBearingB
     }
 
     /**
-     * Set the bearing's locking mode. See {@link #getLockingMode} for the
-     * accepted values.
+     * Set how the bearing's lock reacts to redstone.
      *
-     * @param mode The new locking mode.
+     * @param mode See {@link #getLockingMode} for the values.
      */
     @LuaFunction(mainThread = true)
     public final void setLockingMode(final String mode) throws LuaException {
@@ -229,11 +193,8 @@ public class SwivelBearingPeripheral extends SimKineticPeripheral<SwivelBearingB
     // --- Assembly diagnostics ---
 
     /**
-     * Get the message from the bearing's most recent failed assembly attempt,
-     * or nil if the last {@link #assemble} call succeeded (or none has been
-     * made yet).
-     *
-     * @return The failure message, or nil.
+     * The error message from the last {@link #assemble} call, or {@code nil} if it succeeded or
+     * hasn't been called.
      */
     @LuaFunction
     public final String getLastAssemblyException() {

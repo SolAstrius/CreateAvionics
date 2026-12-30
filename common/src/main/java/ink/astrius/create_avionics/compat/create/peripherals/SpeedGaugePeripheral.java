@@ -33,20 +33,9 @@ import com.simibubi.create.content.kinetics.gauge.SpeedGaugeBlockEntity;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Drop-in replacement for Create's {@code Create_Speedometer} peripheral.
- * <p>
- * <b>Preserved from Create:</b> {@code getSpeed} (same value and Lua
- * semantics as Create's implementation — both call the underlying block's
- * speed; the value is inherited from the kinetic SCADA pack here) and the
- * {@code speed_change} event fired on kinetic state changes.
- * <p>
- * <b>Added (Avionics):</b> the full kinetic SCADA pack — {@code getSelfId},
- * {@code getSourceId}, {@code getSubnetworkAnchorId}, {@code getNetworkId},
- * {@code getKind} (returns {@code "passthrough"} on a Speedometer),
- * {@code hasSource}, {@code isOverstressed}, plus per-block
- * {@code getStressImpact} / {@code getStressContribution} (both 0 on a gauge,
- * harmless). Speedometer becomes a topology probe in addition to its
- * traditional role.
+ * Create's speedometer, with the Avionics kinetic methods added ({@code getKind} is
+ * {@code "passthrough"}). Keeps Create's {@code getSpeed} and fires the {@code speed_change} event
+ * when its kinetic state changes.
  *
  * @cc.module Create_Speedometer
  */

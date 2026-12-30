@@ -14,14 +14,8 @@ import net.minecraft.world.item.ItemStack;
 import java.util.List;
 
 /**
- * One wheel of a vehicle. On top of the kinetic SCADA surface, exposes
- * independent script overrides for steering and braking (each replacing
- * the corresponding redstone read), plus suspension and tire reads.
- * <p>To drive a 4-wheeled vehicle from one computer: assemble all four
- * mounts as separate peripherals (e.g. via {@code peripheral.find} or
- * named modems) and call {@link #setSteering} / {@link #setBrake} on
- * each with the same input. Drive force itself comes from the Create
- * kinetic network feeding the axles — pair with {@code speed_controller}.
+ * One wheel of a vehicle. Steering and braking are set on each wheel separately, while drive power
+ * comes from the shaft feeding the axle.
  *
  * @cc.module wheel_mount
  */
@@ -47,13 +41,9 @@ public class WheelMountPeripheral extends SimKineticPeripheral<WheelMountBlockEn
     // --- Steering ---
 
     /**
-     * Install a steering override. Replaces the side-redstone read so the
-     * wheel turns by {@code value × 30°} regardless of redstone.
-     * <p>Calling {@link #setSteering} on every wheel of a vehicle with the
-     * same value gives parallel steering. For real Ackermann geometry the
-     * caller computes per-wheel angles and writes them individually.
+     * Steer the wheel by {@code value} × 30°, overriding side redstone.
      *
-     * @param value Steering input in [-1, 1]. Out-of-range values are clamped.
+     * @param value From -1 to 1, clamped.
      */
     @LuaFunction(mainThread = true)
     public final void setSteering(final double value) {
@@ -61,16 +51,17 @@ public class WheelMountPeripheral extends SimKineticPeripheral<WheelMountBlockEn
         this.ext().setSteeringOverride((int) Math.round(clamped * 15.0));
     }
 
-    /** Release the steering override; the wheel resumes reading side redstone. */
+    /**
+     * Stop overriding steering and go back to reading side redstone.
+     */
     @LuaFunction(mainThread = true)
     public final void clearSteering() {
         this.ext().clearSteeringOverride();
     }
 
     /**
-     * @return The currently-applied steering input in [-1, 1]. When override
-     *         is active, this is the script value; otherwise it is the live
-     *         redstone differential normalized to the same range.
+     * The active steering input from -1 to 1, from {@link #setSteering} if overridden or from side
+     * redstone otherwise.
      */
     @LuaFunction
     public final double getSteering() {
@@ -78,15 +69,16 @@ public class WheelMountPeripheral extends SimKineticPeripheral<WheelMountBlockEn
     }
 
     /**
-     * @return Current steering angle in degrees, computed from the active
-     *         signal. Maxes at ±30° (the wheel's hard-clamped range).
+     * The steering angle in degrees, from -30 to 30.
      */
     @LuaFunction
     public final double getSteeringAngle() {
         return TickFrame.read(this.blockEntity, "getSteeringAngle", () -> -(this.ext().getSteeringSignalValue() / 15.0) * 45.0 * (30.0 / 45.0));
     }
 
-    /** @return True when the steering input is currently script-driven. */
+    /**
+     * True while steering is set by {@link #setSteering}.
+     */
     @LuaFunction
     public final boolean isSteeringOverridden() {
         return this.ext().isSteeringOverridden();
@@ -95,10 +87,9 @@ public class WheelMountPeripheral extends SimKineticPeripheral<WheelMountBlockEn
     // --- Brake ---
 
     /**
-     * Install a brake override. Replaces the top-of-block redstone read on
-     * both server-side physics and the client-side visual.
+     * Apply the brake, overriding top redstone.
      *
-     * @param value Brake strength in [0, 1]. Out-of-range values are clamped.
+     * @param value From 0 to 1, clamped.
      */
     @LuaFunction(mainThread = true)
     public final void setBrake(final double value) {
@@ -106,27 +97,33 @@ public class WheelMountPeripheral extends SimKineticPeripheral<WheelMountBlockEn
         this.ext().setBrakeOverride((int) Math.round(clamped * 15.0));
     }
 
-    /** Release the brake override; the wheel resumes reading top-redstone. */
+    /**
+     * Stop overriding the brake and go back to reading top redstone.
+     */
     @LuaFunction(mainThread = true)
     public final void clearBrake() {
         this.ext().clearBrakeOverride();
     }
 
-    /** @return The currently-applied brake strength in [0, 1]. */
+    /**
+     * The active brake strength, from 0 to 1.
+     */
     @LuaFunction
     public final double getBrake() {
         return this.ext().getBrakeSignalValue() / 15.0;
     }
 
-    /** @return True when the brake input is currently script-driven. */
+    /**
+     * True while the brake is set by {@link #setBrake}.
+     */
     @LuaFunction
     public final boolean isBrakeOverridden() {
         return this.ext().isBrakeOverridden();
     }
 
     /**
-     * Release both steering and brake; the wheel resumes reading redstone. With Gadgets &amp; Gizmos,
-     * whose {@code setLeft}, {@code setRight} and {@code setControls} work on this wheel too, theirs as well.
+     * Clear both the steering and brake overrides so the wheel reads redstone again. Also clears
+     * Gadgets &amp; Gizmos' {@code setLeft}, {@code setRight} and {@code setControls} overrides.
      */
     @LuaFunction(mainThread = true)
     public final void clearControls() {
@@ -144,15 +141,16 @@ public class WheelMountPeripheral extends SimKineticPeripheral<WheelMountBlockEn
 
     // --- Tire / state ---
 
-    /** @return True when a tire item is installed in the mount. */
+    /**
+     * True if a tire is installed.
+     */
     @LuaFunction
     public final boolean hasTire() {
         return this.tire() != null;
     }
 
     /**
-     * @return The radius of the installed tire, in blocks; {@code 0} when
-     *         no tire is installed.
+     * The tire's radius in blocks, or 0 with no tire.
      */
     @LuaFunction
     public final double getTireRadius() {
@@ -161,10 +159,8 @@ public class WheelMountPeripheral extends SimKineticPeripheral<WheelMountBlockEn
     }
 
     /**
-     * @return Live suspension extension distance. Larger values mean the
-     *         wheel hangs lower below its mount; small (and clamped to
-     *         {@code 0.5} when no tire is loaded) means compressed against
-     *         the chassis.
+     * How far the wheel hangs below its mount. Larger is lower, small is compressed. Clamped to 0.5
+     * with no tire.
      */
     @LuaFunction
     public final double getExtension() {
@@ -172,11 +168,9 @@ public class WheelMountPeripheral extends SimKineticPeripheral<WheelMountBlockEn
     }
 
     /**
-     * Get how fast the wheel is turning: with the ground while it touches it, with the axle while
-     * lifted, and in between when it slips. 0 with no tire.
-     *
-     * @return The wheel's angular velocity in radians per tick; positive rolls the vehicle towards
-     *         the north or west of its own axes, negative towards the south or east.
+     * How fast the wheel turns, in radians per tick, or 0 with no tire. Positive rolls the vehicle
+     * towards the north or west of its own axes, and negative towards the south or east. Follows
+     * the ground when touching, the axle when lifted, and between the two while slipping.
      */
     @LuaFunction
     public final double getAngularVelocity() {
@@ -184,9 +178,8 @@ public class WheelMountPeripheral extends SimKineticPeripheral<WheelMountBlockEn
     }
 
     /**
-     * @return Friction coefficient of the block currently under the wheel.
-     *         {@code 1.0} when airborne or on a "normal" block; lower on
-     *         ice and similar low-friction surfaces.
+     * Friction of the block under the wheel: 1.0 on normal blocks or in the air, and lower on ice
+     * and other slick surfaces.
      */
     @LuaFunction
     public final double getTouchingFriction() {
@@ -194,8 +187,7 @@ public class WheelMountPeripheral extends SimKineticPeripheral<WheelMountBlockEn
     }
 
     /**
-     * @return True when the wheel is detached from terrain (suspension
-     *         travel exceeded). A lifted wheel has no traction.
+     * True while the wheel is off the ground.
      */
     @LuaFunction
     public final boolean isLiftedUp() {

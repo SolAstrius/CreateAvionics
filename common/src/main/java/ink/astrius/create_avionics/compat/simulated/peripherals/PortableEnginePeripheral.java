@@ -6,8 +6,7 @@ import ink.astrius.create_avionics.compat.TickFrame;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /**
- * A fuel-burning engine. Reports remaining burn time, fuel/superheat state,
- * lit state, and the kinetic output it generates.
+ * A fuel-burning engine that drives a shaft.
  *
  * @cc.module portable_engine
  */
@@ -25,15 +24,8 @@ public class PortableEnginePeripheral extends SimKineticPeripheral<PortableEngin
     // --- Fuel state ---
 
     /**
-     * Get the burn time remaining on the active fuel item.
-     * Burn time remaining on the currently-burning fuel item, in ticks. While
-     * lit, decrements by exactly 1 per game tick (20/s) regardless of signal,
-     * speed, stress, or superheating. Do not finite-difference this to
-     * "measure" a fuel rate: the rate is a game constant, and sampling across
-     * a refill event from the inventory will jump the value upward and make
-     * the naive rate look wrong.
-     *
-     * @return The active fuel's remaining burn time in ticks.
+     * Ticks left on the fuel item that's burning now. {@code getTotalBurnTime} counts the rest of
+     * the stack too.
      */
     @LuaFunction
     public final int getBurnTime() {
@@ -41,13 +33,7 @@ public class PortableEnginePeripheral extends SimKineticPeripheral<PortableEngin
     }
 
     /**
-     * Get the total burn time across the active fuel plus the inventory.
-     * Total burn time across the currently-burning fuel plus the remaining
-     * stack in the inventory, in ticks. Divide by 20 for seconds of
-     * endurance; this is the right field to use for "how long until I run
-     * out" rather than getBurnTime(), which only covers the active item.
-     *
-     * @return The total remaining burn time in ticks.
+     * Ticks of fuel left across the burning item and the stack in the inventory.
      */
     @LuaFunction
     public final int getTotalBurnTime() {
@@ -55,9 +41,7 @@ public class PortableEnginePeripheral extends SimKineticPeripheral<PortableEngin
     }
 
     /**
-     * Check whether the engine is superheated.
-     *
-     * @return True if superheated.
+     * True if the engine is superheated.
      */
     @LuaFunction
     public final boolean isSuperHeated() {
@@ -65,9 +49,7 @@ public class PortableEnginePeripheral extends SimKineticPeripheral<PortableEngin
     }
 
     /**
-     * Check whether the active fuel is infinite.
-     *
-     * @return True if the active fuel is infinite.
+     * True if the active fuel item is infinite.
      */
     @LuaFunction
     public final boolean isCurrentFuelInfinite() {
@@ -75,9 +57,7 @@ public class PortableEnginePeripheral extends SimKineticPeripheral<PortableEngin
     }
 
     /**
-     * Check whether the total fuel supply is infinite.
-     *
-     * @return True if the total fuel is infinite.
+     * True if the engine's fuel supply is infinite.
      */
     @LuaFunction
     public final boolean isTotalFuelInfinite() {
@@ -87,9 +67,7 @@ public class PortableEnginePeripheral extends SimKineticPeripheral<PortableEngin
     // --- Engine state ---
 
     /**
-     * Check whether the engine is currently lit.
-     *
-     * @return True if lit.
+     * True if the engine is lit.
      */
     @LuaFunction
     public final boolean isLit() {
@@ -99,10 +77,7 @@ public class PortableEnginePeripheral extends SimKineticPeripheral<PortableEngin
     // --- Kinetic output ---
 
     /**
-     * Get the engine's generated speed (the speed the engine sources into
-     * its network when running, before kinetic-graph propagation).
-     *
-     * @return The generated speed.
+     * The speed the engine puts into its network when running.
      */
     @LuaFunction
     public final double getGeneratedSpeed() {

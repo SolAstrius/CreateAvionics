@@ -5,8 +5,7 @@ import dev.simulated_team.simulated.content.blocks.lasers.laser_sensor.LaserSens
 import ink.astrius.create_avionics.compat.TickFrame;
 
 /**
- * A laser-receiving sensor. Reports the redstone power it emits and the
- * distance to the nearest laser hit.
+ * A sensor that detects laser beams hitting it.
  *
  * @cc.module laser_sensor
  */
@@ -22,9 +21,7 @@ public class LaserSensorPeripheral extends SimPeripheral<LaserSensorBlockEntity>
     }
 
     /**
-     * Get the sensor's current redstone output.
-     *
-     * @return Current redstone output 0..15.
+     * Redstone power the sensor is emitting, from 0 to 15.
      */
     @LuaFunction
     public final int getPower() {
@@ -32,10 +29,8 @@ public class LaserSensorPeripheral extends SimPeripheral<LaserSensorBlockEntity>
     }
 
     /**
-     * Get the distance to the closest pointer hit observed last tick.
-     * Returns nil when no laser is currently striking the sensor.
-     *
-     * @return The hit distance, or nil if no hit.
+     * Distance to the nearest laser pointer hitting the sensor last tick, or {@code nil} if none
+     * hit it.
      */
     @LuaFunction
     public final Double getClosestHitDistance() {

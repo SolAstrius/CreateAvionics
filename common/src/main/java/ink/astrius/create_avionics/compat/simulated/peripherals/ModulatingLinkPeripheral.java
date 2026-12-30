@@ -23,9 +23,7 @@ public class ModulatingLinkPeripheral extends dev.simulated_team.simulated.compa
     }
 
     /**
-     * Get the distance to the closest transmitter it hears.
-     *
-     * @return The distance in blocks.
+     * Distance in blocks to the closest transmitter it hears.
      */
     @Override
     @LuaFunction

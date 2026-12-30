@@ -20,10 +20,7 @@ public abstract class LinearActuatorPeripheral<T extends LinearActuatorBlockEnti
     // --- Assembly ---
 
     /**
-     * Check whether the block has assembled its contraption (for an elevator, its cabin) and is
-     * running.
-     *
-     * @return True if running.
+     * True if the cabin is assembled.
      */
     @LuaFunction
     public final boolean isAssembled() {
@@ -31,8 +28,7 @@ public abstract class LinearActuatorPeripheral<T extends LinearActuatorBlockEnti
     }
 
     /**
-     * Assemble the contraption. Equivalent to a player right-clicking the block with an empty hand
-     * while it's stopped. No-op if already assembled.
+     * Assemble the cabin. Does nothing if already assembled.
      */
     @LuaFunction(mainThread = true)
     public final void assemble() {
@@ -42,8 +38,7 @@ public abstract class LinearActuatorPeripheral<T extends LinearActuatorBlockEnti
     }
 
     /**
-     * Disassemble the contraption. A rope pulley also puts back its rope blocks and the magnet
-     * block beneath them. No-op if not assembled.
+     * Turn the cabin back into blocks. Does nothing if not assembled.
      */
     @LuaFunction(mainThread = true)
     public final void disassemble() {
@@ -55,10 +50,8 @@ public abstract class LinearActuatorPeripheral<T extends LinearActuatorBlockEnti
     // --- State ---
 
     /**
-     * Get the current extension distance, in blocks. For a pulley, 0 is the platform or cabin at
-     * the pulley's level and positive is below it. Continuous; interpolated to the current tick.
-     *
-     * @return The current offset in blocks.
+     * How far down the cable is extended, in blocks. 0 is at the pulley and positive is below it,
+     * fractional while moving.
      */
     @LuaFunction
     public final double getOffset() {
@@ -66,10 +59,8 @@ public abstract class LinearActuatorPeripheral<T extends LinearActuatorBlockEnti
     }
 
     /**
-     * Get the current movement speed in blocks per tick. Signed: positive means extending (for a
-     * pulley, descending), negative means retracting (ascending), 0 when stopped.
-     *
-     * @return The movement speed.
+     * Current vertical speed in blocks per tick: positive going down, negative going up, 0 when
+     * stopped.
      */
     @LuaFunction
     public final double getMovementSpeed() {
@@ -88,11 +79,8 @@ public abstract class LinearActuatorPeripheral<T extends LinearActuatorBlockEnti
     // --- Errors ---
 
     /**
-     * Get the last assembly error message, or nil if the last attempt
-     * succeeded or no attempt has been made. Same text the goggles show on a
-     * block whose last assembly failed.
-     *
-     * @return The error message, or nil.
+     * Why the last assembly failed (the same message Engineer's Goggles show), or {@code nil} if it
+     * succeeded or no attempt has been made.
      */
     @LuaFunction
     public final String getLastAssemblyError() {
