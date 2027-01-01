@@ -49,7 +49,7 @@ against stock Simulated/Aeronautics jars.
   steam_vent)*
 - Weather and climate mods *(optional, read by the instruments)*: Thermoo,
   Serene Seasons, Ecliptic Seasons, Cold Sweat, ProtoManly's Weather, Project Atmosphere,
-  Petrichor, Hoarfrost
+  Advanced Weather, Petrichor, Hoarfrost
 
 Avionics has blocks, so it is needed on clients as well as the server.
 

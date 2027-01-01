@@ -35,6 +35,9 @@ The `source` field of `read` tells you where a reading came from:
 - Precipitation measures what falls on the rain gauge, with snow counted as its melted water.
   Anything solid or liquid straight above it in the world blocks the gauge. That includes terrain,
   another ship or part of its own tilted ship.
+- With [Advanced Weather](https://modrinth.com/mod/advanced-weather) installed, temperature, humidity
+  and precipitation come from it, and its highs and lows move the barometer instead of the fixed
+  drops for rain and thunder. Its rain and snow fall in every biome, deserts included.
 - The year comes from [Serene Seasons](https://modrinth.com/mod/serene-seasons) in the Overworld, or
   from [Ecliptic Seasons](https://modrinth.com/mod/ecliptic-seasons) where its seasons are on.
   Ecliptic also provides the 24 solar terms (`getSolarTerm`) and regional weather for pressure,

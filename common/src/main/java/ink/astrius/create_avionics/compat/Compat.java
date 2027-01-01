@@ -2,6 +2,7 @@ package ink.astrius.create_avionics.compat;
 
 import dan200.computercraft.api.peripheral.IPeripheral;
 import ink.astrius.create_avionics.CreateAvionics;
+import ink.astrius.create_avionics.compat.advancedweather.AdvancedWeatherModule;
 import ink.astrius.create_avionics.compat.aeronautics.AeronauticsModule;
 import ink.astrius.create_avionics.compat.gng.GadgetsModule;
 import ink.astrius.create_avionics.compat.loconautics.LoconauticsModule;
@@ -47,6 +48,7 @@ public final class Compat {
             new ColdSweatModule(),
             new PmWeatherModule(),
             new ProjectAtmosphereModule(),
+            new AdvancedWeatherModule(),
             new PetrichorModule(),
             new HoarfrostModule());
 
