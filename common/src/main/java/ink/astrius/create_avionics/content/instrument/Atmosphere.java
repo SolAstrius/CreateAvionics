@@ -131,6 +131,14 @@ public final class Atmosphere {
     }
 
     /**
+     * The velocity of the air at a point of the world, in metres per second; zero without a mod that
+     * has wind. Server thread only.
+     */
+    public static Vec3 wind(final Level level, final Vec3 world) {
+        return AtmosphereSources.wind(level, world).orElse(Vec3.ZERO);
+    }
+
+    /**
      * Whether rain falling straight down would reach the block. A ray goes straight up from it in
      * world space, and anything solid or liquid on the way is a roof: the block's own ship at any
      * attitude (its cabin, its envelope, the deck above when it flies upside down), another ship

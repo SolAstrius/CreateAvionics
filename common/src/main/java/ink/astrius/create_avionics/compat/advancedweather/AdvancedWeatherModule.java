@@ -6,7 +6,7 @@ import ink.astrius.create_avionics.content.instrument.AtmosphereSources;
 
 import java.util.List;
 
-/** Advanced Weather: temperature, humidity, the weather's pressure and precipitation for the instruments. */
+/** Advanced Weather: temperature, humidity, the weather's pressure, precipitation and wind for the instruments. */
 public final class AdvancedWeatherModule implements CompatModule {
 
     @Override
@@ -26,6 +26,7 @@ public final class AdvancedWeatherModule implements CompatModule {
         return List.of(
                 Reflect.Need.of(instruments, AdvancedWeatherSource.API, "getLocalTemperature", "getLocalHumidity", "getCurrentWeather"),
                 Reflect.Need.of(instruments, AdvancedWeatherSource.WEATHER, "precipitation"),
+                Reflect.Need.of("its wind in the velocity sensor's airspeed", AdvancedWeatherSource.API, "getWindVelocity"),
                 Reflect.Need.of(barometer, AdvancedWeatherSource.API, "getAtmosphere"),
                 Reflect.Need.of(barometer, AdvancedWeatherSource.SNAPSHOT, "pressure"),
                 Reflect.Need.of(barometer, AdvancedWeatherSource.PROFILE, "of", "pNominal"));

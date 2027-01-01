@@ -1,5 +1,7 @@
 package ink.astrius.create_avionics.compat;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -79,6 +81,19 @@ public final class TickFrame {
             READINGS.remove(key); // the frame turned meanwhile, perhaps without it
         }
         return value;
+    }
+
+    /**
+     * A value as of the start of this tick if it is being taken, else null. For values that only the
+     * server thread may read: when this has none, {@link #read} it there. Any thread.
+     */
+    public static @Nullable Object kept(final Object owner, final String name) {
+        final Reading known = READINGS.get(new Key(owner, name));
+        if (known == null) {
+            return null;
+        }
+        known.readAt = frame;
+        return known.value;
     }
 
     /** The first read runs beside the server, which may be changing the very list it goes through. */

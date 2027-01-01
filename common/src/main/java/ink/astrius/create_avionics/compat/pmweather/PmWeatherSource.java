@@ -28,10 +28,12 @@ final class PmWeatherSource implements AtmosphereSource {
 
     static final String EVENTS = "dev.protomanly.pmweather.event.GameBusEvents";
     static final String ENGINE = "dev.protomanly.pmweather.weather.ThermodynamicEngine";
+    static final String WIND = "dev.protomanly.pmweather.weather.WindEngine";
     static final String CONFIG = "dev.protomanly.pmweather.config.ServerConfig";
     static final String SEASONS = "dev.protomanly.pmweather.seasons.SeasonHandler";
     /** Millimetres per hour at its full precipitation (1.0): a heavy downpour. */
     private static final double FULL_RATE = 16;
+    private static final double METRES_PER_SECOND_IN_MPH = 0.44704;
     private static final List<String> SEASON_NAMES = List.of("spring", "summer", "autumn", "winter");
     private static final List<String> PARTS = List.of("early", "mid", "late");
 
@@ -74,6 +76,14 @@ final class PmWeatherSource implements AtmosphereSource {
         return Reflect.callStatic(ENGINE, "getPressureAtHeight", aboveSea, (float) t.getAsDouble(), 0f,
                 (float) Atmosphere.SEA_LEVEL_HPA) instanceof final Float calm
                 ? OptionalDouble.of(p.getAsDouble() - calm) : OptionalDouble.empty();
+    }
+
+    /** Its wind is in miles per hour. Asked as it asks for the wind that pushes ships, shelter or not. */
+    @Override
+    public Optional<Vec3> wind(final Level level, final Vec3 world) {
+        return this.handler(level) != null
+                && Reflect.callStatic(WIND, "getWind", world, level, false, false, false, true) instanceof final Vec3 wind
+                ? Optional.of(wind.scale(METRES_PER_SECOND_IN_MPH)) : Optional.empty();
     }
 
     @Override

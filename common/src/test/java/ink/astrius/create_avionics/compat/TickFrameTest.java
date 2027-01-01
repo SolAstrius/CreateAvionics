@@ -45,6 +45,18 @@ class TickFrameTest {
     }
 
     @Test
+    void keptIsNothingUntilReadAndKeepsItTaken() {
+        assertNull(TickFrame.kept(this.block, "value"));
+        assertEquals(0, TickFrame.size());
+        this.read();
+        for (int i = 0; i < 150; i++) {
+            this.real.set(i);
+            TickFrame.turn();
+            assertEquals(i, TickFrame.kept(this.block, "value"));
+        }
+    }
+
+    @Test
     void blocksAndNamesAreApart() {
         this.read();
         this.real.set(2);

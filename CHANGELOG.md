@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Advanced Weather on the instruments.** The thermometer, hygrometer and rain gauge read its weather, from drizzle (0.5 mm/h) to a thunderstorm (16 mm/h), and its highs and lows move the barometer. `advancedweather` in `disabledSources` turns it off.
+- **`velocity_sensor.getAirspeed()`:** the speed through the air, with the wind from Advanced Weather or ProtoManly's Weather. `getVelocity()` is still the speed over the ground, and the difference between the two is the wind along the sensor's axis.
 
 ### Documentation
 

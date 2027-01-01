@@ -43,3 +43,23 @@ The `source` field of `read` tells you where a reading came from:
   Ecliptic also provides the 24 solar terms (`getSolarTerm`) and regional weather for pressure,
   humidity and precipitation. Without seasons, the almanac follows the moon instead (`"moon"`), and
   the season methods return `nil` while `getMoonPhase` still works.
+
+<a id="wind"></a>
+
+## Wind
+
+There is no wind instrument. With Advanced Weather or
+[ProtoManly's Weather](https://modrinth.com/mod/protomanlys-weather), a
+[velocity sensor](../peripheral/velocity_sensor.html) measures the wind along its axis, on a ship or
+on the ground:
+
+```lua
+local sensor = peripheral.find("velocity_sensor")
+local wind = sensor.getVelocity() - sensor.getAirspeed()
+```
+
+It is positive when the air moves towards the sensor's +X, +Y or +Z. Three sensors at right angles
+give the whole wind.
+
+The wind pushes ships, but wings and propellers work by speed over the ground. A headwind gives no
+extra lift.

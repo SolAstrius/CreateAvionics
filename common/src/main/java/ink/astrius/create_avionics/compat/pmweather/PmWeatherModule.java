@@ -7,8 +7,8 @@ import ink.astrius.create_avionics.content.instrument.AtmosphereSources;
 import java.util.List;
 
 /**
- * ProtoManly's Weather: temperature, humidity, the weather's pressure, precipitation and its
- * calendar for the instruments.
+ * ProtoManly's Weather: temperature, humidity, the weather's pressure, precipitation, wind and
+ * its calendar for the instruments.
  */
 public final class PmWeatherModule implements CompatModule {
 
@@ -31,6 +31,7 @@ public final class PmWeatherModule implements CompatModule {
                 Reflect.Need.of(instruments, PmWeatherSource.ENGINE + "$AtmosphericDataPoint", "temperature", "dewpoint", "pressure"),
                 Reflect.Need.of(instruments, "dev.protomanly.pmweather.weather.WeatherHandler", "getPrecipitation"),
                 Reflect.Need.of(instruments, PmWeatherSource.CONFIG, "validDimensions"),
+                Reflect.Need.of("its wind in the velocity sensor's airspeed", PmWeatherSource.WIND, "getWind"),
                 Reflect.Need.of("its calendar on the almanac", PmWeatherSource.CONFIG, "doSeasons", "monthLength"),
                 Reflect.Need.of("its calendar on the almanac", PmWeatherSource.SEASONS, "getMonth", "getDayInMonth"));
     }

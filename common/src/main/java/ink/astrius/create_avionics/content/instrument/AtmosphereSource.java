@@ -2,6 +2,7 @@ package ink.astrius.create_avionics.content.instrument;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
 import java.util.OptionalDouble;
@@ -38,6 +39,14 @@ public interface AtmosphereSource {
      */
     default OptionalDouble pressureOffset(final Level level, final BlockPos world) {
         return OptionalDouble.empty();
+    }
+
+    /**
+     * The velocity of the air at this point of the world, in metres per second. The open wind: walls
+     * and hulls don't count. Asked on the server thread only.
+     */
+    default Optional<Vec3> wind(final Level level, final Vec3 world) {
+        return Optional.empty();
     }
 
     /** What is falling here, if this source decides it; the sky above is checked by the instrument. */

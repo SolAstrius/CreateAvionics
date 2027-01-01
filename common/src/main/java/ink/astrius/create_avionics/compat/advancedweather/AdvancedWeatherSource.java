@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
@@ -26,6 +27,7 @@ final class AdvancedWeatherSource implements AtmosphereSource {
     static final String SNAPSHOT = "net.antopfr.advancedweather.api.AtmosphereSnapshot";
     static final String WEATHER = "net.antopfr.advancedweather.weather.WeatherTypes";
     static final String PROFILE = "net.antopfr.advancedweather.weather.DimensionProfile";
+    private static final double TICKS_PER_SECOND = 20;
 
     @Override
     public String id() {
@@ -62,6 +64,14 @@ final class AdvancedWeatherSource implements AtmosphereSource {
                 && Reflect.call(air, "pressure") instanceof final Float pressure
                 && Reflect.field(profile, "pNominal") instanceof final Float nominal
                 ? OptionalDouble.of(pressure - nominal) : OptionalDouble.empty();
+    }
+
+    /** Its wind is in blocks per tick. */
+    @Override
+    public Optional<Vec3> wind(final Level level, final Vec3 world) {
+        return level instanceof final ServerLevel server
+                && Reflect.callStatic(API, "getWindVelocity", server, world) instanceof final Vec3 wind
+                ? Optional.of(wind.scale(TICKS_PER_SECOND)) : Optional.empty();
     }
 
     @Override

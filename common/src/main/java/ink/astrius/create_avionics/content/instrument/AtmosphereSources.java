@@ -2,6 +2,7 @@ package ink.astrius.create_avionics.content.instrument;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -83,6 +84,24 @@ public final class AtmosphereSources {
                 final Optional<Atmosphere.Precipitation> type = source.precipitation(level, world);
                 if (type.isPresent()) {
                     return type;
+                }
+            } catch (final RuntimeException | LinkageError e) {
+                // a source that fails leaves the next one to answer
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** The first source's wind, if any source has wind. */
+    static Optional<Vec3> wind(final Level level, final Vec3 world) {
+        for (final AtmosphereSource source : SOURCES) {
+            if (off(source)) {
+                continue;
+            }
+            try {
+                final Optional<Vec3> wind = source.wind(level, world);
+                if (wind.isPresent() && Double.isFinite(wind.get().lengthSqr())) {
+                    return wind;
                 }
             } catch (final RuntimeException | LinkageError e) {
                 // a source that fails leaves the next one to answer
